@@ -1,0 +1,41 @@
+/* ===== نسخة تجربة: تنسيقات التحسينات ===== */
+.trial-banner{background:#fff4dc;color:#7a4d00;border:1px solid #f0c770;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:700;margin:10px 0;line-height:1.6}
+/* القائمة: 5 أزرار */
+@media(max-width:899px){
+  .bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+  .bottom-nav .navbtn.nav-group{font-size:11px!important}
+}
+@media(min-width:900px){
+  .bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+}
+/* التبويبات الفرعية */
+.trial-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px;position:sticky;top:0;z-index:20;padding:6px 0;background:var(--bg)}
+.trial-subtabs[hidden]{display:none}
+.trial-subtabs button{appearance:none;border:1px solid var(--line)!important;background:var(--card)!important;color:var(--text)!important;border-radius:999px!important;padding:7px 16px!important;font:inherit;font-size:13.5px!important;font-weight:700;cursor:pointer;box-shadow:none!important;min-height:36px;width:auto!important}
+.trial-subtabs button.on{background:var(--primary)!important;border-color:var(--primary)!important;color:#fff!important}
+.trial-profile-tabs{position:static;background:transparent}
+/* يحتاج انتباهك في الرئيسية */
+#homeView .trial-attn{margin-bottom:14px;border:1.5px solid var(--primary)!important}
+/* الرسائل الصغيرة */
+.trial-toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;flex-direction:column;gap:8px;width:min(440px,calc(100% - 24px));pointer-events:none}
+.trial-toast{pointer-events:auto;background:#1b2230;color:#fff;border-radius:14px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.28);animation:trialIn .22s ease;transition:opacity .3s,transform .3s}
+.trial-toast.err{background:#9b2335}
+.trial-toast.info{background:#7a4d00}
+.trial-toast.out{opacity:0;transform:translateY(8px)}
+.trial-toast button{appearance:none;background:transparent!important;border:0!important;color:#ffc04d!important;font:inherit;font-weight:900;cursor:pointer;padding:4px 6px!important;box-shadow:none!important;white-space:nowrap;width:auto!important;min-height:0!important}
+@keyframes trialIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.trial-toast{animation:none}}
+/* زر + يظهر دائماً، وقائمة الإضافة السريعة */
+.fab.hidden{display:grid!important}
+.trial-quick{position:fixed;inset:0;background:rgba(10,15,23,.45);z-index:9000;display:none;align-items:flex-end;justify-content:center}
+.trial-quick.open{display:flex}
+.trial-quick-panel{background:var(--card);color:var(--text);width:min(520px,100%);border-radius:20px 20px 0 0;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+.trial-grab{width:42px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 12px}
+.trial-quick-panel strong{display:block;font-size:16px;margin-bottom:12px}
+.trial-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.trial-quick-grid button{appearance:none;background:var(--card2)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:14px!important;padding:14px 8px!important;font:inherit;font-weight:800;font-size:14px!important;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:none!important;width:auto!important}
+.trial-quick-grid button b{font-size:22px}
+@media(min-width:900px){.trial-quick{align-items:center}.trial-quick-panel{border-radius:20px}}
+/* التقارير: عمودين في الجوال */
+@media(max-width:650px){#reportsView .report-picker{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#reportsView .report-choice{grid-template-columns:1fr!important;row-gap:6px;padding:10px!important}#reportsView .report-choice>span{grid-row:auto!important}}
+#backupsReportPanel.report-panel{margin-top:0}
