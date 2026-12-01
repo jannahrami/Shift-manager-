@@ -449,7 +449,7 @@ function moveRosterEmployee(employeeId,targetKey,mode){
 }
 /* ===== الضغط على اسم الموظف: قائمة المواقع ===== */
 function closeRosterMoveMenu(){document.getElementById('rosterMoveMenu')?.remove();document.removeEventListener('mousedown',rosterMoveOutside,true);document.removeEventListener('keydown',rosterMoveEsc,true)}
-function rosterMoveOutside(e){const m=document.getElementById('rosterMoveMenu');if(m&&!m.contains(e.target))closeRosterMoveMenu()}
+function rosterMoveOutside(e){const m=document.getElementById('rosterMoveMenu');if(m&&!m.contains(e.target)&&!document.getElementById('shiftDatePicker')?.contains(e.target))closeRosterMoveMenu()}
 function rosterMoveEsc(e){if(e.key==='Escape')closeRosterMoveMenu()}
 function openRosterMoveMenu(event,employeeId,sourceKey,mode){
   event.stopPropagation();event.preventDefault();closeRosterMoveMenu();
@@ -607,7 +607,7 @@ function openTempCoverageForm(employeeId,sourceKey){
   const list=m.querySelector('.rmm-list'),rm=m.querySelector('.rmm-rm'),role=m.querySelector('.rmm-role');rm&&rm.remove();role&&role.remove();
   m.querySelector('.rmm-h small').textContent='تغطية مؤقتة — الجدول ما يتغير';
   list.outerHTML=`<div class="tc-form"><label>يغطي في<select id="tcLoc"><option value="">اختر…</option>${tcPostOptions('')}</select></label>
-    <div class="tc-dates"><label>من<input type="date" id="tcStart" value="${today}"></label><label>إلى<input type="date" id="tcEnd" value="${today}"></label></div>
+    <div class="tc-dates"><label>من<input type="text" readonly class="shift-date-input" id="tcStart" value="${today}" onclick="openShiftDatePicker(this)"></label><label>إلى<input type="text" readonly class="shift-date-input" id="tcEnd" value="${today}" onclick="openShiftDatePicker(this)"></label></div>
     <div class="tc-err" id="tcErr"></div>
     <div class="tc-act"><button type="button" class="secondary" onclick="closeRosterMoveMenu()">إلغاء</button><button type="button" onclick="saveTempCoverage('${esc(employeeId)}','${esc(sourceKey)}')">حفظ التغطية</button></div></div>`;
 }
@@ -639,7 +639,7 @@ function renderTempCoverageLog(year){
   box.innerHTML=locs.length?locs.map(loc=>{
     const rows=Object.entries(by[loc]).sort((a,b)=>b[1].days-a[1].days).map(([id,x])=>{const key=loc+'|'+id,open=tcOpenKey===key;
       const items=open?`<div class="tc-items">${x.items.sort((a,b)=>a.start.localeCompare(b.start)).map(t=>tcEditId===t.id
-        ?`<div class="tc-item edit"><select id="tceLoc">${tcPostOptions(t.loc)}</select><input type="date" id="tceStart" value="${esc(t.start)}"><input type="date" id="tceEnd" value="${esc(t.end)}"><span class="tc-err" id="tceErr"></span><span class="tc-btns"><button type="button" onclick="saveTempCoverageEdit('${esc(t.id)}')">حفظ</button><button type="button" class="secondary" onclick="tcEditId=null;renderGateCoverage()">إلغاء</button></span></div>`
+        ?`<div class="tc-item edit"><select id="tceLoc">${tcPostOptions(t.loc)}</select><input type="text" readonly class="shift-date-input" id="tceStart" value="${esc(t.start)}" onclick="openShiftDatePicker(this)"><input type="text" readonly class="shift-date-input" id="tceEnd" value="${esc(t.end)}" onclick="openShiftDatePicker(this)"><span class="tc-err" id="tceErr"></span><span class="tc-btns"><button type="button" onclick="saveTempCoverageEdit('${esc(t.id)}')">حفظ</button><button type="button" class="secondary" onclick="tcEditId=null;renderGateCoverage()">إلغاء</button></span></div>`
         :`<div class="tc-item"><span>${fmtDate(t.start)}${t.end!==t.start?' – '+fmtDate(t.end):''} · ${tcDaysTxt(diffDays(t.end,t.start)+1)}${t.from?`<small> · أصلاً في ${esc(t.from)}</small>`:''}</span><span class="tc-btns"><button type="button" class="secondary" onclick="tcEditId='${esc(t.id)}';renderGateCoverage()">تعديل</button><button type="button" class="secondary danger" onclick="deleteTempCoverage('${esc(t.id)}')">حذف</button></span></div>`).join('')}</div>`:'';
       return `<div class="coverage-row tc-cov ${open?'open':''}"><button type="button" class="cov-name tc-name" onclick="tcOpenKey=tcOpenKey==='${esc(key)}'?'':'${esc(key)}';tcEditId=null;renderGateCoverage()">${esc(tcEmpName(id))} <span class="tc-chev">${open?'▴':'▾'}</span></button><span class="cov-count">${tcDaysTxt(x.days)}</span></div>${items}`}).join('');
     return `<div class="coverage-card"><h4>${esc(loc)}</h4>${rows}</div>`}).join(''):'<div class="empty">ما فيه تغطيات خارج الجدول في هذي السنة. سجّلها من جدول الشفت: اضغط على اسم الموظف ← «تغطية مؤقتة».</div>';
