@@ -1,5 +1,4 @@
-/* ===== نسخة تجربة: تنسيقات التحسينات ===== */
-.trial-banner{background:#fff4dc;color:#7a4d00;border:1px solid #f0c770;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:700;margin:10px 0;line-height:1.6}
+/* ===== تحسينات سهولة الاستخدام ===== */
 /* القائمة: 5 أزرار */
 @media(max-width:899px){
   .bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
