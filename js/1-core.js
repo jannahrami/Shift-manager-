@@ -86,6 +86,8 @@ let session=storedAuth?.session||null;
 let currentRole=storedAuth?.role||'guest';
 let rememberSession=Boolean(localStorage.getItem(SESSION_KEY));
 let syncTimer=null;
+/* حماية البيانات: آخر وقت حفظ معروف للسحابة، عشان نعرف إذا جهاز ثاني عدّل */
+let cloudUpdatedAt=null,cloudSaving=false,quietReload=false;
 let cloudReady=false;
 
 // ==================== صيانة البيانات، Marine ID، بطاقات الصلاحية ====================
@@ -229,13 +231,13 @@ async function refreshSession(){
 async function loadCloudState(){
   setCloudStatus('','جاري المزامنة');
   try{
-    const res=await supabaseFetch('/rest/v1/shift_manager_state?id=eq.main&select=data');
+    const res=await supabaseFetch('/rest/v1/shift_manager_state?id=eq.main&select=data,updated_at');
     if(res.status===401){if(await refreshSession())return loadCloudState();throw new Error('انتهت جلسة الدخول')}
     if(!res.ok)throw new Error('تعذر قراءة البيانات السحابية');
     const rows=await res.json();
     await loadAppConfig();
     if(rows.length&&rows[0].data&&Object.keys(rows[0].data).length){
-      state=rows[0].data;
+      state=rows[0].data;cloudUpdatedAt=rows[0].updated_at||null;
     }else{
       throw new Error('لا توجد بيانات محفوظة في الحساب. شغّل ملف التهيئة أولًا.');
     }
@@ -258,15 +260,20 @@ async function loadCloudState(){
     loadRuntimeRosterConfig();
     localStorage.setItem(KEY,JSON.stringify(state));
     if(marineIdsChanged||rosterLocationsChanged||annualCreditChanged)await uploadCloudState();
-    cloudReady=true;setCloudStatus('online','تمت المزامنة');unlockApp();renderAll();runDailyGreeting();
-  }catch(e){cloudReady=false;setCloudStatus('offline','تعذرت المزامنة');lockApp(e.message||'تعذر تحميل البيانات')}
+    cloudReady=true;setCloudStatus('online','تمت المزامنة');unlockApp();renderAll();if(!quietReload)runDailyGreeting();
+  }catch(e){if(quietReload){setCloudStatus('offline','تعذر التحديث');return}cloudReady=false;setCloudStatus('offline','تعذرت المزامنة');lockApp(e.message||'تعذر تحميل البيانات')}
 }
 async function uploadCloudState(){
   if(!isAdmin())throw new Error('حساب Guest للعرض فقط');
-  const res=await supabaseFetch('/rest/v1/shift_manager_state?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'main',data:state,updated_at:new Date().toISOString()})});
-  if(!res.ok)throw new Error('تعذر حفظ البيانات السحابية');
+  const stamp=new Date().toISOString();cloudSaving=true;
+  try{
+    const res=await supabaseFetch('/rest/v1/shift_manager_state?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'main',data:state,updated_at:stamp})});
+    if(!res.ok)throw new Error('تعذر حفظ البيانات السحابية');
+    cloudUpdatedAt=stamp;
+  }finally{cloudSaving=false}
 }
 async function syncCloud(){
+  syncTimer=null;
   if(!session||!cloudReady)return;
   setCloudStatus('','جاري الحفظ');
   try{await uploadCloudState();setCloudStatus('online','تم الحفظ والمزامنة')}
@@ -301,3 +308,27 @@ function normalizeSaudiPhone(value=''){
 }
 function localPhone(value=''){const phone=normalizeSaudiPhone(value);return phone?'0'+phone.slice(3):String(value||'')}
 
+
+// ==================== حماية البيانات: تحديث تلقائي من جهاز ثاني ====================
+/* لما ترجع للبرنامج (من تطبيق ثاني أو تبويب ثاني): إذا فيه حفظ أحدث من جهاز ثاني، تنحمّل آخر نسخة.
+   ما يصير التحديث إذا فيه حفظ معلّق، أو نافذة مفتوحة (عشان ما يضيع شي تكتبه). */
+let remoteCheckBusy=false,remoteCheckAt=0;
+async function checkRemoteChanges(){
+  if(!session||!cloudReady||!cloudUpdatedAt||document.hidden||remoteCheckBusy)return;
+  if(syncTimer||cloudSaving||document.querySelector('.modal.show'))return;
+  if(Date.now()-remoteCheckAt<5000)return;
+  remoteCheckBusy=true;remoteCheckAt=Date.now();
+  try{
+    const res=await supabaseFetch('/rest/v1/shift_manager_state?id=eq.main&select=updated_at');
+    if(!res.ok)return;
+    const remote=(await res.json())[0]?.updated_at;
+    if(!remote||new Date(remote).getTime()===new Date(cloudUpdatedAt).getTime())return;
+    if(syncTimer||cloudSaving||document.querySelector('.modal.show'))return;
+    quietReload=true;
+    try{await loadCloudState()}finally{quietReload=false}
+    window.trialToast?.('🔄 تحدّثت البيانات من جهاز ثاني');
+  }catch(e){console.warn('remote check failed',e)}
+  finally{remoteCheckBusy=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRemoteChanges()});
+window.addEventListener('focus',checkRemoteChanges);
