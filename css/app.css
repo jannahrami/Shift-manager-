@@ -1324,3 +1324,10 @@
     .lp-search{display:flex;gap:8px;align-items:center;margin:4px 0 10px}
     .lp-search input{flex:1;margin:0;min-width:0}
     .lp-search button{width:auto;flex:0 0 auto;margin:0}
+
+    /* بطاقات تنظيم الإجازات والتوزيع: تبويبات فوق الصفحة */
+    .group-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+    .group-tabs[hidden]{display:none}
+    .group-tabs button{width:auto;margin:0;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:800;font-size:13px;box-shadow:none;cursor:pointer}
+    .group-tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+    @media(min-width:900px){.bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}}
