@@ -559,12 +559,15 @@ function printMonthlyRoster(){
 const SDP_COLORS={N:'#efd45b',A:'#e993aa',M:'#d68ce4',OFF:'#e3e7ee'},SDP_WORD={N:'ليل',A:'مساء',M:'صباح',OFF:'راحة'};
 let sdpInput=null,sdpMonth='';
 /* أزواج (بداية → نهاية) لتلوين المدى المختار، ومسح النهاية إذا صارت قبل البداية */
-const SDP_PAIRS={leaveStart:'leaveEnd',leaveRangeStart:'leaveRangeEnd',monthlyRosterStart:'monthlyRosterEnd'};
+const SDP_PAIRS={leaveStart:'leaveEnd',leaveRangeStart:'leaveRangeEnd',monthlyRosterStart:'monthlyRosterEnd',lpEdS0:'lpEdE0',lpEdS1:'lpEdE1'};
 function sdpPair(){const id=sdpInput?.id||'';const start=Object.keys(SDP_PAIRS).find(k=>k===id||SDP_PAIRS[k]===id);return start?[start,SDP_PAIRS[start]]:null}
 function openShiftDatePicker(input){
   if(typeof input==='string')input=document.getElementById(input); // خانات الإجازة ترسل الـ id كنص
   if(!input)return;
-  sdpInput=input;const v=input.value||todayISO();sdpMonth=v.slice(0,7);
+  sdpInput=input;
+  // التاريخ اللي يفتح عليه: قيمة الخانة، أو بداية الفترة (للنهاية)، أو الشهر المعتمد، أو اليوم
+  const startOf=Object.keys(SDP_PAIRS).find(k=>SDP_PAIRS[k]===input.id),startVal=startOf&&document.getElementById(startOf)?.value;
+  const v=input.value||startVal||(input.dataset.month?input.dataset.month+'-01':'')||todayISO();sdpMonth=v.slice(0,7);
   let box=document.getElementById('shiftDatePicker');
   if(!box){box=document.createElement('div');box.id='shiftDatePicker';box.className='sdp';document.body.appendChild(box);
     document.addEventListener('mousedown',e=>{const b=document.getElementById('shiftDatePicker');if(b&&b.classList.contains('open')&&!b.contains(e.target)&&e.target!==sdpInput)b.classList.remove('open')});
@@ -595,7 +598,7 @@ function renderShiftDatePicker(){
 }
 function pickShiftDate(iso){
   if(!sdpInput)return;sdpInput.value=iso;sdpInput.dispatchEvent(new Event('change',{bubbles:true}));
-  const end=sdpInput.id.startsWith('leave')&&SDP_PAIRS[sdpInput.id]&&document.getElementById(SDP_PAIRS[sdpInput.id]);if(end&&end.value&&end.value<iso)end.value='';
+  const end=/^(leave|lpEd)/.test(sdpInput.id)&&SDP_PAIRS[sdpInput.id]&&document.getElementById(SDP_PAIRS[sdpInput.id]);if(end&&end.value&&end.value<iso)end.value='';
   document.getElementById('shiftDatePicker')?.classList.remove('open');
 }
 

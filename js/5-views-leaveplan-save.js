@@ -89,12 +89,15 @@ function lpRender(){
   const filters=[['all','الكل',rows.length],['none','لم يسلّم',st('none')],['submitted','بانتظار',st('submitted')],['approved','معتمدة',st('approved')],['rejected','مرفوضة',st('rejected')],['d_none','لم يحدد التواريخ',dst('none')],['d_submitted','تواريخ للمراجعة',dst('submitted')],['d_approved','تواريخ معتمدة',dst('approved')]];
   const inMonth=r=>!lpMonthSel||(r.plan&&r.plan.status!=='rejected'&&r.plan.assigned_month===lpMonthSel);
   lpEl('lpFilter').innerHTML=(lpMonthSel?`<button class="secondary on lp-month-chip" onclick="lpToggleMonth(${lpMonthSel})">شهر ${LP_MONTHS_AR[lpMonthSel-1]} (${rows.filter(inMonth).length}) ✕</button>`:'')+filters.map(([k,l,n])=>`<button class="secondary ${lpState.filter===k?'on':''}" onclick="lpState.filter='${k}';lpRender()">${l} (${n})</button>`).join('');
-  const shown=rows.filter(inMonth).filter(r=>{const f=lpState.filter;if(f==='all')return true;if(f.startsWith('d_'))return r.plan?.status==='approved'&&(r.plan.dates_status||'none')===f.slice(2);return (r.plan?.status||'none')===f});
+  const q=lpNorm(lpEl('lpSearch')?.value||''),match=r=>!q||[r.name,r.badge,r.employee?.name,r.employee?.nameAr].some(v=>lpNorm(v).includes(q));
+  const shown=rows.filter(inMonth).filter(match).filter(r=>{const f=lpState.filter;if(f==='all')return true;if(f.startsWith('d_'))return r.plan?.status==='approved'&&(r.plan.dates_status||'none')===f.slice(2);return (r.plan?.status||'none')===f});
   lpRenderViewToggle();
   if(lpViewMode==='cal'){lpEl('lpList').innerHTML='';lpEl('lpFilter').style.display='none';lpRenderCalendar(rows);return}
   lpEl('lpFilter').style.display='';lpEl('lpCal')&&(lpEl('lpCal').innerHTML='');
-  lpEl('lpList').innerHTML=shown.length?shown.map(lpRowHtml).join(''):`<div class="small-note" style="padding:12px">لا يوجد موظفين في هذا التصنيف${lpMonthSel?' في شهر '+LP_MONTHS_AR[lpMonthSel-1]:''}</div>`;
+  lpEl('lpList').innerHTML=shown.length?shown.map(lpRowHtml).join(''):`<div class="small-note" style="padding:12px">${q?'ما فيه موظف بهذا الاسم أو الرقم':'لا يوجد موظفين في هذا التصنيف'}${lpMonthSel?' في شهر '+LP_MONTHS_AR[lpMonthSel-1]:''}</div>`;
 }
+/* بحث سريع: يتجاهل الهمزات والتاء المربوطة والتشكيل */
+function lpNorm(v){return String(v??'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()}
 /* Previous-year leave per employee (from leaves already entered in the app). Courses are not counted as leave. */
 const LP_NOT_LEAVE=/cour|coure|دورة|تدريب|training/i;
 function lpPrev(id,year){
@@ -270,7 +273,7 @@ function lpEditDates(id){
   const box=document.createElement('div');box.id='lpDatesEditor';box.className='modal show';
   box.innerHTML=`<div class="sheet" style="max-width:460px"><h3 style="margin:0 0 4px">تواريخ ${esc(p.name)}</h3>
     <p class="small-note" style="margin:0 0 12px">الشهر المعتمد: ${LP_MONTHS_AR[p.assigned_month-1]} · المطلوب ${lpReqText(p.assigned_month,r)}. الحد: ليلي 6 · صباحي/مسائي 5. الفترة الثانية اختيارية.${p.dates_status==='approved'?' التعديل بيحدّث الإجازة في قسم الإجازات والرصيد مباشرة.':''}</p>
-    ${per.map((x,i)=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><label class="small-note">الفترة ${i+1} من<input type="date" id="lpEdS${i}" value="${x.start||''}"></label><label class="small-note">إلى<input type="date" id="lpEdE${i}" value="${x.end||''}"></label></div>`).join('')}
+    ${per.map((x,i)=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><label class="small-note">الفترة ${i+1} من<input type="text" readonly class="shift-date-input" id="lpEdS${i}" value="${x.start||''}" placeholder="اختر التاريخ" data-month="${lpState.year}-${String(p.assigned_month).padStart(2,'0')}" onclick="openShiftDatePicker(this)"></label><label class="small-note">إلى<input type="text" readonly class="shift-date-input" id="lpEdE${i}" value="${x.end||''}" placeholder="اختر التاريخ" data-month="${lpState.year}-${String(p.assigned_month).padStart(2,'0')}" onclick="openShiftDatePicker(this)"></label></div>`).join('')}
     <div id="lpEdShift" class="small-note" style="margin-bottom:10px"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button class="secondary" onclick="document.getElementById('lpDatesEditor').remove()">إلغاء</button><button class="primary" onclick="lpSaveDates('${esc(id)}')">حفظ</button></div></div>`;
   document.body.appendChild(box);
