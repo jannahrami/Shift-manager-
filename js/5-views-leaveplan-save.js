@@ -376,7 +376,7 @@ function lpCopyReminders(kind){
 }
 /* نقطة حمراء على تبويب خطة الإجازة لما يقرب الموعد وفيه متأخرين */
 async function lpNavDot(){
-  const nb=document.getElementById('lpNavBtn');if(!nb||!isAdmin())return;
+  const nb=document.getElementById('navLeaves');if(!nb||!isAdmin())return;
   try{
     let rows,settings=lpState.settings;
     if(lpState.loaded)rows=lpRows();
@@ -687,15 +687,30 @@ function toggleNavMore(open){
   const on=open===undefined?!sh.classList.contains('open'):open;
   if(on)buildNavMore();sh.classList.toggle('open',on);
 }
+/* بطاقات تجمع أكثر من صفحة: تنظيم الإجازات والتوزيع (تبويبات فوق الصفحة) */
+const NAV_GROUPS={leaves:[['leaveView','الإجازات'],['leavePlanView','خطة الإجازة',true],['calendarView','التقويم']],dist:[['shiftView','الشفت'],['gateCoverageView','التغطية']]};
+const navGroupLastView={};
+function navGroupOf(id){return Object.keys(NAV_GROUPS).find(g=>NAV_GROUPS[g].some(t=>t[0]===id))||''}
+function navGroupLast(g){const v=navGroupLastView[g];return v&&(v!=='leavePlanView'||isAdmin())?v:NAV_GROUPS[g][0][0]}
+function renderGroupTabs(id){
+  const box=document.getElementById('groupTabs'),g=navGroupOf(id);
+  document.querySelectorAll('.bottom-nav .navbtn[data-group]').forEach(b=>b.classList.toggle('active',b.dataset.group===g));
+  if(!box)return;if(!g){box.hidden=true;box.innerHTML='';return}
+  navGroupLastView[g]=id;
+  const tabs=NAV_GROUPS[g].filter(t=>!t[2]||isAdmin()); // خطة الإجازة للأدمن بس
+  box.hidden=tabs.length<2;
+  box.innerHTML=tabs.map(([v,l])=>`<button type="button" class="${v===id?'on':''}" onclick="showView('${v}')">${l}</button>`).join('');
+}
 function syncNavMoreActive(id){
   const more=document.querySelector('.bottom-nav .nav-more');if(!more)return;
-  const main=[...document.querySelectorAll('.bottom-nav .nav-main')].some(b=>b.dataset.view===id);
+  const g=navGroupOf(id),main=[...document.querySelectorAll('.bottom-nav .nav-main')].some(b=>b.dataset.view===id||(g&&b.dataset.group===g));
   more.classList.toggle('active',!main);
 }
 function showView(id,btn){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.view===id));
+  renderGroupTabs(id);
   syncNavMoreActive(id);
   if(id==='gateCoverageView')prepGateCoverage();
   document.querySelector('.fab')?.classList.toggle('hidden',!['homeView','employeesView'].includes(id));
