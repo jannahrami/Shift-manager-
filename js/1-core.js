@@ -114,9 +114,8 @@ function ensureAnnualLeaveCredit(){
     let expiredDays=0;
     state.employees.forEach(e=>{
       const previous=Math.max(0,Number(e.leaveBalance)||0);
-      const carried=Math.min(previous,9);
-      expiredDays+=Math.max(0,previous-carried);
-      e.leaveBalance=carried+30;
+      // الرصيد كله يترحّل + 30 (حد الـ 9 أيام نظام داخلي يتابعه المشرف، مو شي يمسحه البرنامج)
+      e.leaveBalance=previous+30;
     });
     (state.leaves||[]).forEach(l=>{
       if(Number(l.pendingChargeYear)!==year)return;
@@ -124,7 +123,7 @@ function ensureAnnualLeaveCredit(){
       if(e)e.leaveBalance=(Number(e.leaveBalance)||0)-d;
       l.balanceDaysCharged=d;delete l.pendingChargeYear;delete l.pendingChargeDays;
     });
-    state.leaveBalanceHistory.push({id:`annual-credit-${year}`,year,days:30,maxCarryOver:9,expiredDays,appliedAt:new Date().toISOString(),employeeCount:state.employees.length});
+    state.leaveBalanceHistory.push({id:`annual-credit-${year}`,year,days:30,maxCarryOver:null,expiredDays,appliedAt:new Date().toISOString(),employeeCount:state.employees.length});
   }
   state.leaveBalanceAccrualYear=currentYear;
   return true;
