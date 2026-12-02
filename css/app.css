@@ -1331,3 +1331,23 @@
     .group-tabs button{width:auto;margin:0;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:800;font-size:13px;box-shadow:none;cursor:pointer}
     .group-tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff}
     @media(min-width:900px){.bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}}
+
+    /* ===== الهوية: بحري (أزرق بترولي + رملي). كلها ألوان وخلفيات، والترتيب ما تغيّر. لإلغائها: شيل class="theme-marine" من <body> ===== */
+    body.theme-marine{--marine:#0b4f5c;--marine2:#0f6170;--marine3:#1a7482;--sand:#f3eee5;--sand-card:#fffdf9;--sand-line:#e7dcc8;background:linear-gradient(180deg,var(--marine) 0,var(--marine) 198px,var(--sand) 198px)!important}
+    body.theme-marine .topbar{background:var(--marine)!important;border-color:var(--marine)!important;box-shadow:none!important}
+    body.theme-marine .topbar .title h1,body.theme-marine .topbar h1{color:#fff!important}
+    body.theme-marine .topbar .title p{color:#a8d0d3!important}
+    body.theme-marine .global-search input{background:var(--marine2)!important;border-color:var(--marine3)!important;color:#fff!important}
+    body.theme-marine .global-search input::placeholder{color:#a8d0d3!important}
+    body.theme-marine .global-search-icon{color:#a8d0d3!important}
+    body.theme-marine .cloud-tools .iconbtn{background:var(--marine2)!important;border-color:var(--marine3)!important;color:#fff!important}
+    body.theme-marine .bottom-nav{background:#fffaf2!important;border-color:var(--sand-line)!important}
+    body.theme-marine .bottom-nav .navbtn{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+    body.theme-marine .bottom-nav .navbtn.active{background:var(--marine)!important;color:#fff!important}
+    body.theme-marine .bottom-nav .navbtn.active .ic{stroke:#fff!important}
+    body.theme-marine .section{background:var(--sand-card)!important;border-color:var(--sand-line)!important}
+    body.theme-marine .section-head h2,body.theme-marine .section h2{color:var(--marine)!important}
+    body.theme-marine .section-kicker{color:#c77d22!important}
+    body.theme-marine .group-tabs button.on{background:var(--marine)!important;border-color:var(--marine)!important}
+    body.theme-marine .auth-screen{background:radial-gradient(circle at 85% 10%,rgba(168,208,211,.25),transparent 40%),linear-gradient(160deg,var(--marine),#083a44)!important}
+    @media(max-width:899px){body.theme-marine{background:var(--sand)!important}body.theme-marine .topbar{border-radius:0 0 22px 22px!important}}
