@@ -122,7 +122,7 @@ function shiftsOfPeriod(x){
 }
 function rowHtml(r){
   const p=r.plan,[label,cls]=STATUS[p?.status||'none'];
-  const choices=`<div class="lp-curch"><span class="lp-curlbl">خيارات ${D.year}:</span>`+(p?[p.choice1,p.choice2,p.choice3].map((m,i)=>`<span class="lp-chip ${p.assigned_month===m?'assigned':''}"><span class="n">${i+1}</span>${M[m-1]}</span>`).join(''):'<span class="small-note">—</span>')+'</div>';
+  const choices=`<div class="lp-curch"><span class="lp-curlbl">خيارات ${D.year}:</span>`+(p?[p.choice1,p.choice2,p.choice3].map((m,i)=>`<span class="lp-chip ${p.assigned_month===m?'assigned':''}"><span class="n">${i+1}</span>${M[m-1]}</span>`).join('')+([p.choice1,p.choice2,p.choice3].includes(p.assigned_month)?'':`<span class="lp-chip assigned lp-out">${M[p.assigned_month-1]} · خارج خياراته</span>`):'<span class="small-note">—</span>')+'</div>';
   let datesHtml='';
   if(p&&p.status!=='approved'&&p.periods?.length)datesHtml=`<div class="lp-dates"><span class="badge b-neutral">التواريخ محفوظة</span><span class="lp-dates-text">${esc(p.periods.map(x=>`${day(x.start)} إلى ${day(x.end)} (${diff(x.end,x.start)+1} يوم)`).join('  ·  '))}</span></div>`;
   if(p?.status==='approved'){

@@ -127,7 +127,7 @@ function lpShiftsOfPeriod(x){
 function lpShiftsText(p,sep=' | '){return (p?.periods||[]).map(lpShiftsOfPeriod).filter(Boolean).join(sep)}
 function lpRowHtml(r){
   const p=r.plan,[label,cls]=LP_STATUS[p?.status||'none'];
-  const choices=`<div class="lp-curch"><span class="lp-curlbl">خيارات ${lpState.year}:</span>`+(p?[p.choice1,p.choice2,p.choice3].map((m,i)=>`<span class="lp-chip ${p.assigned_month===m?'assigned':''}" title="اضغط لتحويل الحجز لهذا الشهر" onclick="lpAssign('${esc(r.id)}',${m})"><span class="n">${i+1}</span>${LP_MONTHS_AR[m-1]}</span>`).join(''):'<span class="small-note">—</span>')+'</div>';
+  const choices=`<div class="lp-curch"><span class="lp-curlbl">خيارات ${lpState.year}:</span>`+(p?[p.choice1,p.choice2,p.choice3].map((m,i)=>`<span class="lp-chip ${p.assigned_month===m?'assigned':''}" title="اضغط لتحويل الحجز لهذا الشهر" onclick="lpAssign('${esc(r.id)}',${m})"><span class="n">${i+1}</span>${LP_MONTHS_AR[m-1]}</span>`).join('')+lpOtherMonthHtml(r):'<span class="small-note">—</span>')+'</div>';
   const id=esc(r.id),acts=[];
   if(p?.status==='submitted')acts.push(`<button class="primary" onclick="lpSetStatus('${id}','approved')">اعتماد الشهر</button>`,`<button class="danger" onclick="lpReject('${id}')">رفض</button>`);
   if(p&&p.status!=='submitted'&&p.dates_status!=='approved')acts.push(`<button class="secondary" onclick="lpSetStatus('${id}','submitted')">إرجاع للانتظار</button>`);
@@ -146,6 +146,13 @@ function lpRowHtml(r){
   const prevLine=`<small class="lp-prev">إجازة ${py}: ${prev.months.length?prev.months.map(x=>`${LP_MONTHS_AR[x.m-1]} (${x.days})`).join('، '):'لا يوجد'}</small>`;
   const repTag=rep?`<span class="badge b-red" style="display:inline-block;margin-top:5px;margin-right:4px">⚠ نفس شهر ${py}</span>`:'';
   return `<div class="row lp-row" id="lprow-${esc(r.id)}"><div class="lp-who"><b>${esc(r.name)}</b><small>رقم الباج ${esc(r.badge)}</small>${prevLine}<span class="badge ${cls}" style="display:inline-block;margin-top:5px">${label}</span>${repTag}${note}</div><div class="lp-choices">${lpPrevChoicesHtml(r)}${choices}${datesHtml}</div><div class="lp-row-actions">${acts.join('')}</div></div>`;
+}
+/* شهر من خارج خيارات الموظف: شارة إذا الحجز خارج خياراته، وقائمة يختار منها الأدمن أي شهر ثاني */
+function lpOtherMonthHtml(r){
+  const p=r.plan;if(!p)return '';const ch=[p.choice1,p.choice2,p.choice3],id=esc(r.id);
+  const out=ch.includes(p.assigned_month)?'':`<span class="lp-chip assigned lp-out" title="الأدمن حدّد هذا الشهر من خارج خيارات الموظف">${LP_MONTHS_AR[p.assigned_month-1]} · خارج خياراته</span>`;
+  const opts=LP_MONTHS_AR.map((n,i)=>i+1).filter(m=>!ch.includes(m)&&m!==p.assigned_month).map(m=>`<option value="${m}">${LP_MONTHS_AR[m-1]}</option>`).join('');
+  return out+`<select class="lp-other" aria-label="اختيار شهر من خارج خياراته" onchange="const m=+this.value;this.value='';if(m)lpAssign('${id}',m)"><option value="">شهر آخر</option>${opts}</select>`;
 }
 /* خيارات السنة الماضية في صف الموظف: الخيارات الثلاثة + أي خيار أخذ */
 function lpPrevChoicesHtml(r){
