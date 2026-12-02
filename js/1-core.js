@@ -326,7 +326,7 @@ async function checkRemoteChanges(){
     if(syncTimer||cloudSaving||document.querySelector('.modal.show'))return;
     quietReload=true;
     try{await loadCloudState()}finally{quietReload=false}
-    window.trialToast?.('🔄 تحدّثت البيانات من جهاز ثاني');
+    setCloudStatus('online','تحدّثت البيانات من جهاز ثاني');
   }catch(e){console.warn('remote check failed',e)}
   finally{remoteCheckBusy=false}
 }
