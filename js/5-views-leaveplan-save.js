@@ -200,9 +200,9 @@ function lpBuildLeaves(p){
   const future=lpState.year>new Date().getFullYear();
   return (p.periods||[]).map(x=>{const d=diffDays(x.end,x.start)+1;return {id:crypto.randomUUID(),employeeId:String(p.employee_id),start:x.start,end:x.end,note:`خطة الإجازة السنوية ${lpState.year}`,...(future?{balanceDaysCharged:0,pendingChargeYear:lpState.year,pendingChargeDays:d}:{balanceDaysCharged:d})}});
 }
-/* يناير–أبريل: شفتين، إلا اللي مجموع رصيده للسنة 35 أو أكثر → 3 شفتات (نفس قاعدة lp_required_shifts في السيرفر) */
-function lpTotalBalance(r){if(!r?.employee)return null;const b=Number(r.employee.leaveBalance)||0;return lpState.year>new Date().getFullYear()?Math.min(Math.max(0,b),9)+30*(lpState.year-new Date().getFullYear()):b}
-function lpReqText(m,r){if(m>=10)return 'شفتات تكفي إن رصيدك ما يبقى أكثر من 9 أيام';if(m<=4){const t=lpTotalBalance(r);return t!=null&&t>=35?'3 شفتات (لأن رصيدك 35 يوم أو أكثر)':'شفتين على الأقل'}return '3 شفتات'}
+/* كل أشهر السنة: مجموع الرصيد (الباقي كامل + 30 للسنة الجاية) 35 أو أكثر → 3 شفتات على الأقل، وأقل → شفتين (نفس قاعدة lp_required_shifts في السيرفر) */
+function lpTotalBalance(r){if(!r?.employee)return null;const b=Number(r.employee.leaveBalance)||0;return lpState.year>new Date().getFullYear()?Math.max(0,b)+30*(lpState.year-new Date().getFullYear()):b}
+function lpReqText(m,r){const t=lpTotalBalance(r),min=t!=null&&t>=35?'3 شفتات على الأقل (لأن مجموع رصيده 35 يوم أو أكثر)':'شفتين على الأقل';return m>=10?`${min}، وما يبقى رصيده أكثر من 9 أيام`:min}
 const LP_SHIFT_CAP={N:6,A:5,M:5};
 function lpShiftCapWarnings(p,ignoreIds){
   const out=[],emp=String(p.employee_id),seen=new Set();
