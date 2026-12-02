@@ -6,21 +6,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#f3f5f9" />
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20261201c">
-  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261201c">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=20261201c">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20261201d">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261201d">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=20261201d">
   <link rel="manifest" href="manifest.webmanifest">
 <title>Shift Manager</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261201c">
-  <link rel="stylesheet" href="css/ux.css?v=20261201c">
+  <link rel="stylesheet" href="css/app.css?v=20261201d">
 </head>
 <body>
 <div class="auth-screen" id="authScreen">
   <div class="auth-card">
-    <div class="auth-logo app-icon"><img src="icons/icon.svg?v=20261201c" alt=""></div>
+    <div class="auth-logo app-icon"><img src="icons/icon.svg?v=20261201d" alt=""></div>
     <h2>Shift Manager</h2>
     <p>اختر نوع الدخول ثم أدخل بيانات الحساب.</p>
     <select id="loginRole" onchange="updateLoginRoleUI()">
@@ -37,13 +36,13 @@
 <div class="app locked" id="appShell">
   <div class="topbar">
     <div class="brand">
-      <div class="brand-mark app-icon"><img src="icons/icon.svg?v=20261201c" alt=""></div>
+      <div class="brand-mark app-icon"><img src="icons/icon.svg?v=20261201d" alt=""></div>
       <div class="title">
         <h1>Shift Manager</h1>
         <p>Group A · لوحة إدارة الشفت</p>
       </div>
     </div>
-    <div class="global-search" style="margin:0;flex:1;max-width:420px">
+    <div class="global-search m-0 flex-1 maxw-420">
       <span class="global-search-icon">⌕</span>
       <input id="globalSearchInput" placeholder="بحث شامل: اسم الموظف أو الرقم الوظيفي" autocomplete="off" oninput="renderGlobalSearch()" onfocus="renderGlobalSearch()">
       <div class="search-results" id="globalSearchResults"></div>
@@ -84,7 +83,7 @@
           <div class="ins-body"><div class="ins-attn" id="insightsAttention"></div></div>
         </div>
         <div class="section dash-panel ins-sec dash-full" id="insSecMonths">
-          <div class="section-head ins-toggle"><div><span class="section-kicker">مين مجاز في أي شهر</span><h2>توزيع الإجازات على أشهر السنة</h2></div><div style="display:flex;gap:8px;align-items:center"><div class="ins-tabs" id="insMonthsTabs"></div><span class="ins-chev">⌃</span></div></div>
+          <div class="section-head ins-toggle"><div><span class="section-kicker">مين مجاز في أي شهر</span><h2>توزيع الإجازات على أشهر السنة</h2></div><div class="row-8 items-center"><div class="ins-tabs" id="insMonthsTabs"></div><span class="ins-chev">⌃</span></div></div>
           <div class="ins-body"><div id="insightsMonths"></div></div>
         </div>
         <div class="section dash-panel ins-sec dash-span2" id="insSecYE">
@@ -129,7 +128,7 @@
         <div class="stat" style="--stat-glow:rgba(247,185,85,.16)"><div class="stat-top"><div class="stat-icon">◷</div><div class="num" id="soonCount">0</div></div><div class="label">تنبيهات خلال 3 أيام</div></div>
       </div>
 
-      <div class="reminder-card amber" style="margin:14px 0;cursor:pointer" onclick="showView('updateView',document.querySelector('[data-view=updateView]'))">
+      <div class="reminder-card amber my-14 clickable" onclick="showView('updateView',document.querySelector('[data-view=updateView]'))">
         <div class="reminder-head">📌 آخر التحديثات</div>
         <div id="latestUpdatesBox" class="reminder-body"></div>
       </div>
@@ -148,7 +147,7 @@
       <div class="section section-wide leave-insights-section">
         <div class="section-head">
           <div><span class="section-kicker">مؤشرات السنة الحالية</span><h2>متابعة استخدام وتصفية رصيد الإجازات</h2></div>
-          <div style="display:flex;gap:8px;align-items:center"><span class="chip" id="leaveInsightsYear"></span><button class="secondary" onclick="exportLeaveInsightsPDF()">PDF</button></div>
+          <div class="row-8 items-center"><span class="chip" id="leaveInsightsYear"></span><button class="secondary" onclick="exportLeaveInsightsPDF()">PDF</button></div>
         </div>
         <div class="leave-insights" id="leaveBalanceInsights"></div>
       </div>
@@ -223,7 +222,7 @@
       </div>
 
       <div class="section achievement-section">
-        <div class="section-head"><div><span class="section-kicker">السجل الإيجابي</span><h2>إنجازات الموظف</h2></div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="chip" id="achievementCount">0</span><button class="secondary" onclick="printEmployeeAchievements()">طباعة الإنجازات</button><button class="secondary" onclick="openAllAchievementsReport()">تقرير الجميع</button></div></div>
+        <div class="section-head"><div><span class="section-kicker">السجل الإيجابي</span><h2>إنجازات الموظف</h2></div><div class="row-7 items-center fwrap"><span class="chip" id="achievementCount">0</span><button class="secondary" onclick="printEmployeeAchievements()">طباعة الإنجازات</button><button class="secondary" onclick="openAllAchievementsReport()">تقرير الجميع</button></div></div>
         <div class="form achievement-form">
           <select id="achievementType">
             <option value="بلاغ عن مشكلة">بلاغ عن مشكلة</option>
@@ -234,7 +233,7 @@
           </select>
           <input type="date" id="achievementDate">
           <textarea id="achievementNote" placeholder="اكتب تفاصيل الإنجاز، مثل: أبلغ عن مشكلة وساهم في معالجتها"></textarea>
-          <div style="display:flex;gap:8px"><button class="primary" id="achievementSaveBtn" style="flex:1" onclick="saveEmployeeAchievement()">حفظ الإنجاز</button><button class="secondary" id="achievementCancelBtn" style="display:none" onclick="cancelAchievementEdit()">إلغاء التعديل</button></div>
+          <div class="row-8"><button class="primary flex-1" id="achievementSaveBtn" onclick="saveEmployeeAchievement()">حفظ الإنجاز</button><button class="secondary" id="achievementCancelBtn" style="display:none" onclick="cancelAchievementEdit()">إلغاء التعديل</button></div>
         </div>
         <div class="list achievement-list" id="employeeAchievementsList"></div>
       </div>
@@ -252,7 +251,7 @@
 
     <section id="leaveView" class="view">
       <div class="section">
-        <div class="section-head"><h2>الإجازات</h2><div style="display:flex;gap:8px"><button class="secondary" style="background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important" onclick="exportLeavesExcel()">تصدير Excel</button><button onclick="openLeaveModal()">+ إجازة</button></div></div>
+        <div class="section-head"><h2>الإجازات</h2><div class="row-8"><button class="secondary" style="background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important" onclick="exportLeavesExcel()">تصدير Excel</button><button onclick="openLeaveModal()">+ إجازة</button></div></div>
         <div class="month-filter">
           <input type="month" id="leaveMonthFilter" aria-label="اختر شهر الإجازات" onchange="clearLeaveRange(false);renderLeaves()">
           <button class="secondary" onclick="showCurrentLeaveMonth()">هذا الشهر</button>
@@ -260,7 +259,7 @@
           
         </div>
         <details class="leave-range" id="leaveRangeBox"><summary>بحث بفترة محددة</summary>
-        <div class="month-filter" style="margin-top:10px">
+        <div class="month-filter mt-10">
           <label class="small-note">من</label>
           <input type="text" id="leaveRangeStart" placeholder="اختر تاريخ البداية" readonly onclick="openShiftDatePicker('leaveRangeStart')" aria-label="بداية فترة البحث">
           <label class="small-note">إلى</label>
@@ -280,7 +279,7 @@
         <div class="section-head">
           <div><span class="section-kicker">Read Only — من بيانات History المحفوظة</span><h2>Gate &amp; Patrol Coverage</h2></div>
         </div>
-        <div class="form" style="max-width:220px;margin-bottom:6px">
+        <div class="form maxw-220 mb-6x">
           <label class="small-note">السنة</label>
           <select id="gateCoverageYear" onchange="renderGateCoverage()"></select>
         </div>
@@ -288,23 +287,23 @@
 
       <div class="section">
         <div class="section-head"><div><span class="section-kicker">🚪</span><h2>Gate Coverage</h2></div></div>
-        <div id="gateCoverageGates" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
+        <div id="gateCoverageGates" class="access-cards grid-fit-220"></div>
       </div>
 
       <div class="section">
         <div class="section-head"><div><span class="section-kicker">🚓</span><h2>Patrol Coverage</h2></div></div>
-        <div id="gateCoveragePatrols" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
+        <div id="gateCoveragePatrols" class="access-cards grid-fit-220"></div>
       </div>
 
       <div class="section">
         <div class="section-head"><div><span class="section-kicker" id="tempCoverageKicker">من قائمة الاسم في جدول الشفت</span><h2>تغطيات خارج الجدول</h2></div></div>
-        <div id="tempCoverageLog" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
+        <div id="tempCoverageLog" class="access-cards grid-fit-220"></div>
       </div>
     </section>
 
     <section id="leavePlanView" class="view">
       <div class="section lp-section" id="leavePlanSection">
-        <div class="section-head"><div><div class="section-kicker">الموظفين يختارون، وأنت تعتمد <span style="opacity:.55;font-weight:600">· إصدار 1 ديسمبر ١</span></div><h2>خطة الإجازة السنوية</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="dash-share" onclick="smShareOpen('leaveplan')">مشاركة مع السوبرفايزر</button><button class="secondary" onclick="lpLoad()">تحديث</button></div></div>
+        <div class="section-head"><div><div class="section-kicker">الموظفين يختارون، وأنت تعتمد <span class="muted-tag">· إصدار 1 ديسمبر ١</span></div><h2>خطة الإجازة السنوية</h2></div><div class="row-8 fwrap"><button class="dash-share" onclick="smShareOpen('leaveplan')">مشاركة مع السوبرفايزر</button><button class="secondary" onclick="lpLoad()">تحديث</button></div></div>
         <div class="lp-controls">
           <label>السنة<input type="number" id="lpYear" min="2025" max="2100" onchange="lpLoad()"></label>
           <label>الحد في الشهر<input type="number" id="lpMax" min="1" max="60" value="6"></label>
@@ -313,7 +312,7 @@
           <label class="lp-check"><input type="checkbox" id="lpOpen" checked> الاستقبال مفتوح</label>
           <button class="secondary" onclick="lpSaveSettings()">حفظ الإعدادات</button>
         </div>
-        <div id="lpStatus" class="small-note" style="margin:8px 0"></div>
+        <div id="lpStatus" class="small-note my-8"></div>
         <div class="lp-dl" id="lpDl"></div>
         <div class="lp-stats" id="lpStats"></div>
         <div class="lp-months" id="lpMonths"></div>
@@ -361,7 +360,7 @@
 
       <div class="section report-panel" id="monthlyReportPanel">
         <div class="section-head"><div><span class="section-kicker">تقارير قابلة للطباعة والتصدير</span><h2>التقارير</h2></div></div>
-        <div class="form" style="margin-bottom:20px">
+        <div class="form mb-20">
           <h3>تقرير الإجازات الشهري</h3>
           <div class="month-filter">
             <input type="month" id="monthlyReportMonth" aria-label="شهر التقرير">
@@ -374,7 +373,7 @@
       </div>
 
       <div class="section report-panel" id="annualReportPanel">
-        <div class="form" style="margin-bottom:20px">
+        <div class="form mb-20">
           <h3>التقرير السنوي للموظف</h3>
           <div class="month-filter">
             <select id="annualReportEmployee"></select>
@@ -388,9 +387,9 @@
       </div>
 
       <div class="section report-panel" id="fullEmployeeReportPanel">
-        <div class="form" style="margin-bottom:20px">
+        <div class="form mb-20">
           <h3>التقرير الكامل للموظف</h3>
-          <div class="small-note" style="margin-bottom:10px">اختر الفترة المطلوبة لعرض ملاحظات وإجازات وإنجازات الموظف خلالها.</div>
+          <div class="small-note mb-10">اختر الفترة المطلوبة لعرض ملاحظات وإجازات وإنجازات الموظف خلالها.</div>
           <div class="month-filter">
             <select id="fullEmployeeReportEmployee" aria-label="اختر الموظف"></select>
             <input type="date" id="fullEmployeeReportStart" aria-label="من تاريخ">
@@ -413,8 +412,8 @@
       </div>
       <div class="section" id="smBackupSection" style="margin-top:16px">
         <div class="section-head"><div><div class="section-kicker">تنحفظ تلقائياً قبل أي تعديل · كل النسخ لآخر 7 أيام، ونسخة لكل يوم لين 4 شهور</div><h2>💾 النسخ الاحتياطية</h2></div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="secondary" onclick="smBackupNow()">نسخة الآن</button><button class="secondary" onclick="smBackupsLoad()">تحديث</button></div></div>
-        <div id="smBackupStatus" class="small-note" style="margin:6px 0"></div>
+          <div class="row-6 fwrap"><button class="secondary" onclick="smBackupNow()">نسخة الآن</button><button class="secondary" onclick="smBackupsLoad()">تحديث</button></div></div>
+        <div id="smBackupStatus" class="small-note my-6"></div>
         <div class="list" id="smBackupList"></div>
       </div>
     </section>
@@ -497,13 +496,13 @@
             <button class="primary no-print" onclick="prepareCalendarEmail()">إرسال التقويم</button>
           </div>
         </div>
-        <div class="status-legend" style="margin-bottom:12px">
+        <div class="status-legend mb-12">
           <span class="legend-item"><span class="legend-dot" style="background:var(--yellow)"></span>بداية الإجازة</span>
           <span class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span>في إجازة</span>
           <span class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>نهاية الإجازة</span>
         </div>
         <div class="combined-calendar-note">يظهر دوام Group A أعلى كل يوم، وتظهر أسماء الموظفين المجازين تحته.</div>
-        <div class="status-legend" style="margin-bottom:12px">
+        <div class="status-legend mb-12">
           <span class="legend-item"><span class="legend-dot" style="background:#efd45b"></span>ليل</span>
           <span class="legend-item"><span class="legend-dot" style="background:#e993aa"></span>مساء</span>
           <span class="legend-item"><span class="legend-dot" style="background:#d68ce4"></span>صباح</span>
@@ -525,7 +524,7 @@
   <div class="sheet ai-sheet">
     <div class="section-head">
       <div class="ai-title"><div class="ai-orb">✦</div><div><h3 style="margin:0">مساعد الشفت</h3><div class="small-note">تكلّم أو اكتب، والرد صوتي</div></div></div>
-      <div style="display:flex;gap:6px"><button class="ai-voice-toggle" id="aiVoiceToggle" onclick="toggleAIVoice()" title="تشغيل أو كتم الرد الصوتي">🔊</button><button class="secondary" onclick="closeModal('aiAssistantModal')">إغلاق</button></div>
+      <div class="row-6"><button class="ai-voice-toggle" id="aiVoiceToggle" onclick="toggleAIVoice()" title="تشغيل أو كتم الرد الصوتي">🔊</button><button class="secondary" onclick="closeModal('aiAssistantModal')">إغلاق</button></div>
     </div>
     <div class="ai-chat" id="aiChat"></div>
     <div class="ai-quick">
@@ -599,7 +598,7 @@
     </div>
     <div class="shift-date-weekdays" id="shiftDateWeekdays"></div>
     <div class="shift-date-grid" id="shiftDateGrid"></div>
-    <div class="form-actions" style="margin-top:12px">
+    <div class="form-actions mt-12">
       <button class="secondary" onclick="goDatePickerToday()">اليوم</button>
       <button class="secondary" onclick="closeModal('shiftDatePickerModal')">إلغاء</button>
     </div>
@@ -624,11 +623,11 @@
 <div class="modal" id="monthlyRosterModal">
   <div class="sheet">
     <div class="section-head"><div><span class="section-kicker" id="monthlyRosterModalGroup"></span><h3 id="monthlyRosterModalTitle">توزيع الموقع</h3></div><button class="secondary" onclick="closeModal('monthlyRosterModal')">إغلاق</button></div>
-    <div class="small-note" id="monthlyRosterModalMonth" style="margin-bottom:12px"></div>
+    <div class="small-note mb-12" id="monthlyRosterModalMonth"></div>
     <div class="sv-req-row"><label for="monthlyRosterModalReq">العدد المطلوب</label><input type="number" id="monthlyRosterModalReq" class="roster-required" onchange="setMonthlyRosterRequirement(editingMonthlyRosterPost,this.value);this.value=Number(monthlyRosterRequirements()[editingMonthlyRosterPost])||0"><span class="small-note" id="monthlyRosterModalReqHint"></span></div>
     <input class="roster-employee-search" id="monthlyRosterEmployeeSearch" placeholder="ابحث باسم الموظف أو رقم الباج" oninput="renderMonthlyRosterEmployeeOptions()">
     <div class="roster-employee-options" id="monthlyRosterEmployeeOptions"></div>
-    <div class="form-actions" style="margin-top:14px">
+    <div class="form-actions mt-14">
       <button class="primary" onclick="saveMonthlyRosterAssignment()">حفظ التوزيع</button>
       <button class="secondary danger" onclick="clearMonthlyRosterAssignment()">تفريغ الموقع</button>
       <button class="secondary" onclick="closeModal('monthlyRosterModal')">إلغاء</button>
@@ -637,11 +636,11 @@
 </div>
 
 <div class="modal" id="autoRosterPreviewModal">
-  <div class="sheet" style="max-width:900px">
+  <div class="sheet maxw-900">
     <div class="section-head"><div><span class="section-kicker">معاينة قبل الحفظ</span><h3>التوزيع التلقائي المقترح</h3></div><button class="secondary" onclick="closeModal('autoRosterPreviewModal')">إغلاق</button></div>
     <div id="autoRosterPreviewStatus"></div>
     <div id="autoRosterPreviewTable"></div>
-    <div class="form-actions" style="margin-top:14px">
+    <div class="form-actions mt-14">
       <button class="primary" id="confirmAutoRosterBtn" onclick="confirmAutoMonthlyRoster()">اعتماد وحفظ التوزيع</button>
       <button class="secondary" onclick="closeModal('autoRosterPreviewModal')">إلغاء</button>
     </div>
@@ -679,7 +678,7 @@
 <div class="modal" id="notificationsModal">
   <div class="sheet">
     <div class="section-head"><h3>التنبيهات القادمة</h3><button class="secondary" onclick="closeModal('notificationsModal')">إغلاق</button></div>
-    <div class="small-note" style="margin-bottom:12px">الإجازات والعودة والملاحظات خلال 7 أيام</div>
+    <div class="small-note mb-12">الإجازات والعودة والملاحظات خلال 7 أيام</div>
     <div class="notification-list" id="notificationList"></div>
   </div>
 </div>
@@ -687,14 +686,14 @@
 <div class="modal" id="employeeHistoryModal">
   <div class="sheet">
     <div class="section-head"><h3 id="employeeHistoryTitle">History</h3><button class="secondary" onclick="closeModal('employeeHistoryModal')">إغلاق</button></div>
-    <div class="small-note" style="margin-bottom:12px">سجل المواقع من التوزيعات الشهرية المحفوظة فعليًا — للقراءة فقط</div>
-    <div class="form" style="margin-bottom:12px">
+    <div class="small-note mb-12">سجل المواقع من التوزيعات الشهرية المحفوظة فعليًا — للقراءة فقط</div>
+    <div class="form mb-12">
       <label class="small-note">السنة</label>
       <select id="employeeHistoryYear" onchange="renderEmployeeHistoryModal()"></select>
     </div>
-    <div id="employeeHistoryUnique" style="margin-bottom:12px"></div>
+    <div class="mb-12" id="employeeHistoryUnique"></div>
     <div id="employeeHistoryList"></div>
-    <div class="small-note" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">
+    <div class="small-note divider-top">
       <button class="secondary" onclick="runHistoricalImportMatch()">استيراد History 2026 من Excel (إجراء مرة واحدة لكل النظام)</button>
     </div>
   </div>
@@ -703,13 +702,13 @@
 <div class="modal" id="historicalImportModal">
   <div class="sheet">
     <div class="section-head"><h3>مراجعة استيراد History 2026</h3><button class="secondary" onclick="closeModal('historicalImportModal')">إغلاق</button></div>
-    <div class="small-note" id="histImportSummary" style="margin-bottom:12px"></div>
-    <div class="small-note" style="font-weight:800;margin-bottom:6px">✅ تم الربط تلقائيًا</div>
-    <div id="histImportMatched" style="margin-bottom:14px"></div>
-    <div class="small-note" style="font-weight:800;margin-bottom:6px">⚠️ يحتاج مراجعة (أكثر من موظف محتمل)</div>
-    <div id="histImportReview" style="margin-bottom:14px"></div>
-    <div class="small-note" style="font-weight:800;margin-bottom:6px">❌ غير مرتبط</div>
-    <div id="histImportUnmatched" style="margin-bottom:14px"></div>
+    <div class="small-note mb-12" id="histImportSummary"></div>
+    <div class="small-note label-strong">✅ تم الربط تلقائيًا</div>
+    <div class="mb-14" id="histImportMatched"></div>
+    <div class="small-note label-strong">⚠️ يحتاج مراجعة (أكثر من موظف محتمل)</div>
+    <div class="mb-14" id="histImportReview"></div>
+    <div class="small-note label-strong">❌ غير مرتبط</div>
+    <div class="mb-14" id="histImportUnmatched"></div>
     <div class="form-actions">
       <button class="primary" id="histImportConfirmBtn" onclick="confirmHistoricalImport()">اعتماد الأسماء المرتبطة فقط</button>
       <button class="secondary" onclick="closeModal('historicalImportModal')">إلغاء</button>
@@ -720,7 +719,7 @@
 <div class="modal" id="marineAlertsModal">
   <div class="sheet">
     <div class="section-head"><div><span class="section-kicker">تنبيه قبل 30 يومًا</span><h3>Marine ID Access</h3></div><button class="secondary" onclick="closeModal('marineAlertsModal')">إغلاق</button></div>
-    <div class="status-legend" style="margin-bottom:12px"><span class="legend-item"><span class="legend-dot" style="background:#be185d"></span>منتهية</span><span class="legend-item"><span class="legend-dot" style="background:#d97706"></span>تنتهي خلال شهر</span><span class="legend-item"><span class="legend-dot" style="background:#059669"></span>سارية</span></div>
+    <div class="status-legend mb-12"><span class="legend-item"><span class="legend-dot" style="background:#be185d"></span>منتهية</span><span class="legend-item"><span class="legend-dot" style="background:#d97706"></span>تنتهي خلال شهر</span><span class="legend-item"><span class="legend-dot" style="background:#059669"></span>سارية</span></div>
     <div class="marine-list" id="marineAlertsList"></div>
   </div>
 </div>
@@ -732,12 +731,12 @@
   </div>
 </div>
 
-<script src="js/1-core.js?v=20261201c"></script>
-<script src="js/2-dashboard-calendar.js?v=20261201c"></script>
-<script src="js/3-employees-reports.js?v=20261201c"></script>
-<script src="js/4-leaves-roster.js?v=20261201c"></script>
-<script src="js/5-views-leaveplan-save.js?v=20261201c"></script>
-<script src="js/6-assistant-boot.js?v=20261201c"></script>
-<script src="js/7-ux.js?v=20261201c"></script>
+<script src="js/1-core.js?v=20261201d"></script>
+<script src="js/2-dashboard-calendar.js?v=20261201d"></script>
+<script src="js/3-employees-reports.js?v=20261201d"></script>
+<script src="js/4-leaves-roster.js?v=20261201d"></script>
+<script src="js/5-views-leaveplan-save.js?v=20261201d"></script>
+<script src="js/6-assistant-boot.js?v=20261201d"></script>
+<script src="js/7-ux.js?v=20261201d"></script>
 </body>
 </html>
