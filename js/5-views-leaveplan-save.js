@@ -135,7 +135,7 @@ function lpRowHtml(r){
   if(p&&p.status!=='approved'&&p.periods?.length)datesHtml=`<div class="lp-dates"><span class="badge b-neutral">التواريخ محفوظة</span><span class="lp-dates-text">${esc(lpPeriodsText(p))}</span><span class="small-note">${esc(lpShiftsText(p))}</span></div>`;
   if(p?.status==='approved'){
     const ds=p.dates_status||'none',[dl,dc]=LP_DATES[ds];
-    datesHtml=`<div class="lp-dates"><span class="badge ${dc}">${dl}</span>${p.periods?.length?`<span class="lp-dates-text">${esc(lpPeriodsText(p))}</span><span class="small-note">${esc(lpShiftsText(p))}</span>`:''}${p.dates_note&&ds==='rejected'?`<small style="color:var(--red)">${esc(p.dates_note)}</small>`:''}${(()=>{if(p.assigned_month<10||!p.periods?.length)return '';const pb=lpProjectedBalance(r,lpState.year);return pb&&pb.balance>9?`<small style="color:var(--red);font-weight:700">⚠ يبقى رصيده ${pb.balance} يوم بعد الإجازة — فوق 9، لازم يزيد ${pb.balance-9} يوم</small>`:''})()}</div>`;
+    datesHtml=`<div class="lp-dates"><span class="badge ${dc}">${dl}</span>${p.periods?.length?`<span class="lp-dates-text">${esc(lpPeriodsText(p))}</span><span class="small-note">${esc(lpShiftsText(p))}</span>`:''}${p.dates_note&&ds==='rejected'?`<small style="color:var(--red)">${esc(p.dates_note)}</small>`:''}${lpBalanceLine(r)}</div>`;
     if(ds==='submitted')acts.push(`<button class="primary" onclick="lpApproveDates('${id}')">اعتماد التواريخ</button>`,`<button class="danger" onclick="lpRejectDates('${id}')">رفض التواريخ</button>`);
     acts.push(`<button class="secondary" onclick="lpEditDates('${id}')">${p.periods?.length?'تعديل التواريخ':'إدخال التواريخ'}</button>`);
     if(ds==='approved')acts.push(`<button class="secondary" onclick="lpUnapproveDates('${id}')">إلغاء اعتماد التواريخ</button>`);
@@ -553,12 +553,19 @@ function lpDistributionSheet(rows,year,max){
 /* رصيد السنة القادمة المتوقع: نفس قاعدة التطبيق (ترحيل 9 أيام بالحد الأعلى + 30) ناقص إجازاتها */
 function lpProjectedBalance(r,year){
   if(!r.employee||year<=new Date().getFullYear())return null;
-  const carried=Math.min(Math.max(0,Number(r.employee.leaveBalance)||0),9);
+  const carried=Math.max(0,Number(r.employee.leaveBalance)||0); // الرصيد كله يترحّل (حد الـ 9 نظام داخلي مو حد فعلي)
   let used=0;
   (state.leaves||[]).forEach(l=>{if(String(l.employeeId)===r.id&&Number(l.pendingChargeYear)===year)used+=Number(l.pendingChargeDays)||(diffDays(l.end,l.start)+1)});
   const p=r.plan;
   if(p?.status==='approved'&&p.dates_status==='submitted')(p.periods||[]).forEach(x=>used+=diffDays(x.end,x.start)+1);
-  return {balance:carried+30-used,used};
+  return {balance:carried+30-used,used,carried};
+}
+/* سطر "الرصيد بعد الإجازة" في صف الموظف. النظام الداخلي: ما يترحّل أكثر من 9، فإذا باقي أكثر لازم يصرفه قبل نهاية السنة */
+function lpBalanceLine(r){
+  const p=r.plan;if(!p?.periods?.length)return '';const pb=lpProjectedBalance(r,lpState.year);if(!pb)return '';
+  const color=pb.balance<0?'var(--red)':pb.balance>9?'#b45309':'var(--text)';
+  const extra=pb.balance<0?' — الرصيد ما يكفي':pb.balance>9?` — ⚠ لازم يصرف ${pb.balance-9} يوم قبل نهاية السنة`:'';
+  return `<small style="color:${color};font-weight:700;display:block;margin-top:4px">الرصيد بعد الإجازة: ${pb.balance} يوم (${pb.carried} من ${lpState.year-1} + 30 − ${pb.used} إجازة)${extra}</small>`;
 }
 /* Excel يطلّع التواريخ المعتمدة بس: أي تواريخ لسا ما انعتمدت (قيد المراجعة/مرفوضة) ما تطلع */
 function lpExportRows(rows){return rows.map(r=>r.plan&&r.plan.dates_status!=='approved'&&(r.plan.periods||[]).length?{...r,plan:{...r.plan,periods:[]}}:r)}
