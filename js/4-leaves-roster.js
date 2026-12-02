@@ -558,7 +558,12 @@ function printMonthlyRoster(){
 /* ===== منتقي تاريخ ملوّن بالشفت (ليل/مساء/صباح/راحة) لفترة الجدول الشهري ===== */
 const SDP_COLORS={N:'#efd45b',A:'#e993aa',M:'#d68ce4',OFF:'#e3e7ee'},SDP_WORD={N:'ليل',A:'مساء',M:'صباح',OFF:'راحة'};
 let sdpInput=null,sdpMonth='';
+/* أزواج (بداية → نهاية) لتلوين المدى المختار، ومسح النهاية إذا صارت قبل البداية */
+const SDP_PAIRS={leaveStart:'leaveEnd',leaveRangeStart:'leaveRangeEnd',monthlyRosterStart:'monthlyRosterEnd'};
+function sdpPair(){const id=sdpInput?.id||'';const start=Object.keys(SDP_PAIRS).find(k=>k===id||SDP_PAIRS[k]===id);return start?[start,SDP_PAIRS[start]]:null}
 function openShiftDatePicker(input){
+  if(typeof input==='string')input=document.getElementById(input); // خانات الإجازة ترسل الـ id كنص
+  if(!input)return;
   sdpInput=input;const v=input.value||todayISO();sdpMonth=v.slice(0,7);
   let box=document.getElementById('shiftDatePicker');
   if(!box){box=document.createElement('div');box.id='shiftDatePicker';box.className='sdp';document.body.appendChild(box);
@@ -573,7 +578,7 @@ function sdpShift(delta){const [y,m]=sdpMonth.split('-').map(Number),d=new Date(
 function renderShiftDatePicker(){
   const box=document.getElementById('shiftDatePicker');if(!box)return;
   const [y,m]=sdpMonth.split('-').map(Number),first=`${sdpMonth}-01`,startDow=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate();
-  const ps=document.getElementById('monthlyRosterStart')?.value||'',pe=document.getElementById('monthlyRosterEnd')?.value||'',today=todayISO();
+  const pair=sdpPair(),ps=pair?document.getElementById(pair[0])?.value||'':'',pe=pair?document.getElementById(pair[1])?.value||'':'',today=todayISO();
   const months=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   let cells='';for(let i=0;i<startDow;i++)cells+='<span></span>';
   for(let d=1;d<=days;d++){
@@ -590,6 +595,7 @@ function renderShiftDatePicker(){
 }
 function pickShiftDate(iso){
   if(!sdpInput)return;sdpInput.value=iso;sdpInput.dispatchEvent(new Event('change',{bubbles:true}));
+  const end=sdpInput.id.startsWith('leave')&&SDP_PAIRS[sdpInput.id]&&document.getElementById(SDP_PAIRS[sdpInput.id]);if(end&&end.value&&end.value<iso)end.value='';
   document.getElementById('shiftDatePicker')?.classList.remove('open');
 }
 
