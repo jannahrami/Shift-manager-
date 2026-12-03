@@ -13,14 +13,30 @@ function gsSeed(){
     gate('STN#1',[...std(),it('الشاشة مع جهاز الباركود','ok')]),
     gate('STN#16A',std()),
     gate('STN#5',[...std({'وحدة تكييف':['warn','المكيف الداخلي للبوابه Trip ، ومكيف الاكسريه واحد مو شغال']}),it('جهاز اليدوي للبطائق ٣','ok'),it('مفاتيح البوابه','ok')]),
+    gsStn6(it,gate),
     gate('STN#17',['هواتف /خط ساخن','حقيبة الاسعاف الاولية','جهاز كمبيوتر مع الملحقات','مرايا التفتيش','ثلاجة /برادة','طفاية حريق','وحدة تكييف','ساعة حائط','سترات 1','جهاز لاسلكي مع الشاحن'].map(x=>it(x,'ok'))),
     gate('STN#7',[it('عصا الكهربائية','ok'),it('بطارية اساسية','warn','تحتاج الى شحن'),it('بطارية اضافية','warn','شحنها النص'),it('هواتف /خط ساخن','ok'),it('حقيبة الإسعاف الأولية','ok'),it('جهاز كشف المتفجرات','bad'),it('جهاز كمبيوتر مع الملحقات','ok'),it('مرايا التفتيش','ok'),it('ثلاجة /برادة','ok'),it('طفاية حريق','ok'),it('وحدة تكييف / ريموت كونترول','ok'),it('ساعة حائط','ok'),it('سترات 3','ok'),it('البرافو / الشاحن','ok'),it('مقياس التظليل','bad'),it('كاشف المعادن','ok'),it('الكشاف اليدوي','ok')]),
     gate('STN#4',[it('خط ساخن 1','ok'),it('حقيبة الاسعاف الاولية 2','ok'),it('جهاز كشف المتفجرات','bad'),it('جهاز كمبيوتر مع الملحقات 2','ok'),it('مرايا التفتيش 3','ok'),it('ثلاجة /برادة 1','ok'),it('طفاية حريق 4','ok'),it('وحدة تكييف','warn','غرفة التفتيش واحد مايشتغل'),it('سترات عاكسه صفراء 5'),it('ساعة حائط','bad'),it('سترات ٦','ok'),it('جهاز لاسلكي مع الشاحن','ok'),it('مقياس التظليل','bad'),it('كاشف المعادن 4','ok'),it('الكشاف اليدوي','ok'),it('جهاز اليدوي للبطائق 1','ok'),it('مفاتيح البوابه','ok'),it('راوتر','ok'),it('مصيدة ذباب','bad','لاتعمل'),it('جهاز اختبار الغاز 1'),it('مكرويف 1'),it('سخان ماء 1'),it('جهاز تلفون 2'),it('شاشة كاميرا 1')])
   ];
 }
+/* STN#6 (أضيفت 2026-12-03) */
+function gsStn6(it,gate){return gate('STN#6',['هواتف /خط ساخن','حقيبة الاسعاف الاولية','جهاز كمبيوتر مع الملحقات','مرايا التفتيش','ثلاجة /برادة','طفاية حريق','وحدة تكييف','ساعة حائط','سترات 1','جهاز لاسلكي مع الشاحن','كاشف المعادن','الكشاف'].map(x=>it(x,'ok')))}
 function gsId(p){return (crypto.randomUUID?crypto.randomUUID():p+Date.now()+Math.random().toString(16).slice(2))}
 /* أول مرة يفتح الأدمن الصفحة: تنعبّى بالبيانات الأولية */
-function ensureGateSupplies(){if(!Array.isArray(state.gateSupplies)&&isAdmin()){state.gateSupplies=gsSeed();save()}}
+function ensureGateSupplies(){
+  if(!isAdmin())return;
+  if(!Array.isArray(state.gateSupplies)){state.gateSupplies=gsSeed();state.gateSuppliesAdded=['stn6'];save();return}
+  /* إضافة لمرة وحدة لمن عبّى البيانات قبل: STN#6 بعد STN#5 (ما ترجع لو انحذفت بعدين) */
+  const done=Array.isArray(state.gateSuppliesAdded)?state.gateSuppliesAdded:[];
+  if(!done.includes('stn6')){
+    if(!state.gateSupplies.some(g=>String(g.name).replace(/\s/g,'').toUpperCase()==='STN#6')){
+      let n=0;const it=(raw,status='',note='')=>({id:gsId('gi')+(++n),...gsSplit(raw),status,note});
+      const g=gsStn6(it,(name,items)=>({id:gsId('g'),name,items}));
+      const i5=state.gateSupplies.findIndex(x=>x.name==='STN#5');state.gateSupplies.splice(i5<0?state.gateSupplies.length:i5+1,0,g);
+    }
+    state.gateSuppliesAdded=[...done,'stn6'];save();
+  }
+}
 function gsGates(){return Array.isArray(state.gateSupplies)?state.gateSupplies:[]}
 function gsGate(id){return gsGates().find(g=>g.id===id)}
 function gsNorm(v){return String(v??'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()}
