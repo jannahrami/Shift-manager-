@@ -1351,3 +1351,17 @@
     body.theme-marine .group-tabs button.on{background:var(--marine)!important;border-color:var(--marine)!important}
     body.theme-marine .auth-screen{background:radial-gradient(circle at 85% 10%,rgba(168,208,211,.25),transparent 40%),linear-gradient(160deg,var(--marine),#083a44)!important}
     @media(max-width:899px){body.theme-marine{background:var(--sand)!important}body.theme-marine .topbar{border-radius:0 0 22px 22px!important}}
+
+    /* أرقام تهمك */
+    @media(min-width:900px){.bottom-nav{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
+    .ct-group{margin-top:16px}.ct-group h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+    .ct-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+    .ct-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+    .ct-main b{display:block;font-size:14px}.ct-main small{color:var(--muted);font-size:12px}
+    .ct-nums{display:flex;flex-wrap:wrap;gap:6px}
+    .ct-num-wrap{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+    .ct-num{direction:ltr;font-family:var(--mono);font-weight:800;font-size:14px;padding:5px 11px;color:var(--text);text-decoration:none;white-space:nowrap}
+    a.ct-num:hover{background:var(--card2)}
+    .ct-copy{width:auto!important;min-height:0!important;margin:0!important;border:0!important;border-inline-start:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:5px 9px!important;color:var(--muted)!important;cursor:pointer}
+    .ct-note{font-size:12px;color:var(--muted);line-height:1.6}
+    .ct-acts{display:flex;gap:6px;margin-top:auto}.ct-acts button{width:auto;padding:5px 12px;font-size:12px}
