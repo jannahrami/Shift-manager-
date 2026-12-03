@@ -38,6 +38,9 @@ function ensureGateSupplies(){
   }
 }
 function gsGates(){return Array.isArray(state.gateSupplies)?state.gateSupplies:[]}
+/* ترتيب العرض والتصدير حسب رقم البوابة: STN#1، 4، 5، 6، 7، 16، 16A، 17 (البيانات المحفوظة ما يتغيّر ترتيبها) */
+function gsGateKey(name){const m=String(name).match(/(\d+)\s*([A-Za-z]*)/);return m?[Number(m[1]),m[2].toUpperCase()]:[Infinity,String(name)]}
+function gsSorted(list){return [...list].sort((a,b)=>{const x=gsGateKey(a.name),y=gsGateKey(b.name);return x[0]-y[0]||String(x[1]).localeCompare(String(y[1]))})}
 function gsGate(id){return gsGates().find(g=>g.id===id)}
 function gsNorm(v){return String(v??'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()}
 function gsShortOnly(){return !!document.getElementById('gsShortOnly')?.checked}
@@ -49,7 +52,7 @@ function renderGateSupplies(){
   const box=document.getElementById('gsList');if(!box)return;const admin=isAdmin();
   document.querySelectorAll('.gs-admin').forEach(el=>el.style.display=admin?'':'none');
   const q=document.getElementById('gsSearch')?.value||'',filtering=!!q.trim()||gsShortOnly();
-  const cards=gsGates().map(g=>{
+  const cards=gsSorted(gsGates()).map(g=>{
     const items=gsVisibleItems(g);if(filtering&&!items.length)return '';
     const notes=(g.items||[]).filter(i=>String(i.note||'').trim()).length,id=esc(g.id);
     const rows=items.map(i=>{const [ic,lb,cls]=GS_STATUS[i.status||'']||GS_STATUS[''],iid=esc(i.id);
@@ -101,7 +104,7 @@ function gsDeleteItem(gid,iid){
 }
 /* Excel: المحطة (مدموجة) · البند · العدد · الحالة · ملاحظات — من اليمين لليسار، والحالة ملوّنة */
 function gsExport(gid){
-  const gates=gid?[gsGate(gid)].filter(Boolean):gsGates();if(!gates.length){alert('ما فيه بيانات للتصدير');return}
+  const gates=gid?[gsGate(gid)].filter(Boolean):gsSorted(gsGates());if(!gates.length){alert('ما فيه بيانات للتصدير');return}
   const today=todayISO(),E=(v,s)=>({v,s}),SS={ok:'approved',bad:'rejected',warn:'submitted','':'bodyC'};
   const rows=[{height:30,cells:[E('مستلزمات البوابات','title'),E('','title'),E('','title'),E('','title'),E('','title')]},
     {height:20,cells:[E(`تاريخ التصدير: ${today}`,'sub'),E('','sub'),E('','sub'),E('','sub'),E('','sub')]},
