@@ -719,6 +719,7 @@ function showView(id,btn){
     if(month&&!month.value)month.value=currentMonthValue();if(year&&!year.value)year.value=new Date().getFullYear();refreshSelects();selectReportType('balances');
   }
   if(id==='leavePlanView')lpInit();
+  if(id==='contactsView'&&typeof renderContacts==='function'){ensureContacts();renderContacts()}
   if(id==='reportsView')smBackupsInit();
   window.scrollTo({top:0,behavior:'smooth'});
 }
