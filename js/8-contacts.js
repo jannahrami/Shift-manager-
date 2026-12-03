@@ -87,9 +87,14 @@ function deleteContact(id){
 }
 
 // ==================== استيراد أرقام من Excel (أو CSV) ====================
-// يقرأ الملف داخل المتصفح (بدون مكتبات وبدون رفع). الأعمدة تتعرّف من أسمائها، وتقدر تغيّرها في المعاينة.
-// الرقم المكرر (موجود من قبل أو مكرر في الملف) يتجاهل. بدون عمود مجموعة → "أخرى".
-const CT_FIELDS=[['name','الاسم *',/^(name|الاسم|اسم|gate|post|gate\s*\/\s*post|البوابة|الجهة|المكان)$/i],['numbers','الرقم *',/(phone|tel|telephone|number|mobile|ext|الرقم|رقم|هاتف|الهاتف|جوال|تحويلة)/i],['location','الموقع / الوصف',/(location|desc|الموقع|الوصف|المنطقة)/i],['note','ملاحظة',/(note|remark|ملاحظ)/i],['group','المجموعة',/(group|category|المجموعة|التصنيف|القسم)/i]];
+// يقرأ الملف داخل المتصفح (بدون مكتبات وبدون رفع). كل ورقة = مجموعة باسمها (أو "أخرى" لملف CSV).
+// كل أعمدة الأرقام تنحفظ مع نوعها (TEL 8800 / GSM 0500…). الجوال اللي انشال صفره (9 خانات تبدأ بـ 5) يرجع له الصفر.
+// الخانات اللي فيها كلمة سر ما تنضاف. الأعمدة تتعرّف من أسمائها وتقدر تغيّرها في المعاينة.
+const CT_EMPTY=/^(-+|—+|#+|#VALUE!|#N\/A|#REF!|n\/?a)$/i;
+const CT_SECRET=/(pass\s*word|passcode|password|pwd|user\s*name|كلمة\s*(السر|المرور)|الرقم\s*السري)/i;
+const CT_NUMCOL=/^(tel|telephone|phone|gsm|mobile|bravo|fax|ext|extension|hotline|console|ssv|الرقم|رقم|الهاتف|هاتف|جوال|الجوال|تحويلة|فاكس)(?![a-z])/i;
+const CT_NAMECOL=/(dept|section|agency|security\s*post|post|gate|plant\s*name|الجهة|القسم|الإدارة|البوابة)/i, CT_PERSON=/^(name|الاسم|اسم)$/i;
+const CT_LOCCOL=/(position|designated|area|location|desc|short\s*name|المنصب|الموقع|الوصف|المنطقة)/i, CT_NOTECOL=/(remark|note|ملاحظ)/i, CT_GROUPCOL=/(group|category|المجموعة|التصنيف)/i;
 let ctImport=null;
 async function ctUnzip(buf){
   const dv=new DataView(buf),u8=new Uint8Array(buf);let eocd=-1;
@@ -102,22 +107,27 @@ async function ctUnzip(buf){
     files[name]=async()=>{const ln=dv.getUint16(off+26,true),le=dv.getUint16(off+28,true),data=u8.subarray(off+30+ln+le,off+30+ln+le+csize);
       if(method===0)return dec.decode(data);
       if(method!==8)throw new Error('ضغط غير مدعوم في الملف');
-      const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()};
+      return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()};
   }
   return files;
 }
 function ctColIndex(ref){const m=String(ref).match(/^[A-Z]+/);let n=0;for(const ch of m?m[0]:'A')n=n*26+ch.charCodeAt(0)-64;return n-1}
+/* كل الأوراق: [{name, rows:[[...]]}] */
 async function ctReadXlsx(buf){
   const f=await ctUnzip(buf),P=new DOMParser(),xml=async name=>f[name]?P.parseFromString(await f[name](),'application/xml'):null;
   const wb=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels');
-  const first=wb?.getElementsByTagName('sheet')[0];if(!first)throw new Error('ما لقيت ورقة في الملف');
-  const rid=first.getAttribute('r:id')||first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
-  let target=[...(rels?.getElementsByTagName('Relationship')||[])].find(r=>r.getAttribute('Id')===rid)?.getAttribute('Target')||'worksheets/sheet1.xml';
-  target=target.replace(/^\/?xl\//,'').replace(/^\//,'');
+  const sheets=[...(wb?.getElementsByTagName('sheet')||[])];if(!sheets.length)throw new Error('ما لقيت ورقة في الملف');
   const ss=await xml('xl/sharedStrings.xml'),strings=ss?[...ss.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
-  const sh=await xml('xl/'+target);if(!sh)throw new Error('ما قدرت أقرأ الورقة');
-  return [...sh.getElementsByTagName('row')].map(r=>{const out=[];[...r.getElementsByTagName('c')].forEach(c=>{const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0]?.textContent??'';
-    out[ctColIndex(c.getAttribute('r'))]=t==='s'?strings[Number(v)]??'':t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):v});return [...out].map(x=>x==null?'':String(x).trim())});
+  const out=[];
+  for(const sh of sheets){
+    const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    let target=[...(rels?.getElementsByTagName('Relationship')||[])].find(r=>r.getAttribute('Id')===rid)?.getAttribute('Target');if(!target)continue;
+    target=target.replace(/^\/?xl\//,'').replace(/^\//,'');const doc=await xml('xl/'+target);if(!doc)continue;
+    const rows=[...doc.getElementsByTagName('row')].map(r=>{const o=[];[...r.getElementsByTagName('c')].forEach(c=>{const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0]?.textContent??'';
+      o[ctColIndex(c.getAttribute('r'))]=t==='s'?strings[Number(v)]??'':t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):t==='e'?'':v});return [...o].map(x=>x==null?'':String(x).replace(/\s+/g,' ').trim())});
+    out.push({name:sh.getAttribute('name')||'ورقة',rows});
+  }
+  return out;
 }
 function ctReadCsv(text){
   const rows=[];let row=[],cell='',q=false;
@@ -127,43 +137,94 @@ function ctReadCsv(text){
   row.push(cell.trim());rows.push(row);return rows;
 }
 function openContactImport(){if(!isAdmin())return;const i=document.getElementById('ctImportFile');i.value='';i.click()}
+/* يتعرف على أدوار الأعمدة في الورقة */
+function ctGuess(headers){
+  const used=new Set(),find=re=>{const i=headers.findIndex((h,ix)=>!used.has(ix)&&re.test(h));if(i>=0)used.add(i);return i};
+  const nums=headers.map((h,i)=>CT_NUMCOL.test(h)?i:-1).filter(i=>i>=0);nums.forEach(i=>used.add(i));
+  let name=find(CT_NAMECOL),person=find(CT_PERSON);if(name<0){name=person;person=-1}
+  const loc=find(CT_LOCCOL);
+  return {name,location:loc>=0?loc:person,person:loc>=0?person:-1,note:find(CT_NOTECOL),group:find(CT_GROUPCOL),nums};
+}
 async function ctImportFile(input){
   const file=input.files?.[0];if(!file)return;
   try{
-    let rows;
-    if(/\.csv$/i.test(file.name))rows=ctReadCsv(await file.text());
-    else if(/\.xlsx$/i.test(file.name))rows=await ctReadXlsx(await file.arrayBuffer());
+    let sheets;
+    if(/\.csv$/i.test(file.name))sheets=[{name:'أخرى',rows:ctReadCsv(await file.text())}];
+    else if(/\.xlsx$/i.test(file.name))sheets=await ctReadXlsx(await file.arrayBuffer());
     else{alert('الملف لازم يكون xlsx أو csv. إذا عندك xls قديم: افتحه في Excel واحفظه باسم xlsx');return}
-    rows=rows.filter(r=>r.some(c=>c!==''));if(rows.length<2){alert('الملف فاضي أو فيه صف واحد بس');return}
-    const hi=rows.findIndex(r=>r.filter(c=>c!=='').length>=2),headers=rows[hi>=0?hi:0],data=rows.slice((hi>=0?hi:0)+1);
-    const map={};CT_FIELDS.forEach(([k,,re])=>{const i=headers.findIndex((h,ix)=>re.test(h)&&!Object.values(map).includes(ix));map[k]=i});
-    ctImport={headers,data,map,file:file.name};renderContactImport();document.getElementById('contactImportModal').classList.add('show');
+    const single=sheets.length===1; // ورقة وحدة بدون عمود مجموعة → "أخرى"
+    sheets=sheets.map(s=>{const rows=s.rows.filter(r=>r.some(c=>c!==''&&!CT_EMPTY.test(c)));const hi=rows.findIndex(r=>r.filter(c=>c!=='').length>=2);
+      const headers=rows[hi>=0?hi:0]||[];return {name:single?'أخرى':s.name,headers,data:rows.slice((hi>=0?hi:0)+1),map:ctGuess(headers),on:true}}).filter(s=>s.headers.length&&s.data.length);
+    if(!sheets.length){alert('الملف فاضي');return}
+    ctImport={file:file.name,sheets,dedupe:'number'};renderContactImport();document.getElementById('contactImportModal').classList.add('show');
   }catch(e){alert('تعذر قراءة الملف: '+(e.message||e))}
 }
 function ctDigits(s){return String(s||'').replace(/\D/g,'')}
+function ctVal(v){v=String(v??'').trim();return !v||CT_EMPTY.test(v)?'':v}
+/* خانة أرقام → [{t:'TEL 8800'}] أو نص طويل يروح للملاحظة. يرجّع الصفر للجوال اللي انشال صفره */
+function ctNumberCell(label,raw,stats){
+  const v=ctVal(raw);if(!v)return {nums:[],note:''};
+  if(CT_SECRET.test(v)){stats.secret++;return {nums:[],note:''}}
+  const parts=v.split(/\s*[\/\\,،]\s*|\s{2,}|\s+or\s+|\s+-\s+/i).map(x=>x.trim()).filter(Boolean),nums=[],notes=[];
+  // 9320-9321-9322 أو 4250652-4254017: كل جزء 4 خانات أو أكثر = أرقام منفصلة (425-0895 يبقى رقم واحد)
+  const split=[];parts.forEach(p=>{const seg=p.split('-');if(seg.length>1&&seg.every(x=>/^\d{4,}$/.test(x)))split.push(...seg);else split.push(p)});
+  split.forEach(p=>{
+    let t=p;if(/^5\d{8}$/.test(t)){t='0'+t;stats.zero++}
+    const digits=ctDigits(t);
+    if(digits.length>=2&&digits.length/t.replace(/\s/g,'').length>=.5)nums.push(`${label} ${t}`);else notes.push(`${label}: ${p}`);
+  });
+  return {nums,note:notes.join(' · ')};
+}
+function ctRows(){
+  const stats={secret:0,zero:0},items=[];
+  ctImport.sheets.forEach(s=>{if(!s.on)return;const m=s.map;
+    s.data.forEach(r=>{
+      const cell=i=>i>=0?ctVal(r[i]):'';
+      const loc=[cell(m.location),cell(m.person)].filter(Boolean).join(' · '),nums=[],notes=[];
+      m.nums.forEach(i=>{const res=ctNumberCell(s.headers[i]||'',r[i],stats);nums.push(...res.nums);if(res.note)notes.push(res.note)});
+      const note=[cell(m.note),...notes].filter(Boolean).join(' · ');
+      if(note&&CT_SECRET.test(note))stats.secret++;
+      items.push({sheet:s.name,group:cell(m.group)||(s.name==='أخرى'?'أخرى':s.name)||'أخرى',name:cell(m.name),location:loc,numbers:nums.join(' / '),note:note&&!CT_SECRET.test(note)?note:''});
+    })});
+  return {items,stats};
+}
 function ctPlan(){
-  const {data,map}=ctImport,get=(r,k)=>map[k]>=0?String(r[map[k]]??'').trim():'';
-  const seen=new Set();(state.contacts||[]).forEach(c=>contactParts(c.numbers).forEach(n=>{const d=ctDigits(n);seen.add(d||n.toLowerCase())}));
+  const {items,stats}=ctRows(),byNum=ctImport.dedupe==='number';
+  const key=n=>{const d=ctDigits(n);return d.length>=3?d:''};
+  const seen=new Set(),seenNamed=new Set(),nm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+  (state.contacts||[]).forEach(c=>contactParts(c.numbers).forEach(n=>{const k=key(n);if(k){seen.add(k);seenNamed.add(nm(c.name)+'|'+k)}}));
   const add=[],dup=[],skip=[];
-  data.forEach(r=>{const item={group:get(r,'group')||'أخرى',name:get(r,'name'),location:get(r,'location'),numbers:get(r,'numbers').replace(/\s*[,،]\s*/g,' / '),note:get(r,'note')};
-    if(!item.name||!item.numbers){skip.push(item);return}
-    const keys=contactParts(item.numbers).map(n=>ctDigits(n)||n.toLowerCase());
-    if(keys.some(k=>seen.has(k))){dup.push(item);return}
-    keys.forEach(k=>seen.add(k));add.push(item)});
-  return {add,dup,skip};
+  items.forEach(it=>{
+    if(!it.name||!it.numbers){skip.push(it);return}
+    const keys=contactParts(it.numbers).map(key).filter(Boolean);
+    const isDup=keys.length&&(byNum?keys.some(k=>seen.has(k)):keys.every(k=>seenNamed.has(nm(it.name)+'|'+k)));
+    if(isDup){dup.push(it);return}
+    keys.forEach(k=>{seen.add(k);seenNamed.add(nm(it.name)+'|'+k)});add.push(it);
+  });
+  return {add,dup,skip,stats};
 }
 function renderContactImport(){
-  const {headers,map,file}=ctImport,plan=ctPlan();
-  const opts=sel=>`<option value="-1">— لا شيء —</option>`+headers.map((h,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(h||('عمود '+(i+1)))}</option>`).join('');
-  document.getElementById('ctImportMap').innerHTML=`<div class="small-note">الملف: ${esc(file)} · الأعمدة تعرّفت من أسمائها، غيّرها إذا فيه شي غلط.</div>`+CT_FIELDS.map(([k,l])=>`<label class="ct-map"><span>${l}</span><select onchange="ctImport.map['${k}']=Number(this.value);renderContactImport()">${opts(map[k])}</select></label>`).join('');
-  const short=plan.add.filter(c=>contactParts(c.numbers).some(n=>/^5\d{8}$/.test(ctDigits(n)))).length;
-  document.getElementById('ctImportSummary').innerHTML=`<b>${plan.add.length}</b> رقم جديد بينضاف · <b>${plan.dup.length}</b> مكرر بيتجاهل · <b>${plan.skip.length}</b> صف ناقص (بدون اسم أو رقم) بيتجاهل`+(short?`<div style="color:#b45309;margin-top:4px">⚠ ${short} رقم جوال يبدأ بـ 5 بدون صفر (Excel يشيل الصفر لما الخلية رقم). تقدر تعدّلها بعد الاستيراد.</div>`:'');
-  document.getElementById('ctImportPreview').innerHTML=plan.add.length?`<table class="ct-prev"><thead><tr><th>المجموعة</th><th>الاسم</th><th>الموقع</th><th>الرقم</th></tr></thead><tbody>${plan.add.slice(0,12).map(c=>`<tr><td>${esc(c.group)}</td><td>${esc(c.name)}</td><td>${esc(c.location)}</td><td dir="ltr">${esc(c.numbers)}</td></tr>`).join('')}</tbody></table>${plan.add.length>12?`<div class="small-note">… و ${plan.add.length-12} غيرها</div>`:''}`:'<div class="small-note">ما فيه أرقام جديدة للإضافة.</div>';
+  const {sheets,file}=ctImport,plan=ctPlan();
+  const opts=(s,sel)=>`<option value="-1">— لا شيء —</option>`+s.headers.map((h,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(h||('عمود '+(i+1)))}</option>`).join('');
+  const cnt=name=>plan.add.filter(x=>x.sheet===name).length;
+  document.getElementById('ctImportMap').innerHTML=`<div class="small-note">الملف: ${esc(file)} · كل ورقة تنضاف كمجموعة باسمها. الأعمدة تعرّفت من أسمائها، غيّرها إذا فيه شي غلط.</div>`+
+    sheets.map((s,si)=>`<div class="ct-sheet ${s.on?'':'off'}"><label class="ct-sheet-on"><input type="checkbox" ${s.on?'checked':''} onchange="ctImport.sheets[${si}].on=this.checked;renderContactImport()"> <b>${esc(s.name)}</b> <span class="chip">${s.data.length} صف · ${cnt(s.name)} جديد</span></label>
+      <div class="ct-sheet-map">
+        <label class="ct-map"><span>الاسم *</span><select onchange="ctImport.sheets[${si}].map.name=Number(this.value);renderContactImport()">${opts(s,s.map.name)}</select></label>
+        <label class="ct-map"><span>الوصف / المنصب</span><select onchange="ctImport.sheets[${si}].map.location=Number(this.value);renderContactImport()">${opts(s,s.map.location)}</select></label>
+        <label class="ct-map"><span>ملاحظة</span><select onchange="ctImport.sheets[${si}].map.note=Number(this.value);renderContactImport()">${opts(s,s.map.note)}</select></label>
+        <div class="ct-map"><span>أعمدة الأرقام *</span><div class="ct-numcols">${s.headers.map((h,i)=>h?`<label><input type="checkbox" ${s.map.nums.includes(i)?'checked':''} onchange="ctToggleNum(${si},${i},this.checked)"> ${esc(h)}</label>`:'').join('')}</div></div>
+      </div></div>`).join('')+
+    `<label class="ct-map ct-dedupe"><span>المكرر</span><select onchange="ctImport.dedupe=this.value;renderContactImport()"><option value="number" ${ctImport.dedupe==='number'?'selected':''}>تجاهل الصف إذا رقمه موجود</option><option value="named" ${ctImport.dedupe==='named'?'selected':''}>تجاهل الصف إذا الاسم والرقم موجودين (التحويلات المشتركة ما تضيع)</option></select></label>`;
+  document.getElementById('ctImportSummary').innerHTML=`<b>${plan.add.length}</b> رقم جديد بينضاف · <b>${plan.dup.length}</b> مكرر بيتجاهل · <b>${plan.skip.length}</b> صف ناقص (بدون اسم أو رقم) بيتجاهل`+
+    (plan.stats.zero?`<div>✓ ${plan.stats.zero} رقم جوال رجع له الصفر في البداية</div>`:'')+(plan.stats.secret?`<div style="color:#b45309">🔒 ${plan.stats.secret} خانة فيها كلمة سر أو اسم مستخدم ما بتنضاف</div>`:'');
+  document.getElementById('ctImportPreview').innerHTML=plan.add.length?`<table class="ct-prev"><thead><tr><th>المجموعة</th><th>الاسم</th><th>الوصف</th><th>الأرقام</th></tr></thead><tbody>${plan.add.slice(0,15).map(c=>`<tr><td>${esc(c.group)}</td><td>${esc(c.name)}</td><td>${esc(c.location)}</td><td dir="ltr">${esc(c.numbers)}</td></tr>`).join('')}</tbody></table>${plan.add.length>15?`<div class="small-note">… و ${plan.add.length-15} غيرها</div>`:''}`:'<div class="small-note">ما فيه أرقام جديدة للإضافة.</div>';
   document.getElementById('ctImportOk').disabled=!plan.add.length;
 }
+function ctToggleNum(si,i,on){const m=ctImport.sheets[si].map;m.nums=on?[...new Set([...m.nums,i])].sort((a,b)=>a-b):m.nums.filter(x=>x!==i);renderContactImport()}
 function confirmContactImport(){
   if(!isAdmin()||!ctImport)return;const {add}=ctPlan();if(!add.length)return;
   if(!Array.isArray(state.contacts))state.contacts=[];
-  add.forEach(c=>state.contacts.push({id:crypto.randomUUID?crypto.randomUUID():'c'+Date.now()+Math.random(),...c}));
+  add.forEach(({sheet,...c})=>state.contacts.push({id:crypto.randomUUID?crypto.randomUUID():'c'+Date.now()+Math.random(),...c}));
   ctImport=null;closeModal('contactImportModal');save();renderContacts();setCloudStatus('online',`تم استيراد ${add.length} رقم`);
 }
