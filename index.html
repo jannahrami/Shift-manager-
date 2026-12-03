@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261203d">
+  <link rel="stylesheet" href="css/app.css?v=20261203f">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -434,7 +434,7 @@
 
     <section id="contactsView" class="view">
       <div class="section">
-        <div class="section-head"><div><span class="section-kicker">الطوارئ والبوابات والمكاتب</span><h2>أرقام تهمك</h2></div><button class="primary" id="contactAddBtn" onclick="openContactModal()">+ إضافة رقم</button></div>
+        <div class="section-head"><div><span class="section-kicker">الطوارئ والبوابات والمكاتب</span><h2>أرقام تهمك</h2></div><div class="ct-head-acts"><button class="secondary" id="contactImportBtn" onclick="openContactImport()">استيراد من Excel</button><button class="primary" id="contactAddBtn" onclick="openContactModal()">+ إضافة رقم</button><input type="file" id="ctImportFile" accept=".xlsx,.csv" hidden onchange="ctImportFile(this)"></div></div>
         <div class="toolbar"><input id="contactSearch" type="search" placeholder="🔍 ابحث بالاسم أو الموقع أو الرقم" autocomplete="off" oninput="renderContacts()"></div>
         <div id="contactsList"></div>
       </div>
@@ -685,6 +685,19 @@
   </div>
 </div>
 
+<div class="modal" id="contactImportModal">
+  <div class="sheet" style="max-width:640px">
+    <h3>استيراد أرقام من Excel</h3>
+    <div id="ctImportMap" class="ct-map-box"></div>
+    <div id="ctImportSummary" class="ct-imp-sum"></div>
+    <div id="ctImportPreview" class="ct-prev-wrap"></div>
+    <div class="form-actions">
+      <button class="primary" id="ctImportOk" onclick="confirmContactImport()">استيراد</button>
+      <button class="secondary" onclick="closeModal('contactImportModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="contactModal">
   <div class="sheet">
     <h3 id="contactModalTitle">إضافة رقم</h3>
@@ -792,7 +805,7 @@
 <script src="js/4-leaves-roster.js?v=20261203d"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261203d"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
-<script src="js/8-contacts.js?v=20261203d"></script>
+<script src="js/8-contacts.js?v=20261203f"></script>
 <script src="js/9-gate-supplies.js?v=20261203e"></script>
 </body>
 </html>

@@ -1396,3 +1396,12 @@
     .gs-card-head{background:#dcecee;margin:0 -14px;padding:12px 14px;border-bottom:1.5px solid #b9d3d7}
     .gs-card-head h3{color:#0b4f5c}
     .gs-row{background:#fff}
+
+    /* أرقام تهمك: استيراد */
+    .ct-head-acts{display:flex;gap:8px;flex-wrap:wrap}.ct-head-acts button{width:auto}
+    .ct-map-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:8px 0}
+    .ct-map-box .small-note{grid-column:1/-1}
+    .ct-map{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}.ct-map select{margin:0}
+    .ct-imp-sum{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;margin:8px 0}
+    .ct-prev-wrap{max-height:260px;overflow:auto;margin-bottom:10px}
+    .ct-prev{width:100%;border-collapse:collapse;font-size:12px}.ct-prev th,.ct-prev td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}
