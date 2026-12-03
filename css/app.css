@@ -1413,3 +1413,9 @@
     .ct-sheet-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px}
     .ct-numcols{display:flex;flex-wrap:wrap;gap:4px 10px;font-weight:600}.ct-numcols label{display:flex;align-items:center;gap:4px}.ct-numcols input{width:auto;margin:0}
     .ct-dedupe{grid-column:1/-1}
+
+    /* أرقام تهمك: لون لكل مجموعة */
+    .ct-group h3{color:var(--ctc,inherit)}
+    .ct-group .ct-card{background:var(--ctbg,var(--card))!important;border:1.5px solid var(--ctln,var(--line))!important;border-inline-start:5px solid var(--ctc,var(--line))!important}
+    .ct-group .ct-main b{color:var(--ctc,inherit)}
+    .ct-group .ct-num-wrap{background:#fff}

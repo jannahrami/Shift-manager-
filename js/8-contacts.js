@@ -36,6 +36,13 @@ const CONTACTS_SEED=[
 let editingContactId=null;
 /* أول مرة يفتح الأدمن الصفحة: تنعبّى بالأرقام من اللوحة */
 function ensureContacts(){if(!Array.isArray(state.contacts)&&isAdmin()){state.contacts=CONTACTS_SEED.map(c=>({...c}));save()}}
+/* لون لكل مجموعة: [اللون، خلفية البطاقة، الحدود]. المجموعات الثانية تاخذ الألوان من القائمة بالترتيب */
+const CT_GROUP_COLORS={'الطوارئ':['#c0392b','#fdf1f1','#f3c9c9'],'البوابات والنقاط':['#0b4f5c','#eef6f7','#b9d3d7'],'أخرى':['#5d6b80','#f3f4f6','#d6dbe3']};
+const CT_PALETTE=[['#2563c9','#eef4fd','#c4d6f5'],['#7952b8','#f4f0fb','#d8ccef'],['#1c7a4a','#eef8f2','#bfe3cd'],['#b45309','#fdf5ea','#f0d6b3'],['#be185d','#fdf0f5','#f2c6d9'],['#0e7490','#ecf7fa','#b8e0ea'],['#6b5d1e','#f8f6ea','#e2dbb0'],['#4338ca','#f0f0fd','#cdcdf4']];
+function ctGroupColor(g){if(CT_GROUP_COLORS[g])return CT_GROUP_COLORS[g];
+  // ترتيب ظهور المجموعة في البيانات → لون مختلف لكل وحدة (ثابت ما دام الترتيب نفسه)
+  const extra=[...new Set((state.contacts||[]).map(c=>c.group||'أخرى'))].filter(x=>!CT_GROUP_COLORS[x]);
+  const i=extra.indexOf(g);return CT_PALETTE[(i<0?0:i)%CT_PALETTE.length]}
 function contactParts(numbers){return String(numbers||'').split('/').map(x=>x.trim()).filter(Boolean)}
 function contactLink(n){
   if(n.includes('@'))return `<a class="ct-num" href="mailto:${esc(n)}">${esc(n)}</a>`;
@@ -52,7 +59,8 @@ function renderContacts(){
   const list=(state.contacts||[]).filter(c=>!q||[c.name,c.location,c.numbers,c.note].some(v=>contactNorm(v).includes(q)));
   const groups=[...new Set([...CONTACT_GROUPS,...list.map(c=>c.group||'أخرى')])];
   const html=groups.map(g=>{const items=list.filter(c=>(c.group||'أخرى')===g);if(!items.length)return '';
-    return `<div class="ct-group"><h3>${esc(g)} <span class="chip">${items.length}</span></h3><div class="ct-grid">${items.map(c=>`<div class="ct-card">
+    const col=ctGroupColor(g);
+    return `<div class="ct-group" style="--ctc:${col[0]};--ctbg:${col[1]};--ctln:${col[2]}"><h3>${esc(g)} <span class="chip">${items.length}</span></h3><div class="ct-grid">${items.map(c=>`<div class="ct-card">
       <div class="ct-main"><b>${esc(c.name)}</b>${c.location?`<small>${esc(c.location)}</small>`:''}</div>
       <div class="ct-nums">${contactParts(c.numbers).map(contactLink).join('')}</div>
       ${c.note?`<div class="ct-note">${esc(c.note)}</div>`:''}
