@@ -89,7 +89,7 @@ function exportAllEmployeesHighlight(){
 // ==================== استيراد ملف Employee Highlight ====================
 // كل ورقة: يلقى "Badge No." ويربطها بالموظف بنفس الرقم. يقرأ جدول Performance (Date / Performance / Remarks).
 // كل صف ينضاف إنجاز بنوع "Performance" والنص مثل ما هو. أرقام الجدول اللي فوق تتجاهل.
-// الصف بدون تاريخ يتجاهل، والمكرر (نفس الموظف والتاريخ والنص) يتجاهل.
+// الصف بدون تاريخ يتجاهل، والمكرر يتجاهل: إذا الموظف عنده أي ملاحظة أو إنجاز بنفس اليوم.
 let hlImport=null;
 function hlSerialToISO(n){const d=new Date(Date.UTC(1899,11,30)+Math.round(Number(n))*86400000);return d.toISOString().slice(0,10)}
 /* التواريخ: رقم Excel، أو 05.19.2025 (شهر.يوم.سنة مثل الملف)، أو Monday, June 2, 2025 */
@@ -129,8 +129,10 @@ async function hlImportFile(input){
     const plan=sheets.map(s=>{
       const emp=s.badge?state.employees.find(e=>String(e.empId)===String(s.badge)):null;
       if(!emp)return {...s,emp:null,add:[],dup:[]};
-      const seen=new Set([...(state.achievements||[]),...(state.records||[])].filter(x=>x.employeeId===emp.id).map(x=>x.date+'|'+norm(x.note)));
-      const add=[],dup=[];s.items.forEach(it=>{const k=it.date+'|'+norm(it.note);if(seen.has(k))dup.push(it);else{seen.add(k);add.push(it)}});
+      // المكرر: الموظف عنده أي ملاحظة أو إنجاز في نفس اليوم (حتى لو الكلام مختلف)، أو نفس الصف مكرر في الملف
+      const days=new Set([...(state.achievements||[]),...(state.records||[])].filter(x=>x.employeeId===emp.id).map(x=>x.date));
+      const inFile=new Set(),add=[],dup=[];
+      s.items.forEach(it=>{const k=it.date+'|'+norm(it.note);if(days.has(it.date)||inFile.has(k))dup.push(it);else{inFile.add(k);add.push(it)}});
       return {...s,emp,add,dup};
     });
     hlImport={file:file.name,plan};renderHighlightImport();document.getElementById('hlImportModal').classList.add('show');
@@ -139,10 +141,11 @@ async function hlImportFile(input){
 function renderHighlightImport(){
   const {plan,file}=hlImport,ok=plan.filter(p=>p.emp),bad=plan.filter(p=>!p.emp);
   const tot=k=>ok.reduce((a,p)=>a+p[k].length,0),und=ok.reduce((a,p)=>a+p.undated,0);
-  document.getElementById('hlImportSummary').innerHTML=`الملف: ${esc(file)} · ${plan.length} ورقة<br><b>${tot('add')}</b> إضافة جديدة (نوع Performance) · <b>${tot('dup')}</b> مكرر بيتجاهل · <b>${und}</b> صف بدون تاريخ بيتجاهل`+
+  document.getElementById('hlImportSummary').innerHTML=`الملف: ${esc(file)} · ${plan.length} ورقة<br><b>${tot('add')}</b> إضافة جديدة (نوع Performance) · <b>${tot('dup')}</b> مكرر (موجود شي بنفس اليوم) بيتجاهل · <b>${und}</b> صف بدون تاريخ بيتجاهل`+
     (bad.length?`<div style="color:#b45309;margin-top:4px">⚠ ${bad.length} ورقة ما لقيت موظفها برقم الباج: ${bad.map(p=>esc(p.sheet)+(p.badge?` (#${esc(p.badge)})`:'')).join('، ')}</div>`:'');
   document.getElementById('hlImportPreview').innerHTML=ok.filter(p=>p.add.length||p.dup.length||p.undated).map(p=>`<div class="hl-imp-emp"><b>${esc(p.emp.nameAr||p.emp.name)}</b> · #${esc(p.badge)} <span class="chip">${p.add.length} جديد</span>${p.dup.length?` <span class="chip">${p.dup.length} مكرر</span>`:''}${p.undated?` <span class="chip">${p.undated} بدون تاريخ</span>`:''}
-    ${p.add.length?`<table class="ct-prev"><tbody>${p.add.map(it=>`<tr><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="ltr" style="color:var(--muted);white-space:nowrap">${esc(it.raw)}</td><td dir="auto">${esc(it.note)}</td></tr>`).join('')}</tbody></table>`:''}</div>`).join('')||'<div class="small-note">ما فيه إضافات جديدة.</div>';
+    ${p.add.length?`<table class="ct-prev"><tbody>${p.add.map(it=>`<tr><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="ltr" style="color:var(--muted);white-space:nowrap">${esc(it.raw)}</td><td dir="auto">${esc(it.note)}</td></tr>`).join('')}</tbody></table>`:''}
+    ${p.dup.length?`<details class="hl-dup"><summary>المكرر (${p.dup.length}) — ما بينضاف</summary><table class="ct-prev"><tbody>${p.dup.map(it=>`<tr><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="auto">${esc(it.note)}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`).join('')||'<div class="small-note">ما فيه إضافات جديدة.</div>';
   document.getElementById('hlImportOk').disabled=!tot('add');
 }
 function confirmHighlightImport(){

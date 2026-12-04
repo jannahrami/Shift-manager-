@@ -1439,3 +1439,5 @@
     /* استيراد Highlight */
     .hl-imp-emp{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:var(--card)}
     .hl-imp-emp .ct-prev{margin-top:6px}
+
+    .hl-dup{margin-top:6px;font-size:12px;color:var(--muted)}.hl-dup summary{cursor:pointer;font-weight:700}
