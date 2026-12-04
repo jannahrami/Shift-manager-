@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261204i">
+  <link rel="stylesheet" href="css/app.css?v=20261204j">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -404,6 +404,7 @@
             <button class="primary" onclick="renderAnnualEmployeeReport()">عرض التقرير</button>
             <button class="secondary" onclick="exportAnnualEmployeeReport()">Excel</button>
             <button class="secondary" onclick="exportAllEmployeesHighlight()">تصدير الكل</button>
+            <button class="dash-share" id="hlShareBtn" onclick="smShareOpen('highlight')">مشاركة مع السوبرفايزر</button>
             <button class="secondary" id="hlImportBtn" onclick="openHighlightImport()">استيراد Highlight</button><input type="file" id="hlImportFile" accept=".xlsx" hidden onchange="hlImportFile(this)">
             <button class="secondary" onclick="printReport('annualReportBox','Employees highlight')">طباعة / PDF</button>
           </div>
@@ -838,7 +839,7 @@
 <script src="js/2-dashboard-calendar.js?v=20261203d"></script>
 <script src="js/3-employees-reports.js?v=20261204g"></script>
 <script src="js/4-leaves-roster.js?v=20261203d"></script>
-<script src="js/5-views-leaveplan-save.js?v=20261204i"></script>
+<script src="js/5-views-leaveplan-save.js?v=20261204j"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
 <script src="js/9-gate-supplies.js?v=20261203i"></script>
