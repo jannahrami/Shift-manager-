@@ -1431,3 +1431,7 @@
     .hl-num{background:#ddebf7;font-weight:700;text-decoration:underline;height:24px}
     .hl-cell{background:#ddebf7}
     .hl-perf{margin-top:10px}
+
+    /* تعديل بطاقات الصلاحيات */
+    .ag-acts{display:flex;gap:6px;margin-inline-start:8px}.ag-acts button{width:auto;padding:4px 10px;font-size:12px;margin:0}
+    .ag-add{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.ag-add select{flex:1;min-width:200px;margin:0}.ag-add button{width:auto;margin:0}
