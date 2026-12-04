@@ -738,11 +738,11 @@ function editLeaveBalance(id){
   if(!Number.isFinite(balance)||balance<0){alert('أدخل رصيدًا صحيحًا');return}
   e.leaveBalance=balance;save();
 }
-function employeeDutyRoleLabel(role){return ({chief:'Shift Chief',assistant:'Assistant Shift Chief',community:'Community Supervisor',clerk:'Shift Clerk',scc:'SCC',visitor:'Ind. Visitor',commVisitor:'Comm. Visitor',leader:'ليدر',officer:'فرد',patrol:'دورية',flex:'فرد + دورية'})[role]||'غير محدد'}
+function employeeDutyRoleLabel(role){return ({chief:'Shift Chief',assistant:'Assistant Shift Chief',community:'Community Group Leader',clerk:'Shift Clerk',scc:'SCC',visitor:'Ind. Visitor',commVisitor:'Comm. Visitor',leader:'ليدر',officer:'فرد',patrol:'دورية',flex:'فرد + دورية'})[role]||'غير محدد'}
 function updateEmployeeDutyRole(id,role){const e=state.employees.find(x=>x.id===id);if(!e||!['','chief','assistant','community','clerk','scc','visitor','commVisitor','leader','officer','patrol','flex'].includes(role))return;e.dutyRole=role;save()}
 function editEmployeeDutyRole(id){
   const e=state.employees.find(x=>x.id===id);if(!e)return;
-  const value=prompt(`حدد مهمة ${e.name}:\n1 = Shift Chief\n2 = Assistant Shift Chief\n3 = Community Supervisor\n4 = Shift Clerk\n5 = SCC\n6 = Ind. Visitor\n7 = Comm. Visitor\n8 = ليدر\n9 = فرد\n10 = دورية\n11 = فرد + دورية`,({chief:'1',assistant:'2',community:'3',clerk:'4',scc:'5',visitor:'6',commVisitor:'7',leader:'8',officer:'9',patrol:'10',flex:'11'})[e.dutyRole]||'');if(value===null)return;
+  const value=prompt(`حدد مهمة ${e.name}:\n1 = Shift Chief\n2 = Assistant Shift Chief\n3 = Community Group Leader\n4 = Shift Clerk\n5 = SCC\n6 = Ind. Visitor\n7 = Comm. Visitor\n8 = ليدر\n9 = فرد\n10 = دورية\n11 = فرد + دورية`,({chief:'1',assistant:'2',community:'3',clerk:'4',scc:'5',visitor:'6',commVisitor:'7',leader:'8',officer:'9',patrol:'10',flex:'11'})[e.dutyRole]||'');if(value===null)return;
   const role=({'1':'chief','2':'assistant','3':'community','4':'clerk','5':'scc','6':'visitor','7':'commVisitor','8':'leader','9':'officer','10':'patrol','11':'flex'})[value.trim()];if(!role){alert('اختر رقمًا من 1 إلى 11');return}e.dutyRole=role;save();
 }
 function openLeaveModal(id=null){

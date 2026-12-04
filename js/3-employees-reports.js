@@ -144,7 +144,7 @@ function renderEmployees(){
   const q=(document.getElementById('searchInput')?.value||'').trim().toLowerCase();
   const list=state.employees.filter(e=>!q || e.name.toLowerCase().includes(q) || (e.nameAr||'').toLowerCase().includes(q) || (e.empId||'').toLowerCase().includes(q) || (e.gc||'').toLowerCase().includes(q) || (e.position||'').toLowerCase().includes(q));
   if(!list.length){box.innerHTML='<div class="empty">لا يوجد موظفون</div>';return}
-  const roleOptions=[['','حدد المهمة'],['chief','Shift Chief'],['assistant','Assistant'],['community','Community Supervisor'],['clerk','Shift Clerk'],['scc','SCC'],['visitor','Ind. Visitor'],['commVisitor','Comm. Visitor'],['leader','ليدر'],['officer','فرد'],['patrol','دورية'],['flex','فرد + دورية']];
+  const roleOptions=[['','حدد المهمة'],['chief','Shift Chief'],['assistant','Assistant'],['community','Community Group Leader'],['clerk','Shift Clerk'],['scc','SCC'],['visitor','Ind. Visitor'],['commVisitor','Comm. Visitor'],['leader','ليدر'],['officer','فرد'],['patrol','دورية'],['flex','فرد + دورية']];
   const marineBadgeCls={missing:'b-blue',expired:'b-red',soon:'b-yellow',valid:'b-green'};
   const rows=list.map((e,i)=>{
     const st=employeeStatus(e);
