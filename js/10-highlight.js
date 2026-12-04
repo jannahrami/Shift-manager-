@@ -89,7 +89,7 @@ function exportAllEmployeesHighlight(){
 // ==================== استيراد ملف Employee Highlight ====================
 // كل ورقة: يلقى "Badge No." ويربطها بالموظف بنفس الرقم. يقرأ جدول Performance (Date / Performance / Remarks).
 // كل صف ينضاف إنجاز بنوع "Performance" والنص مثل ما هو. أرقام الجدول اللي فوق تتجاهل.
-// الصف بدون تاريخ يتجاهل، والمكرر يتجاهل: إذا الموظف عنده أي ملاحظة أو إنجاز بنفس اليوم.
+// الصف بدون تاريخ يتجاهل. المكرر = نفس الموضوع بنفس اليوم يتجاهل، وبموضوع مختلف ينضاف (وتقدر تشيل علامته في المعاينة).
 let hlImport=null;
 function hlSerialToISO(n){const d=new Date(Date.UTC(1899,11,30)+Math.round(Number(n))*86400000);return d.toISOString().slice(0,10)}
 /* التواريخ: رقم Excel، أو 05.19.2025 (شهر.يوم.سنة مثل الملف)، أو Monday, June 2, 2025 */
@@ -100,6 +100,12 @@ function hlParseDate(v){
   m=v.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);if(m){let mo=+m[1],da=+m[2];if(mo>12&&da<=12)[mo,da]=[da,mo];if(mo>=1&&mo<=12&&da>=1&&da<=31)return `${m[3]}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`}
   const t=Date.parse(v.replace(/^[A-Za-z]+,\s*/,''));if(!isNaN(t)){const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
   return '';
+}
+/* نفس الموضوع: النص نفسه، أو كلمات مشتركة كثيرة (60% من الأقصر) */
+function hlTokens(t){return new Set(String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,' ').split(' ').filter(w=>w.length>2))}
+function hlSameTopic(a,b){
+  const na=String(a||'').toLowerCase().replace(/\s+/g,' ').trim(),nb=String(b||'').toLowerCase().replace(/\s+/g,' ').trim();if(na&&na===nb)return true;
+  const A=hlTokens(a),B=hlTokens(b);if(!A.size||!B.size)return false;let c=0;A.forEach(w=>{if(B.has(w))c++});return c/Math.min(A.size,B.size)>=.6;
 }
 function hlParseSheet(sheet){
   const rows=sheet.rows,find=re=>{for(let r=0;r<rows.length;r++){const c=rows[r].findIndex(x=>re.test(x||''));if(c>=0)return [r,c]}return null};
@@ -129,10 +135,15 @@ async function hlImportFile(input){
     const plan=sheets.map(s=>{
       const emp=s.badge?state.employees.find(e=>String(e.empId)===String(s.badge)):null;
       if(!emp)return {...s,emp:null,add:[],dup:[]};
-      // المكرر: الموظف عنده أي ملاحظة أو إنجاز في نفس اليوم (حتى لو الكلام مختلف)، أو نفس الصف مكرر في الملف
-      const days=new Set([...(state.achievements||[]),...(state.records||[])].filter(x=>x.employeeId===emp.id).map(x=>x.date));
+      // المكرر = نفس الموضوع بنفس اليوم. نفس اليوم بموضوع مختلف ينضاف، ويطلع في المعاينة مع اللي موجود عشان تقرر
+      const mine=[...(state.achievements||[]),...(state.records||[])].filter(x=>x.employeeId===emp.id);
       const inFile=new Set(),add=[],dup=[];
-      s.items.forEach(it=>{const k=it.date+'|'+norm(it.note);if(days.has(it.date)||inFile.has(k))dup.push(it);else{inFile.add(k);add.push(it)}});
+      s.items.forEach(it=>{
+        const k=it.date+'|'+norm(it.note);if(inFile.has(k)){dup.push(it);return}
+        const same=mine.filter(x=>x.date===it.date),match=same.find(x=>hlSameTopic(x.note||x.type,it.note));
+        if(match){dup.push({...it,existing:match.note||match.type});return}
+        inFile.add(k);add.push({...it,include:true,sameDay:same.map(x=>`${x.type}: ${x.note||'—'}`)});
+      });
       return {...s,emp,add,dup};
     });
     hlImport={file:file.name,plan};renderHighlightImport();document.getElementById('hlImportModal').classList.add('show');
@@ -140,18 +151,18 @@ async function hlImportFile(input){
 }
 function renderHighlightImport(){
   const {plan,file}=hlImport,ok=plan.filter(p=>p.emp),bad=plan.filter(p=>!p.emp);
-  const tot=k=>ok.reduce((a,p)=>a+p[k].length,0),und=ok.reduce((a,p)=>a+p.undated,0);
-  document.getElementById('hlImportSummary').innerHTML=`الملف: ${esc(file)} · ${plan.length} ورقة<br><b>${tot('add')}</b> إضافة جديدة (نوع Performance) · <b>${tot('dup')}</b> مكرر (موجود شي بنفس اليوم) بيتجاهل · <b>${und}</b> صف بدون تاريخ بيتجاهل`+
+  const tot=k=>ok.reduce((a,p)=>a+(k==='add'?p.add.filter(x=>x.include).length:p[k].length),0),und=ok.reduce((a,p)=>a+p.undated,0);
+  document.getElementById('hlImportSummary').innerHTML=`الملف: ${esc(file)} · ${plan.length} ورقة<br><b>${tot('add')}</b> إضافة جديدة (نوع Performance) · <b>${tot('dup')}</b> مكرر (نفس الموضوع بنفس اليوم) بيتجاهل · <b>${und}</b> صف بدون تاريخ بيتجاهل`+
     (bad.length?`<div style="color:#b45309;margin-top:4px">⚠ ${bad.length} ورقة ما لقيت موظفها برقم الباج: ${bad.map(p=>esc(p.sheet)+(p.badge?` (#${esc(p.badge)})`:'')).join('، ')}</div>`:'');
-  document.getElementById('hlImportPreview').innerHTML=ok.filter(p=>p.add.length||p.dup.length||p.undated).map(p=>`<div class="hl-imp-emp"><b>${esc(p.emp.nameAr||p.emp.name)}</b> · #${esc(p.badge)} <span class="chip">${p.add.length} جديد</span>${p.dup.length?` <span class="chip">${p.dup.length} مكرر</span>`:''}${p.undated?` <span class="chip">${p.undated} بدون تاريخ</span>`:''}
-    ${p.add.length?`<table class="ct-prev"><tbody>${p.add.map(it=>`<tr><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="ltr" style="color:var(--muted);white-space:nowrap">${esc(it.raw)}</td><td dir="auto">${esc(it.note)}</td></tr>`).join('')}</tbody></table>`:''}
-    ${p.dup.length?`<details class="hl-dup"><summary>المكرر (${p.dup.length}) — ما بينضاف</summary><table class="ct-prev"><tbody>${p.dup.map(it=>`<tr><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="auto">${esc(it.note)}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`).join('')||'<div class="small-note">ما فيه إضافات جديدة.</div>';
+  document.getElementById('hlImportPreview').innerHTML=ok.filter(p=>p.add.length||p.dup.length||p.undated).map(p=>`<div class="hl-imp-emp"><b>${esc(p.emp.nameAr||p.emp.name)}</b> · #${esc(p.badge)} <span class="chip">${p.add.filter(x=>x.include).length} جديد</span>${p.dup.length?` <span class="chip">${p.dup.length} مكرر</span>`:''}${p.undated?` <span class="chip">${p.undated} بدون تاريخ</span>`:''}
+    ${p.add.length?`<table class="ct-prev"><tbody>${p.add.map((it,ii)=>`<tr class="${it.sameDay.length?'hl-sameday':''}"><td><input type="checkbox" ${it.include?'checked':''} onchange="hlImport.plan[${hlImport.plan.indexOf(p)}].add[${ii}].include=this.checked;renderHighlightImport()" aria-label="إضافة"></td><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="ltr" style="color:var(--muted);white-space:nowrap">${esc(it.raw)}</td><td dir="auto">${esc(it.note)}${it.sameDay.length?`<div class="hl-sd">⚠ موجود بنفس اليوم: ${it.sameDay.map(esc).join(' · ')}</div>`:''}</td></tr>`).join('')}</tbody></table>`:''}
+    ${p.dup.length?`<details class="hl-dup"><summary>المكرر (${p.dup.length}) — ما بينضاف</summary><table class="ct-prev"><tbody>${p.dup.map(it=>`<tr><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="auto">${esc(it.note)}${it.existing?`<div class="hl-sd">= ${esc(it.existing)}</div>`:''}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`).join('')||'<div class="small-note">ما فيه إضافات جديدة.</div>';
   document.getElementById('hlImportOk').disabled=!tot('add');
 }
 function confirmHighlightImport(){
   if(!isAdmin()||!hlImport)return;let n=0;const now=new Date().toISOString();
   if(!Array.isArray(state.achievements))state.achievements=[];
-  hlImport.plan.forEach(p=>{if(!p.emp)return;p.add.forEach(it=>{state.achievements.push({id:crypto.randomUUID?crypto.randomUUID():'hl'+Date.now()+Math.random(),employeeId:p.emp.id,type:'Performance',date:it.date,note:it.note,createdAt:now,source:'highlight-import'});n++})});
+  hlImport.plan.forEach(p=>{if(!p.emp)return;p.add.filter(it=>it.include).forEach(it=>{state.achievements.push({id:crypto.randomUUID?crypto.randomUUID():'hl'+Date.now()+Math.random(),employeeId:p.emp.id,type:'Performance',date:it.date,note:it.note,createdAt:now,source:'highlight-import'});n++})});
   hlImport=null;closeModal('hlImportModal');save();setCloudStatus('online',`تم استيراد ${n} إنجاز`);
   if(document.getElementById('annualReportEmployee')?.value)renderAnnualEmployeeReport();
 }

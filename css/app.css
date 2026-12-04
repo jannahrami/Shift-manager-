@@ -1441,3 +1441,5 @@
     .hl-imp-emp .ct-prev{margin-top:6px}
 
     .hl-dup{margin-top:6px;font-size:12px;color:var(--muted)}.hl-dup summary{cursor:pointer;font-weight:700}
+
+    .hl-sameday td{background:#fffaf0}.hl-sd{font-size:11px;color:#b45309;margin-top:2px}.ct-prev input[type=checkbox]{width:auto;margin:0}
