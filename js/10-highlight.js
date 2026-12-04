@@ -31,7 +31,14 @@ function renderAnnualEmployeeReport(){
     <table class="hl-table hl-perf"><colgroup><col style="width:19%"><col><col style="width:22%"></colgroup>
       <tr><th class="hl-lab">Date</th><th class="hl-lab">Performance ( Good , Bad )</th><th class="hl-lab">Remarks</th></tr>
       ${d.rows.length?d.rows.map(r=>`<tr><td class="hl-cell">${esc(hlDate(r.date))}</td><td class="hl-cell">${esc(r.note||r.type)}</td><td class="hl-cell">${esc(r.type)}</td></tr>`).join(''):`<tr><td class="hl-cell" colspan="3">لا توجد ملاحظات أو إنجازات مسجلة في ${year}</td></tr>`}
-    </table></div>`;
+    </table></div>
+    <div class="hl-mobile">
+      <div class="hlm-head"><b>${esc(d.name)}</b><span>Badge #${esc(d.badge)} · ${year}</span></div>
+      ${d.blocks.map(b=>`<div class="hlm-block"><div class="hlm-title">${esc(b.label)}</div>${b.cols.map(c=>`<div class="hlm-row ${c.n?'on':''}"><span>${esc(c.h)}</span><b>${c.n||0}</b></div>`).join('')}</div>`).join('')}
+      <div class="hlm-block"><div class="hlm-title">Performance ( Good , Bad )</div>
+        ${d.rows.length?d.rows.map(r=>`<div class="hlm-card"><div class="hlm-date">${esc(hlDate(r.date))}</div><div class="hlm-text" dir="auto">${esc(r.note||r.type)}</div><div class="hlm-rem">${esc(r.type)}</div></div>`).join(''):`<div class="hlm-empty">لا توجد ملاحظات أو إنجازات مسجلة في ${year}</div>`}
+      </div>
+    </div>`;
 }
 /* Excel بنفس التصميم */
 function hlStyles(){
