@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261204d">
+  <link rel="stylesheet" href="css/app.css?v=20261204e">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -249,6 +249,7 @@
             <option value="Smuggling Case">Smuggling Case</option>
             <option value="Observations By Email">Observations By Email</option>
             <option value="Security Log">Security Log</option>
+            <option value="Performance">Performance</option>
             <option value="إنجاز آخر">إنجاز آخر</option>
           </select>
           <input type="date" id="achievementDate">
@@ -402,6 +403,7 @@
             <button class="primary" onclick="renderAnnualEmployeeReport()">عرض التقرير</button>
             <button class="secondary" onclick="exportAnnualEmployeeReport()">Excel</button>
             <button class="secondary" onclick="exportAllEmployeesHighlight()">تصدير الكل</button>
+            <button class="secondary" id="hlImportBtn" onclick="openHighlightImport()">استيراد Highlight</button><input type="file" id="hlImportFile" accept=".xlsx" hidden onchange="hlImportFile(this)">
             <button class="secondary" onclick="printReport('annualReportBox','Employees highlight')">طباعة / PDF</button>
           </div>
         </div>
@@ -701,6 +703,19 @@
   </div>
 </div>
 
+<div class="modal" id="hlImportModal">
+  <div class="sheet" style="max-width:760px;max-height:90vh;overflow:auto">
+    <h3>استيراد ملف Employee Highlight</h3>
+    <div class="small-note">كل ورقة تنربط بالموظف برقم الباج. صفوف جدول Performance تنضاف إنجازات بنوع Performance والنص مثل ما هو. تأكد من التواريخ قبل الاستيراد (العمود الرمادي = مثل ما هي في الملف).</div>
+    <div id="hlImportSummary" class="ct-imp-sum"></div>
+    <div id="hlImportPreview" class="ct-prev-wrap" style="max-height:50vh"></div>
+    <div class="form-actions">
+      <button class="primary" id="hlImportOk" onclick="confirmHighlightImport()">استيراد</button>
+      <button class="secondary" onclick="closeModal('hlImportModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="contactImportModal">
   <div class="sheet" style="max-width:760px;max-height:90vh;overflow:auto">
     <h3>استيراد أرقام من Excel</h3>
@@ -823,7 +838,7 @@
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
 <script src="js/9-gate-supplies.js?v=20261203i"></script>
-<script src="js/10-highlight.js?v=20261204c"></script>
+<script src="js/10-highlight.js?v=20261204e"></script>
 <script src="js/11-access-edit.js?v=20261204d"></script>
 </body>
 </html>

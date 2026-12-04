@@ -85,3 +85,72 @@ function exportAllEmployeesHighlight(){
   const used=new Set(),sheets=emps.map(e=>{const s=hlSheet(e,year);let n=s.name||'Sheet',k=2;while(used.has(n))n=`${s.name}-${k++}`;used.add(n);s.name=n;return s});
   hlDownload(sheets,`Employees-Highlight-${year}.xlsx`);
 }
+
+// ==================== استيراد ملف Employee Highlight ====================
+// كل ورقة: يلقى "Badge No." ويربطها بالموظف بنفس الرقم. يقرأ جدول Performance (Date / Performance / Remarks).
+// كل صف ينضاف إنجاز بنوع "Performance" والنص مثل ما هو. أرقام الجدول اللي فوق تتجاهل.
+// الصف بدون تاريخ يتجاهل، والمكرر (نفس الموظف والتاريخ والنص) يتجاهل.
+let hlImport=null;
+function hlSerialToISO(n){const d=new Date(Date.UTC(1899,11,30)+Math.round(Number(n))*86400000);return d.toISOString().slice(0,10)}
+/* التواريخ: رقم Excel، أو 05.19.2025 (شهر.يوم.سنة مثل الملف)، أو Monday, June 2, 2025 */
+function hlParseDate(v){
+  v=String(v||'').trim();if(!v)return '';
+  if(/^\d{5}(\.\d+)?$/.test(v)){const n=Number(v);if(n>20000&&n<80000)return hlSerialToISO(n)}
+  let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=v.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);if(m){let mo=+m[1],da=+m[2];if(mo>12&&da<=12)[mo,da]=[da,mo];if(mo>=1&&mo<=12&&da>=1&&da<=31)return `${m[3]}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`}
+  const t=Date.parse(v.replace(/^[A-Za-z]+,\s*/,''));if(!isNaN(t)){const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+  return '';
+}
+function hlParseSheet(sheet){
+  const rows=sheet.rows,find=re=>{for(let r=0;r<rows.length;r++){const c=rows[r].findIndex(x=>re.test(x||''));if(c>=0)return [r,c]}return null};
+  const after=(pos)=>{if(!pos)return '';const row=rows[pos[0]];for(let c=pos[1]+1;c<row.length;c++)if(row[c])return row[c];return ''};
+  const badge=after(find(/^badge\s*no/i)).replace(/\.0+$/,''),name=after(find(/^employee\s*name/i));
+  const title=rows.flat().find(x=>/employee\s*highlight\s*\d{4}/i.test(x||''))||'',year=(title.match(/(\d{4})/)||[])[1]||'';
+  let hr=-1,dc=-1,pc=-1,rc=-1;
+  for(let r=0;r<rows.length&&hr<0;r++){const row=rows[r];const d=row.findIndex(x=>/^date$/i.test(x||'')),p=row.findIndex(x=>/performance/i.test(x||''));if(d>=0&&p>=0){hr=r;dc=d;pc=p;rc=row.findIndex(x=>/^remarks?$/i.test(x||''))}}
+  const items=[];let undated=0;
+  if(hr>=0)rows.slice(hr+1).forEach(row=>{
+    const end=rc>pc?rc:row.length;let text='';for(let c=pc;c<end;c++)if(row[c]){text=row[c];break}
+    if(!text){for(let c=dc+1;c<pc;c++)if(row[c]){text=row[c];break}}
+    const remarks=rc>=0?(row[rc]||''):'',raw=row[dc]||'';
+    if(!text&&!remarks)return;
+    const date=hlParseDate(raw);if(!date){undated++;return}
+    items.push({date,raw,note:[text,remarks].filter(Boolean).join(' · ')});
+  });
+  return {sheet:sheet.name,badge,name,year,items,undated,found:hr>=0};
+}
+function openHighlightImport(){if(!isAdmin())return;const i=document.getElementById('hlImportFile');i.value='';i.click()}
+async function hlImportFile(input){
+  const file=input.files?.[0];if(!file)return;
+  if(!/\.xlsx$/i.test(file.name)){alert('الملف لازم يكون xlsx. إذا عندك xls قديم: افتحه في Excel واحفظه باسم xlsx');return}
+  try{
+    const sheets=(await ctReadXlsx(await file.arrayBuffer())).map(hlParseSheet);
+    const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+    const plan=sheets.map(s=>{
+      const emp=s.badge?state.employees.find(e=>String(e.empId)===String(s.badge)):null;
+      if(!emp)return {...s,emp:null,add:[],dup:[]};
+      const seen=new Set([...(state.achievements||[]),...(state.records||[])].filter(x=>x.employeeId===emp.id).map(x=>x.date+'|'+norm(x.note)));
+      const add=[],dup=[];s.items.forEach(it=>{const k=it.date+'|'+norm(it.note);if(seen.has(k))dup.push(it);else{seen.add(k);add.push(it)}});
+      return {...s,emp,add,dup};
+    });
+    hlImport={file:file.name,plan};renderHighlightImport();document.getElementById('hlImportModal').classList.add('show');
+  }catch(e){alert('تعذر قراءة الملف: '+(e.message||e))}
+}
+function renderHighlightImport(){
+  const {plan,file}=hlImport,ok=plan.filter(p=>p.emp),bad=plan.filter(p=>!p.emp);
+  const tot=k=>ok.reduce((a,p)=>a+p[k].length,0),und=ok.reduce((a,p)=>a+p.undated,0);
+  document.getElementById('hlImportSummary').innerHTML=`الملف: ${esc(file)} · ${plan.length} ورقة<br><b>${tot('add')}</b> إضافة جديدة (نوع Performance) · <b>${tot('dup')}</b> مكرر بيتجاهل · <b>${und}</b> صف بدون تاريخ بيتجاهل`+
+    (bad.length?`<div style="color:#b45309;margin-top:4px">⚠ ${bad.length} ورقة ما لقيت موظفها برقم الباج: ${bad.map(p=>esc(p.sheet)+(p.badge?` (#${esc(p.badge)})`:'')).join('، ')}</div>`:'');
+  document.getElementById('hlImportPreview').innerHTML=ok.filter(p=>p.add.length||p.dup.length||p.undated).map(p=>`<div class="hl-imp-emp"><b>${esc(p.emp.nameAr||p.emp.name)}</b> · #${esc(p.badge)} <span class="chip">${p.add.length} جديد</span>${p.dup.length?` <span class="chip">${p.dup.length} مكرر</span>`:''}${p.undated?` <span class="chip">${p.undated} بدون تاريخ</span>`:''}
+    ${p.add.length?`<table class="ct-prev"><tbody>${p.add.map(it=>`<tr><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="ltr" style="color:var(--muted);white-space:nowrap">${esc(it.raw)}</td><td dir="auto">${esc(it.note)}</td></tr>`).join('')}</tbody></table>`:''}</div>`).join('')||'<div class="small-note">ما فيه إضافات جديدة.</div>';
+  document.getElementById('hlImportOk').disabled=!tot('add');
+}
+function confirmHighlightImport(){
+  if(!isAdmin()||!hlImport)return;let n=0;const now=new Date().toISOString();
+  if(!Array.isArray(state.achievements))state.achievements=[];
+  hlImport.plan.forEach(p=>{if(!p.emp)return;p.add.forEach(it=>{state.achievements.push({id:crypto.randomUUID?crypto.randomUUID():'hl'+Date.now()+Math.random(),employeeId:p.emp.id,type:'Performance',date:it.date,note:it.note,createdAt:now,source:'highlight-import'});n++})});
+  hlImport=null;closeModal('hlImportModal');save();setCloudStatus('online',`تم استيراد ${n} إنجاز`);
+  if(document.getElementById('annualReportEmployee')?.value)renderAnnualEmployeeReport();
+}
+/* زر الاستيراد للأدمن بس */
+{const _sv=window.showView;window.showView=function(id,btn){_sv(id,btn);if(id==='reportsView'){const b=document.getElementById('hlImportBtn');if(b)b.style.display=isAdmin()?'':'none'}}}
