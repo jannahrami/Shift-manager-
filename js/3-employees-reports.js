@@ -268,6 +268,8 @@ function saveEmployeeRecord(){
   const type=document.getElementById('recordType').value;
   const date=document.getElementById('recordDate').value || todayISO();
   const note=document.getElementById('recordNote').value.trim();
+  /* تنبيه التكرار: نفس الموظف ونفس النوع ونفس اليوم */
+  if(state.records.some(r=>r.employeeId===selectedEmployeeId&&r.type===type&&r.date===date)&&!confirm(`فيه ${type} مسجّلة لهذا الموظف بتاريخ ${date} من قبل.\nتبي تضيفها مرة ثانية؟`))return;
   state.records.push({
     id:(crypto.randomUUID?crypto.randomUUID():('rec-'+Date.now())),
     employeeId:selectedEmployeeId,
@@ -301,6 +303,8 @@ function saveEmployeeAchievement(){
   const date=document.getElementById('achievementDate').value||todayISO();
   const note=document.getElementById('achievementNote').value.trim();
   if(!note){alert('اكتب تفاصيل الإنجاز');return}
+  /* تنبيه التكرار: نفس الموظف ونفس النوع ونفس اليوم (ما عدا الإنجاز اللي ينعدّل) */
+  if(state.achievements.some(a=>a.id!==editingAchievementId&&a.employeeId===selectedEmployeeId&&a.type===type&&a.date===date)&&!confirm(`فيه إنجاز "${type}" مسجّل لهذا الموظف بتاريخ ${date} من قبل.\nتبي تضيفه مرة ثانية؟`))return;
   if(editingAchievementId){
     const achievement=state.achievements.find(a=>a.id===editingAchievementId);
     if(achievement)Object.assign(achievement,{type,date,note,updatedAt:new Date().toISOString()});
