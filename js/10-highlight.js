@@ -58,15 +58,20 @@ function hlSheet(emp,year){
   const list=d.rows.length?d.rows:[];
   list.forEach(x=>{const rr=row([E(hlDate(x.date),'hl_cell'),E(x.note||x.type,'hl_cell'),...Array.from({length:5},()=>E('','hl_cell')),E(x.type,'hl_cell')],Math.max(20,Math.ceil(String(x.note||x.type).length/95)*18));merges.push(`B${rr}:G${rr}`)});
   for(let i=list.length;i<18;i++){const rr=row(Array.from({length:8},()=>E('','hl_cell')),20);merges.push(`B${rr}:G${rr}`)}
-  return {name:String(d.badge||d.name).slice(0,31),cols:[30,19,19,19,22,22,22,24],rows,merges,ltr:true,portrait:false,onePage:true};
+  // لون التبويب: أحمر إذا عنده ملاحظات (حتى لو عنده إنجازات)، أخضر إذا عنده إنجازات بس
+  const tab=d.rows.some(x=>x.kind==='r')?'FFC00000':d.rows.some(x=>x.kind==='a')?'FF00B050':'';
+  return {name:String(d.badge||d.name).slice(0,31),cols:[30,19,19,19,22,22,22,24],rows,merges,ltr:true,portrait:false,onePage:true,tab};
 }
 function hlDownload(sheets,filename){
   // نفس كاتب Excel الموجود، بتنسيقات خاصة بالـ Highlight وقت التصدير بس
-  const origStyles=window.lpxStyles,added=[];
+  const origStyles=window.lpxStyles,origSheet=window.lpxSheet,added=[];
   Object.entries(HL_STYLE).forEach(([k,v])=>{if(!(k in LPX_STYLE)){LPX_STYLE[k]=v;added.push(k)}});
   const origDefault=LPX_STYLE.default;
-  try{window.lpxStyles=hlStyles;LPX_STYLE.default=0;lpxDownload(lpxWorkbook(sheets),filename)}
-  finally{window.lpxStyles=origStyles;LPX_STYLE.default=origDefault;added.forEach(k=>delete LPX_STYLE[k])}
+  try{
+    window.lpxStyles=hlStyles;LPX_STYLE.default=0;
+    window.lpxSheet=sh=>{const x=origSheet(sh);return sh.tab?x.replace('<sheetPr>',`<sheetPr><tabColor rgb="${sh.tab}"/>`):x};
+    lpxDownload(lpxWorkbook(sheets),filename)}
+  finally{window.lpxStyles=origStyles;window.lpxSheet=origSheet;LPX_STYLE.default=origDefault;added.forEach(k=>delete LPX_STYLE[k])}
 }
 function exportAnnualEmployeeReport(){
   const {emp,year}=hlSelected();if(!emp||!year){alert('اختر الموظف والسنة');return}
