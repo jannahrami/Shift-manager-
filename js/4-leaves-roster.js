@@ -679,7 +679,7 @@ function rosterLeadersFirst(list){return [...list.filter(e=>e.dutyRole==='leader
 
 /* عنوان صفحة الشفت = تواريخ الفترة، وتحته اسم الجدول */
 function svUpdateTitle(){const title=document.getElementById('monthlyRosterTitle');if(!title)return;const p=monthlyRosterPeriod(),f=d=>new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long'}),k=document.getElementById('svKicker');
-  title.textContent=`${f(p.start)} – ${f(p.end)}`;title.title=`${p.start} → ${p.end}`;if(k)k.textContent='جدول '+monthLabel(monthlyRosterMonth).replace('إجازات ','')}
+  title.textContent=`${f(p.start)} – ${f(p.end)}`;title.title=`${p.start} → ${p.end}`;if(k)k.textContent='جدول '+monthLabel(String(p.start||'').slice(0,7)||monthlyRosterMonth).replace('إجازات ','')} /* الاسم حسب شهر بداية الفترة */
 
 /* جدول جديد (ما فيه توزيع، وأعداده بس الحدود الثابتة) ياخذ الأعداد المطلوبة من آخر جدول قبله */
 function rosterInheritRequirements(req){
