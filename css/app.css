@@ -1419,3 +1419,15 @@
     .ct-group .ct-card{background:var(--ctbg,var(--card))!important;border:1.5px solid var(--ctln,var(--line))!important;border-inline-start:5px solid var(--ctc,var(--line))!important}
     .ct-group .ct-main b{color:var(--ctc,inherit)}
     .ct-group .ct-num-wrap{background:#fff}
+
+    /* Employees highlight */
+    .hl-sheet{font-family:Garamond,"Times New Roman",serif;color:#000;overflow-x:auto}
+    .hl-title{background:#f4b183;border:1px solid #404040;text-align:center;font-weight:700;color:#1f2a9c;text-decoration:underline;line-height:1.5;padding:8px;font-size:15px}
+    .hl-table{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}
+    .hl-table th,.hl-table td{border:1px solid #404040;padding:5px 6px;text-align:center;vertical-align:middle;font-size:13px}
+    .hl-lab{background:#f4b183;color:#1f2a9c;font-weight:700}
+    .hl-val{background:#fff;font-weight:700}
+    .hl-cat{background:#fce4d6;color:#1f2a9c;font-weight:700;font-size:12px!important}
+    .hl-num{background:#ddebf7;font-weight:700;text-decoration:underline;height:24px}
+    .hl-cell{background:#ddebf7}
+    .hl-perf{margin-top:10px}
