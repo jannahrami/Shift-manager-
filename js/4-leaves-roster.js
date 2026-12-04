@@ -298,7 +298,9 @@ const ROSTER_STATION_LIMITS={
   'stations|STN# 01':{min:4},'stations|STN# 04':{min:2,max:3},'stations|STN# 05':{min:3},
   'stations|STN# 06':{min:1,max:1},'stations|STN# 07':{min:1,max:2,def:2},'stations|STN# 10':{min:3},'stations|STN# 16A':{min:3,max:4},
   // الدوريات: كل دورية 1 بالضبط (قاعدة ثابتة)
-  ...Object.fromEntries(['05','06','07','08','09','010','011','012','013'].map(n=>[`patrol|Patrol# (${n})`,{min:1,max:1}]))
+  ...Object.fromEntries(['05','06','07','08','09','010','011','012','013'].map(n=>[`patrol|Patrol# (${n})`,{min:1,max:1}])),
+  // القيادة والمهام: أعداد ثابتة (SCC اثنين، والباقي واحد)
+  ...Object.fromEntries([['Shift Chief (01)',1],['Assistant Shift Chief (02)',1],['Community Supervisor (03)',1],['Shift Clerk',1],['SCC',2],['Ind. Visitor',1],['Comm. Visitor',1]].map(([p,n])=>[`leadership|${p}`,{min:n,max:n}]))
 };
 function rosterPostKey(groupKey,post){return groupKey+'|'+post}
 function monthlyRosterData(){
