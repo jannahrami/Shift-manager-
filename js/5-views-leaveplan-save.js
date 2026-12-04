@@ -720,7 +720,7 @@ function showView(id,btn){
   }
   if(id==='leavePlanView')lpInit();
   if(id==='contactsView'&&typeof renderContacts==='function'){ensureContacts();renderContacts()}
-  if(id==='reportsView')smBackupsInit();
+  if(id==='backupsView')smBackupsInit();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function openEmployeeModal(id=''){
