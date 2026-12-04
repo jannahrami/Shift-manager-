@@ -78,16 +78,19 @@ function lpMonthCounts(excludeId=''){const c=Array(13).fill(0);lpState.plans.for
 /* الضغط على شهر يعرض اللي في هالشهر تحت البطاقات */
 let lpMonthSel=0;
 function lpToggleMonth(m){lpMonthSel=lpMonthSel===m?0:m;lpRender();if(lpMonthSel)lpEl('lpFilter')?.scrollIntoView({behavior:'smooth',block:'start'})}
+/* أشهر الفترات اللي تبدأ برا الشهر المعتمد (مثل فترة في يناير والشهر المعتمد يونيو) */
+function lpExtraMonths(p){return [...new Set((p?.periods||[]).map(x=>Number(String(x.start||'').slice(5,7))).filter(m=>m&&m!==p.assigned_month))]}
 function lpRender(){
   const rows=lpRows(),counts=lpMonthCounts(),max=lpMax();
   const st=k=>rows.filter(r=>(r.plan?.status||'none')===k).length;
   const sent=rows.filter(r=>r.plan).length;
   lpEl('lpDl').innerHTML=lpDeadlineBanner(rows);lpNavDot();
   lpEl('lpStats').innerHTML=[[sent,'سلّموا'],[rows.length-sent,'لم يسلّموا'],[st('submitted'),'بانتظار الاعتماد'],[st('approved'),'معتمدة']].map(([n,l])=>`<div class="lp-stat"><b>${n}</b><span>${l}</span></div>`).join('');
-  lpEl('lpMonths').innerHTML=LP_MONTHS_AR.map((m,i)=>{const n=counts[i+1],pct=Math.min(100,Math.round(n/max*100));return `<button type="button" class="lp-month ${n>=max?'full':n>=max-1?'near':''} ${lpMonthSel===i+1?'sel':''}" title="${LP_MONTHS_EN[i]} · اضغط لعرض موظفي هالشهر في القائمة" onclick="lpToggleMonth(${i+1})"><b>${m}</b>${n} / ${max}<div class="bar"><i style="width:${pct}%"></i></div></button>`}).join('');
+  const extra=Array(13).fill(0);rows.forEach(r=>{if(r.plan&&r.plan.status!=='rejected')lpExtraMonths(r.plan).forEach(m=>extra[m]++)});
+  lpEl('lpMonths').innerHTML=LP_MONTHS_AR.map((m,i)=>{const n=counts[i+1],pct=Math.min(100,Math.round(n/max*100));const ex=extra[i+1];return `<button type="button" class="lp-month ${n>=max?'full':n>=max-1?'near':''} ${lpMonthSel===i+1?'sel':''}" title="${LP_MONTHS_EN[i]} · اضغط لعرض موظفي هالشهر في القائمة" onclick="lpToggleMonth(${i+1})"><b>${m}</b>${n} / ${max}${ex?`<small class="lp-extra">+${ex} فترة إضافية</small>`:''}<div class="bar"><i style="width:${pct}%"></i></div></button>`}).join('');
   const dst=k=>rows.filter(r=>r.plan?.status==='approved'&&(r.plan.dates_status||'none')===k).length;
   const filters=[['all','الكل',rows.length],['none','لم يسلّم',st('none')],['submitted','بانتظار',st('submitted')],['approved','معتمدة',st('approved')],['rejected','مرفوضة',st('rejected')],['d_none','لم يحدد التواريخ',dst('none')],['d_submitted','تواريخ للمراجعة',dst('submitted')],['d_approved','تواريخ معتمدة',dst('approved')]];
-  const inMonth=r=>!lpMonthSel||(r.plan&&r.plan.status!=='rejected'&&r.plan.assigned_month===lpMonthSel);
+  const inMonth=r=>!lpMonthSel||(r.plan&&r.plan.status!=='rejected'&&(r.plan.assigned_month===lpMonthSel||lpExtraMonths(r.plan).includes(lpMonthSel)));
   lpEl('lpFilter').innerHTML=(lpMonthSel?`<button class="secondary on lp-month-chip" onclick="lpToggleMonth(${lpMonthSel})">شهر ${LP_MONTHS_AR[lpMonthSel-1]} (${rows.filter(inMonth).length}) ✕</button>`:'')+filters.map(([k,l,n])=>`<button class="secondary ${lpState.filter===k?'on':''}" onclick="lpState.filter='${k}';lpRender()">${l} (${n})</button>`).join('');
   const q=lpNorm(lpEl('lpSearch')?.value||''),match=r=>!q||[r.name,r.badge,r.employee?.name,r.employee?.nameAr].some(v=>lpNorm(v).includes(q));
   const shown=rows.filter(inMonth).filter(match).filter(r=>{const f=lpState.filter;if(f==='all')return true;if(f.startsWith('d_'))return r.plan?.status==='approved'&&(r.plan.dates_status||'none')===f.slice(2);return (r.plan?.status||'none')===f});
@@ -129,6 +132,7 @@ function lpShiftsOfPeriod(x){
 }
 function lpShiftsText(p,sep=' | '){return (p?.periods||[]).map(lpShiftsOfPeriod).filter(Boolean).join(sep)}
 function lpRowHtml(r){
+  const extraTag=lpMonthSel&&r.plan&&r.plan.assigned_month!==lpMonthSel&&lpExtraMonths(r.plan).includes(lpMonthSel)?`<span class="badge b-neutral" style="display:inline-block;margin-top:5px">فترة إضافية · الشهر المعتمد ${LP_MONTHS_AR[r.plan.assigned_month-1]}</span>`:'';
   const p=r.plan,[label,cls]=LP_STATUS[p?.status||'none'];
   const choices=`<div class="lp-curch"><span class="lp-curlbl">خيارات ${lpState.year}:</span>`+(p?[p.choice1,p.choice2,p.choice3].map((m,i)=>`<span class="lp-chip ${p.assigned_month===m?'assigned':''}" title="اضغط لتحويل الحجز لهذا الشهر" onclick="lpAssign('${esc(r.id)}',${m})"><span class="n">${i+1}</span>${LP_MONTHS_AR[m-1]}</span>`).join('')+lpOtherMonthHtml(r):'<span class="small-note">—</span>')+'</div>';
   const id=esc(r.id),acts=[];
@@ -148,7 +152,7 @@ function lpRowHtml(r){
   const py=lpState.year-1,prev=lpPrev(r.id,py),rep=lpRepeat(r);
   const prevLine=`<small class="lp-prev">إجازة ${py}: ${prev.months.length?prev.months.map(x=>`${LP_MONTHS_AR[x.m-1]} (${x.days})`).join('، '):'لا يوجد'}</small>`;
   const repTag=rep?`<span class="badge b-red" style="display:inline-block;margin-top:5px;margin-right:4px">⚠ نفس شهر ${py}</span>`:'';
-  return `<div class="row lp-row" id="lprow-${esc(r.id)}"><div class="lp-who"><b>${esc(r.name)}</b><small>رقم الباج ${esc(r.badge)}</small>${prevLine}<span class="badge ${cls}" style="display:inline-block;margin-top:5px">${label}</span>${repTag}${note}</div><div class="lp-choices">${lpPrevChoicesHtml(r)}${choices}${datesHtml}</div><div class="lp-row-actions">${acts.join('')}</div></div>`;
+  return `<div class="row lp-row" id="lprow-${esc(r.id)}"><div class="lp-who"><b>${esc(r.name)}</b><small>رقم الباج ${esc(r.badge)}</small>${prevLine}<span class="badge ${cls}" style="display:inline-block;margin-top:5px">${label}</span>${repTag}${extraTag}${note}</div><div class="lp-choices">${lpPrevChoicesHtml(r)}${choices}${datesHtml}</div><div class="lp-row-actions">${acts.join('')}</div></div>`;
 }
 /* شهر من خارج خيارات الموظف: شارة إذا الحجز خارج خياراته، وقائمة يختار منها الأدمن أي شهر ثاني */
 function lpOtherMonthHtml(r){
