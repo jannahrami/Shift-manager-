@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261205m">
+  <link rel="stylesheet" href="css/app.css?v=20261205v">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -24,7 +24,7 @@
     <p>اختر نوع الدخول ثم أدخل بيانات الحساب.</p>
     <select id="loginRole" onchange="updateLoginRoleUI()">
       <option value="admin">Admin — إدارة كاملة</option>
-      <option value="guest">Guest — عرض فقط</option>
+      <option value="viewer">موظف — عرض فقط</option>
     </select>
     <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="username">
     <input type="password" id="loginPassword" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
@@ -66,6 +66,7 @@
     <button class="navbtn" data-view="contactsView" onclick="showView('contactsView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span>أرقام تهمك</button>
     <button class="navbtn" data-view="gateSuppliesView" onclick="showView('gateSuppliesView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 3h6v4H9z"/><path d="M9 12l2 2 4-4"/></svg></span>مستلزمات البوابات</button>
     <button class="navbtn admin-nav" id="backupsNavBtn" data-view="backupsView" onclick="showView('backupsView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h10l4 4v12a0 0 0 0 1 0 0H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg></span>النسخ الاحتياطية</button>
+    <button class="navbtn admin-nav" id="viewersNavBtn" data-view="viewersView" onclick="showView('viewersView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg></span>حسابات القراءة</button>
     <button class="navbtn nav-more" type="button" onclick="toggleNavMore()" aria-haspopup="true"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></span>المزيد</button>
   </nav>
   <div class="nav-more-sheet" id="navMoreSheet" onclick="if(event.target===this)toggleNavMore(false)"><div class="nav-more-panel" id="navMorePanel"></div></div>
@@ -398,6 +399,22 @@
           <button class="secondary" onclick="printReport('achievementsReportBox','تقرير إنجازات الموظفين')">طباعة / PDF</button>
         </div>
         <div id="achievementsReportBox"></div>
+      </div>
+    </section>
+
+    <section id="viewersView" class="view">
+      <div class="section" id="smViewersSection">
+        <div class="section-head"><div><div class="section-kicker">كل موظف يدخل باسمه ويشوف البرنامج كامل للعرض فقط · ما يقدر يعدّل شي</div><h2>👁️ حسابات القراءة</h2></div>
+          <button class="secondary" onclick="smViewersLoad()">تحديث</button></div>
+        <div class="viewer-form">
+          <input id="vwName" placeholder="اسم الموظف">
+          <input id="vwUser" placeholder="اسم المستخدم (إنجليزي)" dir="ltr" autocomplete="off">
+          <input id="vwPass" placeholder="كلمة المرور (8 أو أكثر)" dir="ltr" autocomplete="new-password">
+          <button onclick="smViewerCreate()">+ إضافة حساب</button>
+        </div>
+        <div id="smViewersStatus" class="small-note" style="margin:6px 0"></div>
+        <div class="list" id="smViewersList"></div>
+        <p class="small-note" style="margin-top:8px">الموظف يدخل من شاشة الدخول باختيار «موظف — عرض فقط» ثم اسم المستخدم وكلمة المرور. الحساب الموقوف ما يقدر يقرأ أي بيانات.</p>
       </div>
     </section>
 
@@ -798,16 +815,17 @@
   </div>
 </div>
 
-<script src="js/1-core.js?v=20261204i"></script>
+<script src="js/1-core.js?v=20261205v"></script>
 <script src="js/2-dashboard-calendar.js?v=20261205m"></script>
 <script src="js/3-employees-reports.js?v=20261205m"></script>
 <script src="js/4-leaves-roster.js?v=20261205c"></script>
-<script src="js/5-views-leaveplan-save.js?v=20261205m"></script>
+<script src="js/5-views-leaveplan-save.js?v=20261205v"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
 <script src="js/9-gate-supplies.js?v=20261203i"></script>
 <script src="js/10-highlight.js?v=20261204k"></script>
 <script src="js/11-access-edit.js?v=20261204d"></script>
 <script src="js/12-fixed-posts.js?v=20261205b"></script>
+<script src="js/13-viewers.js?v=20261205a"></script>
 </body>
 </html>
