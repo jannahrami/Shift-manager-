@@ -344,7 +344,16 @@ function loadRuntimeRosterConfig(){
   SCC_PRIMARY_IDS=Array.isArray(config.sccPrimaryIds)?[...config.sccPrimaryIds]:[];SCC_BACKUP_IDS=Array.isArray(config.sccBackupIds)?[...config.sccBackupIds]:[];
   COMMUNITY_PRIMARY_ID=String(config.communityPrimaryId||'');COMMUNITY_BACKUP_ID=String(config.communityBackupId||'');
 }
-function fixedRosterPost(employeeId){return FIXED_ROSTER_POSTS[employeeId]||''}
+/* الثابتين: استثناء لجدول معيّن (state.rosterFixedOverrides[الشهر] = [ids]) — الأدمن ينقلهم يدوياً بهالجدول بس */
+function fixedOverridden(employeeId,month=monthlyRosterMonth){return ((state.rosterFixedOverrides||{})[month]||[]).includes(employeeId)}
+function fixedPostsEffective(){return Object.entries(FIXED_ROSTER_POSTS).filter(([id])=>!fixedOverridden(id))}
+function fixedRosterPost(employeeId){return fixedOverridden(employeeId)?'':(FIXED_ROSTER_POSTS[employeeId]||'')}
+function fixedAskOverride(employeeId){
+  const post=FIXED_ROSTER_POSTS[employeeId];if(!post||fixedOverridden(employeeId))return true;
+  const e=state.employees.find(x=>x.id===employeeId),label=rosterPostLabel(post.split('|')[1]);
+  if(!confirm(`${e?rosterEmployeeName(e):'الموظف'} ثابت في ${label}.\nتبي تنقله في هذا الجدول بس؟ (الجداول الجاية يرجع لموقعه الثابت)`))return false;
+  if(!state.rosterFixedOverrides)state.rosterFixedOverrides={};const l=state.rosterFixedOverrides[monthlyRosterMonth]||(state.rosterFixedOverrides[monthlyRosterMonth]=[]);if(!l.includes(employeeId))l.push(employeeId);return true;
+}
 function rosterBackupAvailable(employeeId,coverageStart,period=monthlyRosterPeriod()){
   const status=rosterLeaveStatus(employeeId,period);return !status.blocked||(status.returning&&addDaysISO(status.returning.end,1)<=coverageStart);
 }
@@ -418,7 +427,7 @@ function toggleSvMore(ev){const m=document.getElementById('svMenu');if(!m)return
 function openMonthlyRosterModal(key){
   editingMonthlyRosterPost=key;const [groupKey,...postParts]=key.split('|'),post=postParts.join('|'),group=MONTHLY_ROSTER_GROUPS.find(g=>g.key===groupKey);
   editingMonthlyRosterSelection=new Set(monthlyRosterData()[key]||[]);
-  Object.entries(FIXED_ROSTER_POSTS).forEach(([id,postKey])=>{if(key===postKey&&state.employees.some(e=>e.id===id)&&!rosterLeaveStatus(id).blocked)editingMonthlyRosterSelection.add(id)});
+  fixedPostsEffective().forEach(([id,postKey])=>{if(key===postKey&&state.employees.some(e=>e.id===id)&&!rosterLeaveStatus(id).blocked)editingMonthlyRosterSelection.add(id)});
   document.getElementById('monthlyRosterModalGroup').textContent=group?.name||'';document.getElementById('monthlyRosterModalTitle').textContent=rosterPostLabel(post);
   {const r=document.getElementById('monthlyRosterModalReq'),rule=ROSTER_STATION_LIMITS[key],h=document.getElementById('monthlyRosterModalReqHint');if(r){r.min=rule?.min??0;r.max=rule?.max??99;r.value=Number(monthlyRosterRequirements()[key])||0}if(h)h.textContent=rosterRequirementHint(key)||'شامل الليدر'}
   document.getElementById('monthlyRosterModalMonth').textContent=monthLabel(monthlyRosterMonth).replace('إجازات ','');document.getElementById('monthlyRosterEmployeeSearch').value='';
@@ -434,7 +443,7 @@ function saveMonthlyRosterAssignment(){
   if(!editingMonthlyRosterPost)return;if(editingMonthlyRosterPost===MARINE_PATROL_KEY){const bad=[...editingMonthlyRosterSelection].map(id=>state.employees.find(e=>e.id===id)).filter(e=>e&&!rosterMarineOk(e,monthlyRosterPeriod()));if(bad.length&&!confirm(`هذولا ما عندهم بطاقة Marine صالحة لين نهاية الفترة:\n${bad.map(e=>rosterEmployeeName(e)).join('\n')}\n\nتكمل؟`))return}const ids=[...editingMonthlyRosterSelection],data=monthlyRosterData(),blocked=ids.map(id=>({id,status:rosterLeaveStatus(id)})).filter(x=>x.status.blocked);if(blocked.length){alert('لا يمكن إضافة موظف موجود في إجازة عند بداية فترة الجدول');return}const upcoming=ids.map(id=>({employee:state.employees.find(e=>e.id===id),leave:rosterLeaveStatus(id).upcoming})).filter(x=>x.employee&&x.leave);if(upcoming.length&&!confirm('تنبيه: الموظفون التالية أسماؤهم تبدأ إجازاتهم أثناء فترة الجدول:\n'+upcoming.map(x=>`${x.employee.name} — ${fmtDate(x.leave.start)}`).join('\n')+'\n\nهل تريد إضافتهم؟'))return;
   if(ids.length)data[editingMonthlyRosterPost]=ids;else delete data[editingMonthlyRosterPost];closeModal('monthlyRosterModal');editingMonthlyRosterPost='';save();
 }
-function clearMonthlyRosterAssignment(){if(!editingMonthlyRosterPost)return;if(!confirm('تفريغ جميع الموظفين من هذا الموقع؟'))return;const data=monthlyRosterData(),fixed=Object.entries(FIXED_ROSTER_POSTS).filter(([id,key])=>key===editingMonthlyRosterPost&&!rosterLeaveStatus(id).blocked).map(([id])=>id);if(fixed.length)data[editingMonthlyRosterPost]=fixed;else delete data[editingMonthlyRosterPost];closeModal('monthlyRosterModal');editingMonthlyRosterPost='';save()}
+function clearMonthlyRosterAssignment(){if(!editingMonthlyRosterPost)return;if(!confirm('تفريغ جميع الموظفين من هذا الموقع؟'))return;const data=monthlyRosterData(),fixed=fixedPostsEffective().filter(([id,key])=>key===editingMonthlyRosterPost&&!rosterLeaveStatus(id).blocked).map(([id])=>id);if(fixed.length)data[editingMonthlyRosterPost]=fixed;else delete data[editingMonthlyRosterPost];closeModal('monthlyRosterModal');editingMonthlyRosterPost='';save()}
 function rosterPersonChip(employee,sourceKey,mode='saved'){
   const fixedPost=fixedRosterPost(employee.id),fixed=!!fixedPost&&fixedPost===sourceKey,status=rosterLeaveStatus(employee.id),assistantBackup=employee.id===ASSISTANT_BACKUP_ID&&sourceKey===ASSISTANT_POST_KEY&&rosterLeaveStatus(ASSISTANT_PRIMARY_ID).overlaps.length,sccBackup=SCC_BACKUP_IDS.includes(employee.id)&&sourceKey===SCC_POST_KEY&&SCC_PRIMARY_IDS.some(id=>rosterLeaveStatus(id).overlaps.length),communityBackup=employee.id===COMMUNITY_BACKUP_ID&&sourceKey===COMMUNITY_POST_KEY&&rosterLeaveStatus(COMMUNITY_PRIMARY_ID).overlaps.length,statusClass=status.upcoming?'roster-mid-leave':status.returning||assistantBackup||sccBackup||communityBackup?'roster-returning':'',details=[];if(fixed)details.push(`ثابت في ${fixedPost.split('|')[1]}`);if(status.upcoming)details.push(`تبدأ إجازته ${fmtDate(status.upcoming.start)}`);else if(status.returning)details.push(`متاح بعد العودة ${fmtDate(addDaysISO(status.returning.end,1))}`);if(assistantBackup)details.push('Assistant Backup أثناء إجازة الموظف الأساسي');if(sccBackup)details.push('SCC Backup أثناء إجازة أحد موظفي SCC');if(communityBackup)details.push('Community Group Leader Backup');const title=details.join(' — ')||'اسحب لتغيير الموقع';
   return `<span class="roster-person ${employee.dutyRole==='leader'?'roster-leader':''} ${statusClass} ${fixed?'roster-fixed':''}" title="${esc(title)}" ${fixed?'':'draggable="true"'} ondragstart="dragRosterEmployee(event,'${esc(employee.id)}','${esc(sourceKey)}','${mode}')" onclick="openRosterMoveMenu(event,'${esc(employee.id)}','${esc(sourceKey)}','${mode}')" role="button" tabindex="0">${rosterMarineMark(employee)}${esc(rosterEmployeeName(employee))}${mode==='saved'?tcChipTag(employee.id):''}</span>`;
@@ -447,7 +456,7 @@ function dropRosterEmployee(event,targetKey,mode){
 }
 /* ينقل الموظف لموقع (أو يشيله لو targetKey فاضي) — نفس قواعد السحب */
 function moveRosterEmployee(employeeId,targetKey,mode){
-  if(fixedRosterPost(employeeId)){const e=state.employees.find(x=>x.id===employeeId);alert(`${e?.name||'الموظف'} ثابت في ${fixedRosterPost(employeeId).split('|')[1]}`);return false}
+  if(fixedRosterPost(employeeId)&&!fixedAskOverride(employeeId))return false;
   if(targetKey===MARINE_PATROL_KEY){const e=state.employees.find(x=>x.id===employeeId);if(e&&!rosterMarineOk(e,monthlyRosterPeriod())&&!confirm(`${rosterEmployeeName(e)} ما عنده بطاقة Marine صالحة لين نهاية الفترة، و ${MARINE_PATROL_KEY.split('|')[1]} تحتاج Marine. تكمل؟`))return false}
   const data=mode==='preview'?pendingAutoRoster?.result:monthlyRosterData();if(!data)return false;Object.keys(data).forEach(key=>data[key]=(data[key]||[]).filter(id=>id!==employeeId));if(targetKey){if(!data[targetKey])data[targetKey]=[];data[targetKey].push(employeeId)}
   if(mode==='preview')renderAutoRosterPreview();else save();
@@ -460,7 +469,7 @@ function rosterMoveEsc(e){if(e.key==='Escape')closeRosterMoveMenu()}
 function openRosterMoveMenu(event,employeeId,sourceKey,mode){
   event.stopPropagation();event.preventDefault();closeRosterMoveMenu();
   const emp=state.employees.find(e=>e.id===employeeId);if(!emp)return;
-  if(sourceKey&&fixedRosterPost(employeeId)===sourceKey){alert(`${rosterEmployeeName(emp)} ثابت في ${sourceKey.split('|')[1]}`);return}
+  if(sourceKey&&fixedRosterPost(employeeId)===sourceKey&&!fixedAskOverride(employeeId))return;
   const data=(mode==='preview'?pendingAutoRoster?.result:monthlyRosterData())||{};
   const groups=MONTHLY_ROSTER_GROUPS.map(g=>`<div class="rmm-g">${esc(g.name==='Monthly Schedule'?'القيادة والمهام':g.name)}</div>`+g.posts.map(post=>{const key=rosterPostKey(g.key,post),n=(data[key]||[]).length,cur=key===sourceKey;
     return `<button type="button" class="rmm-i ${cur?'cur':''}" ${cur?'disabled':''} onclick="pickRosterMove('${esc(employeeId)}','${esc(key)}','${mode}')"><span>${esc(rosterPostLabel(post))}</span><small>${cur?'موقعه الحالي':n}</small></button>`}).join('')).join('');
@@ -496,7 +505,7 @@ function buildAutoMonthlyRoster(){
   const requirements=monthlyRosterRequirements(),result={},used=new Set(),shortages=[],period=monthlyRosterPeriod(),generationSeed=`${Date.now()}|${Math.random()}`,blockedIds=new Set(state.employees.filter(e=>rosterLeaveStatus(e.id,period).blocked).map(e=>e.id));
   const roleNames=['chief','assistant','community','clerk','scc','visitor','commVisitor','leader','officer','patrol','flex'],pools={};roleNames.forEach(role=>pools[role]=seededRosterSort(state.employees.filter(e=>e.dutyRole===role&&!blockedIds.has(e.id)),`${role}|${generationSeed}`));
   const targets=[];MONTHLY_ROSTER_GROUPS.forEach(group=>group.posts.forEach(post=>{const key=rosterPostKey(group.key,post),count=Number(requirements[key])||0;if(count>0)targets.push({group,post,key,count})}));
-  Object.entries(FIXED_ROSTER_POSTS).forEach(([employeeId,postKey])=>{const fixedTarget=targets.find(t=>t.key===postKey),fixedEmployee=state.employees.find(e=>e.id===employeeId);if(fixedTarget&&fixedEmployee){if(blockedIds.has(employeeId))shortages.push(`${fixedEmployee.name}: في إجازة عند بداية الفترة ولا يمكن توزيعه كموظف أساسي في ${fixedTarget.post}`);else{result[postKey]=result[postKey]||[];if(!result[postKey].includes(employeeId))result[postKey].push(employeeId);used.add(employeeId)}}});
+  fixedPostsEffective().forEach(([employeeId,postKey])=>{const fixedTarget=targets.find(t=>t.key===postKey),fixedEmployee=state.employees.find(e=>e.id===employeeId);if(fixedTarget&&fixedEmployee){if(blockedIds.has(employeeId))shortages.push(`${fixedEmployee.name}: في إجازة عند بداية الفترة ولا يمكن توزيعه كموظف أساسي في ${fixedTarget.post}`);else{result[postKey]=result[postKey]||[];if(!result[postKey].includes(employeeId))result[postKey].push(employeeId);used.add(employeeId)}}});
   targets.filter(t=>specialRoleForPost(t.post)).forEach(t=>{
     const role=specialRoleForPost(t.post);result[t.key]=[];
     if(t.key===ASSISTANT_POST_KEY){const primary=state.employees.find(e=>e.id===ASSISTANT_PRIMARY_ID),backup=state.employees.find(e=>e.id===ASSISTANT_BACKUP_ID),primaryStatus=rosterLeaveStatus(ASSISTANT_PRIMARY_ID,period);if(primary&&!primaryStatus.blocked){result[t.key].push(primary.id);used.add(primary.id)}else if(backup&&rosterBackupAvailable(backup.id,period.start,period)){result[t.key].push(backup.id);used.add(backup.id);shortages.push(`${backup.name}: يغطي Assistant بدل ${primary?.name||'الموظف الأساسي'}`)}if(primaryStatus.upcoming&&backup&&rosterBackupAvailable(backup.id,primaryStatus.upcoming.start,period)&&!used.has(backup.id)){result[t.key].push(backup.id);used.add(backup.id);shortages.push(`${backup.name}: Assistant Backup من ${fmtDate(primaryStatus.upcoming.start)}`)}}
