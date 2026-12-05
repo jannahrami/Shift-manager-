@@ -42,9 +42,9 @@ revoke all on function public.sm_viewer_lp_links(int) from public, anon;
 grant execute on function public.sm_viewer_lp_links(int) to authenticated;
 
 -- =========================================================
--- المرحلة 2 (بعد الموافقة): القراءة للأدمن + حسابات القراءة المفعّلة، وإلغاء حساب Guest المشترك
+-- المرحلة 2 (طُبّقت 2026-12-05): القراءة للأدمن + حسابات القراءة المفعّلة، وإلغاء حساب Guest المشترك
 -- =========================================================
--- drop policy if exists sm_state_read on public.shift_manager_state;
--- create policy sm_state_read on public.shift_manager_state for select to authenticated using (public.lp_is_admin() or public.sm_is_viewer());
--- drop policy if exists smc_read on public.shift_manager_config;
--- create policy smc_read on public.shift_manager_config for select to authenticated using (public.lp_is_admin() or public.sm_is_viewer());
+drop policy if exists sm_state_read on public.shift_manager_state;
+create policy sm_state_read on public.shift_manager_state for select to authenticated using (public.lp_is_admin() or public.sm_is_viewer());
+drop policy if exists smc_read on public.shift_manager_config;
+create policy smc_read on public.shift_manager_config for select to authenticated using (public.lp_is_admin() or public.sm_is_viewer());
