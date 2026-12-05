@@ -25,6 +25,22 @@ $$;
 revoke all on function public.sm_is_viewer() from public, anon;
 grant execute on function public.sm_is_viewer() to authenticated;
 
+
+-- المرحلة 1ب (إضافة فقط): حسابات القراءة تشوف خطة الإجازة (بدون روابط الموظفين الشخصية)
+drop policy if exists lp_plans_viewer_read on public.leave_plans;
+create policy lp_plans_viewer_read on public.leave_plans for select to authenticated using (public.sm_is_viewer());
+drop policy if exists lp_settings_viewer_read on public.leave_plan_settings;
+create policy lp_settings_viewer_read on public.leave_plan_settings for select to authenticated using (public.sm_is_viewer());
+create or replace function public.sm_viewer_lp_links(p_year int)
+returns table(token uuid, employee_id text, badge text, name text, reminded_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select null::uuid, l.employee_id, l.badge, l.name, l.reminded_at
+  from public.leave_plan_links l
+  where l.year = p_year and (public.sm_is_viewer() or public.lp_is_admin())
+$$;
+revoke all on function public.sm_viewer_lp_links(int) from public, anon;
+grant execute on function public.sm_viewer_lp_links(int) to authenticated;
+
 -- =========================================================
 -- المرحلة 2 (بعد الموافقة): القراءة للأدمن + حسابات القراءة المفعّلة، وإلغاء حساب Guest المشترك
 -- =========================================================

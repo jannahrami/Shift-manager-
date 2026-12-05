@@ -62,7 +62,7 @@ function renderInsightsAttention(mr,ye,blocks){
 const INS_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 let insMonthsYear=null,insMonthSel=0;const insPlanCache={};
 async function insLoadPlans(year){
-  if(!isAdmin()||insPlanCache[year])return;
+  if(!session||insPlanCache[year])return;
   try{
     const [plans,st]=await Promise.all([lpApi(`/rest/v1/leave_plans?year=eq.${year}&select=employee_id,name,assigned_month,status,dates_status`),lpApi(`/rest/v1/leave_plan_settings?year=eq.${year}&select=max_per_month`)]);
     insPlanCache[year]={plans:plans||[],max:st?.[0]?.max_per_month||null};
