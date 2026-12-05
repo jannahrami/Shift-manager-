@@ -541,7 +541,7 @@ function lpDistributionSheet(rows,year,max){
       const monthOk=p.status==='approved',ds=p.dates_status;
       const st=!monthOk?'dGray':ds==='approved'?'dGreen':ds==='submitted'?'dYellow':'dBody';
       const vac=en.periods.length?en.periods.map(x=>`${md(x.start)} to ${md(x.end)}`).join('  /  '):(monthOk?'month approved':'month pending');
-      out.push({height:en.periods.length>1?36:22,cells:[E(i+1,st),E(r.badge,st),E(r.employee?.name||r.name,st),E(vac,st),(()=>{const pb=lpProjectedBalance(r,year);return pb?E(pb.balance,st!=='dGray'&&pb.balance<0?'prevWarn':st):E('—',st)})(),E(prevOpt(r),st)]});
+      out.push({height:en.periods.length>1?36:22,cells:[E(i+1,st),E(r.badge,st),E(r.employee?.name||r.name,st),E(vac,st),(()=>{const pb=lpProjectedBalance(r,year);if(!pb)return E('—',st);/* الرصيد بالتسلسل: النهائي + أيام الفترات اللي تجي بعد هالصف */const last=en.periods.reduce((m,x)=>x.end>m?x.end:m,''),later=last?(r.plan?.periods||[]).filter(x=>x.start>last).reduce((a,x)=>a+diffDays(x.end,x.start)+1,0):0,bal=pb.balance+later;return E(bal,st!=='dGray'&&bal<0?'prevWarn':st)})(),E(prevOpt(r),st)]});
     }
     return out;
   };
