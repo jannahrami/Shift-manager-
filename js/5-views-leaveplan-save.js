@@ -763,7 +763,7 @@ function openLeaveModal(id=null){
   const leave=id?state.leaves.find(l=>l.id===id):null;
   document.getElementById('leaveModalTitle').textContent=leave?'تعديل الإجازة':'إضافة إجازة';
   document.getElementById('leaveSaveBtn').textContent=leave?'حفظ التعديل':'حفظ';
-  document.getElementById('leaveEmployee').value=leave?.employeeId||state.employees[0]?.id||'';
+  {const le=document.getElementById('leaveEmployee');le.value=leave?.employeeId||le.options[0]?.value||'';}
   document.getElementById('leaveStart').value=leave?.start||'';
   document.getElementById('leaveEnd').value=leave?.end||'';
   document.getElementById('leaveNote').value=leave?.note||'';
