@@ -135,7 +135,6 @@ function renderEmployees(){
       <td><div style="display:flex;align-items:center;gap:8px"><span class="avatar">${esc(initials(e.name))}</span><div><div class="name">${esc(e.nameAr||e.name)}</div>${e.nameAr?`<div class="meta">${esc(e.name)}</div>`:''}</div></div></td>
       <td>${esc(e.empId||'—')}</td>
       <td onclick="event.stopPropagation()">${roleSelect}</td>
-      <td>${esc(e.shift||'—')}</td>
       <td>${esc(e.location||'—')}</td>
       <td><span class="badge ${st.cls}">${st.text}</span></td>
       <td><strong>${formatDays(e.leaveBalance)}</strong></td>
@@ -143,7 +142,7 @@ function renderEmployees(){
       <td onclick="event.stopPropagation()"><button class="secondary" onclick="openEmployeeModal('${e.id}')">تعديل</button> <button class="secondary danger" onclick="deleteEmployee('${e.id}')">حذف</button></td>
     </tr>`;
   }).join('');
-  box.innerHTML=`<div class="leave-table-wrap"><table class="leave-table"><thead><tr><th>م</th><th>الاسم</th><th>الرقم الوظيفي</th><th>المهمة</th><th>الشفت</th><th>الموقع</th><th>حالة اليوم</th><th>رصيد الإجازة</th><th>البطاقة البحرية</th><th>إجراءات</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  box.innerHTML=`<div class="leave-table-wrap"><table class="leave-table"><thead><tr><th>م</th><th>الاسم</th><th>الرقم الوظيفي</th><th>المهمة</th><th>الموقع</th><th>حالة اليوم</th><th>رصيد الإجازة</th><th>البطاقة البحرية</th><th>إجراءات</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 
