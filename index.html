@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261205b">
+  <link rel="stylesheet" href="css/app.css?v=20261205m">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -57,8 +57,7 @@
   </div>
 
   <nav class="bottom-nav">
-    <button class="navbtn active" data-view="insightsView" onclick="showView('insightsView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M15 9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M4 20h14"/></svg></span>المؤشرات</button>
-    <button class="navbtn nav-main" data-view="homeView" onclick="showView('homeView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg></span>الرئيسية</button>
+    <button class="navbtn nav-main active" data-view="insightsView" onclick="showView('insightsView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg></span>الرئيسية</button>
     <button class="navbtn nav-main" data-view="employeesView" onclick="showView('employeesView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg></span>الموظفون</button>
     <button class="navbtn nav-main" id="navLeaves" data-view="leaveView" data-group="leaves" onclick="showView(navGroupLast('leaves'),this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M8 15h2v2H8z"/></svg></span>تنظيم الإجازات</button>
     <button class="navbtn nav-main" id="navDist" data-view="shiftView" data-group="dist" onclick="showView(navGroupLast('dist'),this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a12 12 0 0 0 8.5 3A12 12 0 0 1 12 21 12 12 0 0 1 3.5 6 12 12 0 0 0 12 3"/></svg></span>التوزيع</button>
@@ -74,8 +73,25 @@
   <main>
     <div class="group-tabs" id="groupTabs" hidden></div>
     <section id="insightsView" class="view active">
+      <div class="access-cards" id="accessCards"></div>
+      <div class="dashboard-hero">
+        <div class="dashboard-shift-card">
+          <div class="dashboard-shift-kicker">دوام Group A اليوم</div>
+          <div class="dashboard-shift-main">
+            <div class="dashboard-shift-code" id="dashboardShiftCode">—</div>
+            <div class="dashboard-shift-copy"><strong id="dashboardShiftName">جاري الحساب</strong><span id="dashboardShiftPeriod"></span></div>
+          </div>
+          <div class="dashboard-next-shift" id="dashboardNextShift">الشفت القادم</div>
+          <div class="dashboard-conditional-reminder" id="conditionalShiftReminder" style="display:none"></div>
+        </div>
+        <button class="dashboard-add-card" onclick="openLeaveModal()">
+          <span class="dashboard-add-icon">＋</span>
+          <strong>إضافة إجازة</strong>
+          <span>مع فحص العدد والتعارض تلقائيًا قبل الحفظ</span>
+        </button>
+      </div>
       <div class="dash-head">
-        <div><span class="section-kicker">Group A · لوحة المؤشرات</span><h2 id="dashTitle">نظرة عامة</h2><small id="dashSub"></small></div>
+        <div><span class="section-kicker">Group A · الرئيسية</span><h2 id="dashTitle">نظرة عامة</h2><small id="dashSub"></small></div>
         <button class="dash-share" id="shareInsightsBtn" onclick="smShareOpen()">مشاركة مع السوبرفايزر</button>
       </div>
       <div class="dash-kpis" id="insightsDashboardBox"></div>
@@ -88,12 +104,24 @@
           <div class="section-head ins-toggle"><div><span class="section-kicker">مرتبة حسب الأهمية</span><h2>يحتاج انتباهك</h2></div><span class="ins-chev">⌃</span></div>
           <div class="ins-body"><div class="ins-attn" id="insightsAttention"></div></div>
         </div>
+        <div class="section dash-panel dash-full" id="insSecLeaves">
+        <div class="section-head">
+          <div><span class="section-kicker">في إجازة الحين · تبدأ أو ترجع خلال 3 أيام</span><h2>متابعة الإجازات</h2></div>
+          <span class="chip" id="currentLeaveCount">0 موظف</span>
+        </div>
+        <div class="status-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:var(--yellow)"></span>إجازته قريبة</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span>في إجازة</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>راجع قريب</span>
+        </div>
+        <div id="currentLeaveTable"></div>
+      </div>
         <div class="section dash-panel ins-sec dash-full" id="insSecMonths">
           <div class="section-head ins-toggle"><div><span class="section-kicker">مين مجاز في أي شهر</span><h2>توزيع الإجازات على أشهر السنة</h2></div><div style="display:flex;gap:8px;align-items:center"><div class="ins-tabs" id="insMonthsTabs"></div><span class="ins-chev">⌃</span></div></div>
           <div class="ins-body"><div id="insightsMonths"></div></div>
         </div>
         <div class="section dash-panel ins-sec dash-span2" id="insSecYE">
-          <div class="section-head ins-toggle"><div><span class="section-kicker" id="insightsYearEndKicker">قبل نهاية السنة</span><h2>تصفية الأرصدة</h2></div><span class="ins-chev">⌃</span></div>
+          <div class="section-head ins-toggle"><div><span class="section-kicker" id="insightsYearEndKicker">قبل نهاية السنة</span><h2>تصفية الأرصدة</h2></div><div style="display:flex;gap:8px;align-items:center"><button class="secondary" onclick="exportLeaveInsightsPDF()">PDF</button><span class="ins-chev">⌃</span></div></div>
           <div class="ins-body"><div id="insightsYearEnd"></div></div>
         </div>
         <div class="section dash-panel ins-sec" id="insSecMarine">
@@ -104,92 +132,27 @@
           <div class="section-head ins-toggle"><div><span class="section-kicker" id="insRecKicker">من سجلات الموظفين</span><h2>أعلى الموظفين</h2></div><span class="ins-chev">⌃</span></div>
           <div class="ins-body"><div class="ins-rec-bar" id="insRecRange"></div><div class="ins-rec" id="insightsRecords"></div></div>
         </div>
-      </div>
-    </section>
-
-    <section id="homeView" class="view">
-      <div class="access-cards" id="accessCards"></div>
-            <div class="dashboard-hero">
-        <div class="dashboard-shift-card">
-          <div class="dashboard-shift-kicker">دوام Group A اليوم</div>
-          <div class="dashboard-shift-main">
-            <div class="dashboard-shift-code" id="dashboardShiftCode">—</div>
-            <div class="dashboard-shift-copy"><strong id="dashboardShiftName">جاري الحساب</strong><span id="dashboardShiftPeriod"></span></div>
-          </div>
-          <div class="dashboard-next-shift" id="dashboardNextShift">الشفت القادم</div>
-          <div class="dashboard-conditional-reminder" id="conditionalShiftReminder" style="display:none"></div>
-          <button class="marine-alert ok" id="marineAlert" onclick="openMarineAlerts()"><strong>Marine ID Access</strong><span>جاري فحص البطاقات...</span></button>
-        </div>
-        <button class="dashboard-add-card" onclick="openLeaveModal()">
-          <span class="dashboard-add-icon">＋</span>
-          <strong>إضافة إجازة</strong>
-          <span>مع فحص العدد والتعارض تلقائيًا قبل الحفظ</span>
-        </button>
-      </div>
-      <button class="marine-mobile-alert ok" id="marineMobileAlert" onclick="openMarineAlerts()">Marine ID Access — جاري فحص البطاقات...</button>
-      <div class="grid4">
-        <div class="stat" style="--stat-glow:rgba(65,199,255,.15)"><div class="stat-top"><div class="stat-icon">👥</div><div class="num" id="totalCount">0</div></div><div class="label">إجمالي الموظفين</div></div>
-        <div class="stat" style="--stat-glow:rgba(45,212,163,.16)"><div class="stat-top"><div class="stat-icon">✓</div><div class="num" id="workingCount">0</div></div><div class="label">على رأس العمل</div></div>
-        <div class="stat" style="--stat-glow:rgba(96,165,250,.16)"><div class="stat-top"><div class="stat-icon">☂</div><div class="num" id="leaveCount">0</div></div><div class="label">في إجازة الآن</div></div>
-        <div class="stat" style="--stat-glow:rgba(247,185,85,.16)"><div class="stat-top"><div class="stat-icon">◷</div><div class="num" id="soonCount">0</div></div><div class="label">تنبيهات خلال 3 أيام</div></div>
-      </div>
-
-      <div class="reminder-card amber" style="margin:14px 0;cursor:pointer" onclick="showView('updateView',document.querySelector('[data-view=updateView]'))">
+        <div class="dash-panel home-side">
+          <div class="reminder-card amber" style="margin:0;cursor:pointer" onclick="showView('updateView',document.querySelector('[data-view=updateView]'))">
         <div class="reminder-head">📌 آخر التحديثات</div>
         <div id="latestUpdatesBox" class="reminder-body"></div>
       </div>
-
-      <div class="reminder-grid">
-        <button class="ai-inline-card reminder-card blue" onclick="openAIAssistant()">
+          <button class="ai-inline-card reminder-card blue" onclick="openAIAssistant()">
           <div class="ai-inline-mic">🎙️</div>
           <div class="ai-inline-text"><strong>المساعد الذكي</strong><span>اضغط على الميكروفون أو تحدث الآن</span></div>
         </button>
-        <div class="reminder-card amber"><div class="reminder-head">🔔 تذكيرات اليوم</div><div id="reminderTodayBox" class="reminder-body"></div></div>
-        <div class="reminder-card blue"><div class="reminder-head">🛫 إجازات قادمة (خلال يومين)</div><div id="reminderUpcomingBox" class="reminder-body"></div></div>
-        <div class="reminder-card green"><div class="reminder-head">↩️ راجعون (خلال يومين)</div><div id="reminderReturningBox" class="reminder-body"></div></div>
-        <div class="reminder-card red"><div class="reminder-head">🪪 بطاقات بحرية منتهية</div><div id="reminderExpiredBox" class="reminder-body"></div></div>
-      </div>
-
-      <div class="section section-wide leave-insights-section">
-        <div class="section-head">
-          <div><span class="section-kicker">مؤشرات السنة الحالية</span><h2>متابعة استخدام وتصفية رصيد الإجازات</h2></div>
-          <div style="display:flex;gap:8px;align-items:center"><span class="chip" id="leaveInsightsYear"></span><button class="secondary" onclick="exportLeaveInsightsPDF()">PDF</button></div>
         </div>
-        <div class="leave-insights" id="leaveBalanceInsights"></div>
-      </div>
-
-      <div class="section section-wide">
-        <div class="section-head">
-          <div><span class="section-kicker">الحالة الحالية والقريبة</span><h2>متابعة الإجازات</h2></div>
-          <span class="chip" id="currentLeaveCount">0 موظف</span>
-        </div>
-        <div class="status-legend">
-          <span class="legend-item"><span class="legend-dot" style="background:var(--yellow)"></span>إجازته قريبة</span>
-          <span class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span>في إجازة</span>
-          <span class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>راجع قريب</span>
-        </div>
-        <div id="currentLeaveTable"></div>
-      </div>
-
-      <div class="section section-wide">
+        <div class="section dash-panel">
         <div class="section-head">
           <div><span class="section-kicker">تذكير شخصي</span><h2>ملاحظاتي وتنبيهاتي</h2></div>
           <button onclick="openPersonalNoteModal()">+ ملاحظة</button>
         </div>
         <div class="note-list" id="personalNotesList"></div>
       </div>
-
-      <div class="section">
-        <div class="section-head">
-          <div><span class="section-kicker">خلال 3 أيام</span><h2>تنبيهات الإجازات</h2></div>
-          <span class="chip" id="todayLabel"></span>
-        </div>
-        <div class="list" id="alertsList"></div>
-      </div>
-
-      <div class="section">
-        <div class="section-head"><div><span class="section-kicker">التوزيع اليومي</span><h2>الشفت الحالي</h2></div><button onclick="showView('shiftView')">إدارة</button></div>
+        <div class="section dash-panel">
+        <div class="section-head"><div><span class="section-kicker">التوزيع اليومي</span><h2>الشفت الحالي</h2></div><button onclick="showView('shiftView',document.querySelector('[data-view=shiftView]'))">إدارة</button></div>
         <div id="currentShiftPreview"></div>
+      </div>
       </div>
     </section>
 
@@ -836,10 +799,10 @@
 </div>
 
 <script src="js/1-core.js?v=20261204i"></script>
-<script src="js/2-dashboard-calendar.js?v=20261203d"></script>
-<script src="js/3-employees-reports.js?v=20261204o"></script>
+<script src="js/2-dashboard-calendar.js?v=20261205m"></script>
+<script src="js/3-employees-reports.js?v=20261205m"></script>
 <script src="js/4-leaves-roster.js?v=20261205c"></script>
-<script src="js/5-views-leaveplan-save.js?v=20261205a"></script>
+<script src="js/5-views-leaveplan-save.js?v=20261205m"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
 <script src="js/9-gate-supplies.js?v=20261203i"></script>

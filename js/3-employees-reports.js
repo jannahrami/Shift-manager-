@@ -42,30 +42,6 @@ function aiOpenWhatsApp(employee,message){
   return {ok:true,phone:localPhone(phone),message:text};
 }
 
-function renderAlerts(){
-  const box=document.getElementById('alertsList'); box.innerHTML='';
-  const t=todayISO(); let alerts=[];
-  state.leaves.forEach(l=>{
-    const e=state.employees.find(x=>x.id===l.employeeId); if(!e)return;
-    const ds=diffDays(l.start,t), de=diffDays(l.end,t);
-    const base={name:rosterEmployeeName(e),employeeId:e.id,leaveId:l.id,hasPhone:!!normalizeSaudiPhone(e.phone)};
-    if(ds===0) alerts.push({...base,msg:'تبدأ إجازته اليوم',cls:'b-yellow',type:'start'});
-    else if(ds===1) alerts.push({...base,msg:'تبدأ إجازته غدًا',cls:'b-yellow',type:'start'});
-    else if(ds===2) alerts.push({...base,msg:'تبدأ إجازته بعد يومين',cls:'b-yellow',type:'start'});
-    else if(ds===3) alerts.push({...base,msg:'تبدأ إجازته بعد 3 أيام',cls:'b-yellow',type:'start'});
-    if(de===0) alerts.push({...base,msg:'آخر يوم إجازة اليوم',cls:'b-blue',type:'return'});
-    else if(de===1) alerts.push({...base,msg:'تنتهي إجازته غدًا',cls:'b-green',type:'return'});
-    else if(de===2) alerts.push({...base,msg:'تنتهي إجازته بعد يومين',cls:'b-green',type:'return'});
-    else if(de===3) alerts.push({...base,msg:'تنتهي إجازته بعد 3 أيام',cls:'b-green',type:'return'});
-  });
-  if(!alerts.length){box.innerHTML='<div class="empty">لا توجد تنبيهات قريبة 👌</div>';return}
-  alerts.forEach(a=>box.insertAdjacentHTML('beforeend',`
-    <div class="row">
-      <div class="row-main"><div class="avatar">${esc(initials(a.name))}</div><div><div class="name">${esc(a.name)}</div><div class="meta">${esc(a.msg)}</div></div></div>
-      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="badge ${a.cls}">تنبيه</span><button class="secondary ${a.hasPhone?'whatsapp-btn':''}" ${a.hasPhone?'':'disabled'} onclick="sendLeaveWhatsApp('${a.employeeId}','${a.leaveId}','${a.type}')">${a.hasPhone?'واتساب':'لا يوجد رقم'}</button></div>
-    </div>`));
-}
-
 function renderCurrentLeaveTable(){
   const box=document.getElementById('currentLeaveTable');
   const count=document.getElementById('currentLeaveCount');
@@ -95,16 +71,20 @@ function renderCurrentLeaveTable(){
       status={cls:'b-blue',text:'في إجازة'};rowClass='status-blue';
       remainingText=`${remaining} يوم`;
     }
+    /* واتساب: تذكير بداية الإجازة (قريبة أو تبدأ اليوم) أو تذكير الرجوع (راجع قريب) — كان في قسم «تنبيهات الإجازات» */
+    const waType=untilStart>=0?'start':rowClass==='status-green'?'return':'',hasPhone=!!normalizeSaudiPhone(e.phone);
+    const waBtn=waType?`<button class="secondary ${hasPhone?'whatsapp-btn':''}" ${hasPhone?'':'disabled'} onclick="sendLeaveWhatsApp('${e.id}','${l.id}','${waType}')">${hasPhone?'واتساب':'لا يوجد رقم'}</button>`:'';
     return `<tr class="${rowClass}">
       <td><div class="employee-cell"><div class="avatar">${esc(initials(e.name))}</div><div><div class="name">${esc(e.name)}</div><div class="meta">#${esc(e.empId)}</div><span class="badge ${status.cls} employee-status-inline">${status.text}</span></div></div></td>
       <td>${fmtDate(l.start)}</td>
       <td>${fmtDate(l.end)}</td>
       <td><span class="days-remaining">${remainingText}</span>${returnDuty?`<div class="return-shift ${returnDuty.cls}"><span>العودة: ${returnDuty.arabic}</span><small>${fmtDate(returnDuty.date)}</small></div>`:''}</td>
       <td><span class="badge ${status.cls}">${status.text}</span></td>
+      <td>${waBtn}</td>
     </tr>`;
   }).join('');
   box.innerHTML=`<div class="leave-table-wrap"><table class="leave-table">
-    <thead><tr><th>الموظف</th><th>بداية الإجازة</th><th>نهاية الإجازة</th><th>المتبقي</th><th>الحالة</th></tr></thead>
+    <thead><tr><th>الموظف</th><th>بداية الإجازة</th><th>نهاية الإجازة</th><th>المتبقي</th><th>الحالة</th><th>تذكير</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
 }

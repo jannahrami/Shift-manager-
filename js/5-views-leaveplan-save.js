@@ -1,7 +1,6 @@
 // ==================== التنقل بين الصفحات وفتح/إغلاق النماذج (Modals) ====================
 function renderAll(){
-  document.getElementById('todayLabel').textContent=new Date().toLocaleDateString('ar-SA-u-ca-gregory',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
-  renderAccessCards();renderStats(); renderInsightsDashboard(); renderLeaveBalanceInsights(); renderDashboardShift();renderMarineAlert(); renderCurrentLeaveTable(); renderPersonalNotes(); renderUpdates(); renderAlerts(); renderNotificationBadge(); renderEmployees(); renderLeaves(); renderLeaveCalendar(); renderShiftSchedule(); renderMonthlyRoster(); renderShift(); refreshSelects(); renderShiftPreview(); if(selectedEmployeeId)renderEmployeeProfile();applyRoleUI();
+  renderAccessCards(); renderInsightsDashboard(); renderDashboardShift();renderMarineAlert(); renderCurrentLeaveTable(); renderPersonalNotes(); renderUpdates(); renderNotificationBadge(); renderEmployees(); renderLeaves(); renderLeaveCalendar(); renderShiftSchedule(); renderMonthlyRoster(); renderShift(); refreshSelects(); renderShiftPreview(); if(selectedEmployeeId)renderEmployeeProfile();applyRoleUI();
 }
 
 /* ===== Annual leave plan (admin) — employees pick 3 months via personal links ===== */
@@ -711,13 +710,14 @@ function syncNavMoreActive(id){
   more.classList.toggle('active',!main);
 }
 function showView(id,btn){
+  if(id==='homeView')id='insightsView'; // الرئيسية والمؤشرات صارت صفحة وحدة
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.view===id));
   renderGroupTabs(id);
   syncNavMoreActive(id);
   if(id==='gateCoverageView')prepGateCoverage();
-  document.querySelector('.fab')?.classList.toggle('hidden',!['homeView','employeesView'].includes(id));
+  document.querySelector('.fab')?.classList.toggle('hidden',!['insightsView','employeesView'].includes(id));
   if(id==='reportsView'){
     const month=document.getElementById('monthlyReportMonth'),year=document.getElementById('annualReportYear');
     if(month&&!month.value)month.value=currentMonthValue();if(year&&!year.value)year.value=new Date().getFullYear();refreshSelects();selectReportType('balances');

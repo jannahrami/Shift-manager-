@@ -5,23 +5,6 @@ function employeeStatus(emp){
   return active ? {text:'إجازة',cls:'b-blue'}:{text:'دوام',cls:'b-green'};
 }
 
-function renderStats(){
-  const t=todayISO();
-  document.getElementById('totalCount').textContent=state.employees.length;
-  const inLeave=state.employees.filter(e=>employeeStatus(e).text==='إجازة').length;
-  document.getElementById('leaveCount').textContent=inLeave;
-  document.getElementById('workingCount').textContent=state.employees.length-inLeave;
-  let soon=0;
-  state.leaves.forEach(l=>{
-    const ds=diffDays(l.start,t), de=diffDays(l.end,t);
-    if((ds>=0&&ds<=SOON_DAYS)||(de>=0&&de<=SOON_DAYS)) soon++;
-  });
-  soon+=state.personalNotes.filter(n=>{
-    const d=diffDays(n.date,t);
-    return d>=0&&d<=SOON_DAYS;
-  }).length;
-  document.getElementById('soonCount').textContent=soon;
-}
 function renderInsightsDashboard(){
   const box=document.getElementById('insightsDashboardBox');if(!box)return;
   const total=state.employees.length;
@@ -191,23 +174,6 @@ function renderInsightsYearEnd(ye=insYearEnd()){
   box.innerHTML=`<div class="ins-ye-top"><div class="${ye.excessTotal?'bad':''}"><b>${formatDays(ye.excessTotal)}</b><span>يوم لازم تنصرف قبل نهاية السنة</span></div><div><b>${ye.needs.length}</b><span>موظف رصيده فوق 9</span></div><div><b>${ye.upcomingDays}</b><span>يوم إجازة مجدولة لين نهاية السنة</span></div><div><b>${ye.daysLeft}</b><span>يوم باقي على نهاية السنة</span></div></div>
   ${list?'<div class="ins-legend" style="margin:0 0 6px"><span><i style="background:#9fd9b8"></i>يترحّل (9 أيام)</span><span><i style="background:#e0475a"></i>لازم ينصرف قبل 31 ديسمبر</span></div>':''}<div class="ins-ye-list">${list||'<div class="empty">كل الأرصدة ضمن حد الترحيل 👌 ما فيه أحد يحتاج يصرف رصيد</div>'}</div>
   <p class="small-note" style="margin-top:8px">نظام الشركة ما يرحّل أكثر من 9 أيام، فالزايد لازم يتجدول إجازة قبل 31 ديسمبر. الرصيد ينخصم وقت إدخال الإجازة، فالرقم هنا هو الباقي بعد الإجازات المدخلة.</p>`;
-}
-
-function renderLeaveBalanceInsights(){
-  const box=document.getElementById('leaveBalanceInsights');if(!box)return;
-  const today=todayISO(),year=today.slice(0,4),yearStart=year+'-01-01',yearEnd=year+'-12-31',total=state.employees.length;
-  const yearLeaves=state.leaves.filter(l=>l.start<=yearEnd&&l.end>=yearStart);
-  const takenLeaves=yearLeaves.filter(l=>l.start<=today);
-  const needs=state.employees.filter(e=>(Number(e.leaveBalance)||0)>9).sort((a,b)=>Number(b.leaveBalance)-Number(a.leaveBalance));
-  const excessDays=needs.reduce((sum,e)=>sum+Math.max(0,(Number(e.leaveBalance)||0)-9),0);
-  const completionPct=yearLeaves.length?Math.round(takenLeaves.length/yearLeaves.length*100):0,needsPct=total?Math.round(needs.length/total*100):0;
-  document.getElementById('leaveInsightsYear').textContent=year;
-  const names=needs.slice(0,6).map(e=>`<div class="liquidation-person"><div><div class="name">${esc(e.name)}</div><div class="meta">#${esc(e.empId)} · الرصيد ${formatDays(e.leaveBalance)} يوم</div></div><span class="liquidation-excess">تصفية ${formatDays(Number(e.leaveBalance)-9)} يوم</span></div>`).join('');
-  box.innerHTML=`
-    <div class="insight-chart-card"><div class="insight-donut" style="--pct:${needsPct};--color:#f59e0b"><strong>${needsPct}%</strong></div><div class="insight-copy"><h3>موظفون يحتاجون تصفية</h3><p>رصيدهم الحالي يتجاوز الحد المسموح ترحيله وهو 9 أيام</p><b>${needs.length} موظف · ${formatDays(excessDays)} يوم للتصفية</b></div></div>
-    <div class="insight-chart-card"><div class="insight-copy" style="width:100%"><h3>الإجازات المدخلة والمأخوذة</h3><p>مقارنة إجازات عام ${year} مع التي بدأ الموظفون فيها فعليًا</p><div class="insight-compare"><span><strong>${yearLeaves.length}</strong><small>إجازة مدخلة</small></span><i>←</i><span><strong>${takenLeaves.length}</strong><small>إجازة مأخوذة</small></span></div></div></div>
-    <div class="insight-chart-card"><div class="insight-donut" style="--pct:${completionPct};--color:#16a085"><strong>${completionPct}%</strong></div><div class="insight-copy"><h3>نسبة الإنجاز</h3><p>الإجازات التي بدأ الموظفون فيها من إجمالي الإجازات المدخلة</p><b>${takenLeaves.length} من ${yearLeaves.length} إجازة</b></div></div>
-    <div class="liquidation-list"><h3>أعلى الأرصدة المطلوب تصفيتها</h3>${names||'<div class="empty">جميع الأرصدة ضمن حد الترحيل 👌</div>'}${needs.length>6?`<div class="small-note" style="margin-top:8px">و${needs.length-6} موظفين آخرين — التفاصيل الكاملة في تقرير الأرصدة</div>`:''}</div>`;
 }
 
 function exportLeaveInsightsPDF(){
