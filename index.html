@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261205b">
+  <link rel="stylesheet" href="css/app.css?v=20261206a">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -67,6 +67,7 @@
     <button class="navbtn" data-view="contactsView" onclick="showView('contactsView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span>أرقام تهمك</button>
     <button class="navbtn" data-view="gateSuppliesView" onclick="showView('gateSuppliesView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 3h6v4H9z"/><path d="M9 12l2 2 4-4"/></svg></span>مستلزمات البوابات</button>
     <button class="navbtn admin-nav" id="backupsNavBtn" data-view="backupsView" onclick="showView('backupsView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h10l4 4v12a0 0 0 0 1 0 0H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg></span>النسخ الاحتياطية</button>
+    <button class="navbtn admin-nav" id="refNavBtn" data-view="referenceView" onclick="showView('referenceView',this)" style="display:none"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>مرجع</button>
     <button class="navbtn nav-more" type="button" onclick="toggleNavMore()" aria-haspopup="true"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></span>المزيد</button>
   </nav>
   <div class="nav-more-sheet" id="navMoreSheet" onclick="if(event.target===this)toggleNavMore(false)"><div class="nav-more-panel" id="navMorePanel"></div></div>
@@ -444,6 +445,14 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="secondary" onclick="smBackupNow()">نسخة الآن</button><button class="secondary" onclick="smBackupsLoad()">تحديث</button></div></div>
         <div id="smBackupStatus" class="small-note" style="margin:6px 0"></div>
         <div class="list" id="smBackupList"></div>
+      </div>
+    </section>
+
+    <section id="referenceView" class="view">
+      <div class="section">
+        <div class="section-head"><div><span class="section-kicker" id="refSource">الحالات المتكررة وإجراءاتها</span><h2>📘 مرجع</h2></div></div>
+        <div class="gs-toolbar"><input id="refSearch" type="search" placeholder="🔍 ابحث: بطاقة، حادث، مزوّر، FSF…" autocomplete="off" oninput="refRender()"></div>
+        <div id="refList" class="ref-list"></div>
       </div>
     </section>
 
@@ -846,5 +855,6 @@
 <script src="js/10-highlight.js?v=20261204k"></script>
 <script src="js/11-access-edit.js?v=20261204d"></script>
 <script src="js/12-fixed-posts.js?v=20261205b"></script>
+<script src="js/13-reference.js?v=20261206a"></script>
 </body>
 </html>

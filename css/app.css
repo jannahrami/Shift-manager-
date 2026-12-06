@@ -1473,3 +1473,14 @@
     /* الموقع الثابت في ملف الموظف */
     .fx-row{display:grid;gap:4px;margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--card2)}
     .fx-row label{font-weight:800;font-size:13px}.fx-row select{margin:0}.fx-row small{color:var(--muted);font-size:12px}
+
+    /* مرجع */
+    body.guest-mode #refNavBtn{display:none!important}
+    .ref-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+    .ref-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card2);display:grid;gap:8px;align-content:start}
+    .ref-top{display:flex;gap:10px;align-items:flex-start}.ref-top h3{margin:0;font-size:15px}.ref-top small{color:var(--muted);font-size:12px;display:block}
+    .ref-n{min-width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--line)}
+    .ref-act{border-radius:10px;padding:8px 10px}.ref-act b{font-size:12px;display:block;margin-bottom:2px}.ref-act p,.ref-text{margin:0;font-size:13.5px;line-height:1.7}
+    .ref-act.sos{background:rgba(37,99,235,.09);border-inline-start:3px solid #2563eb}.ref-act.isu{background:rgba(217,119,6,.10);border-inline-start:3px solid #d97706}
+    .ref-gh{grid-column:1/-1;margin:10px 0 0;font-size:16px}
+    @media(max-width:600px){.ref-list{grid-template-columns:1fr}}
