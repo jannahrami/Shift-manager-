@@ -1484,3 +1484,12 @@
     .ref-act.sos{background:rgba(37,99,235,.09);border-inline-start:3px solid #2563eb}.ref-act.isu{background:rgba(217,119,6,.10);border-inline-start:3px solid #d97706}
     .ref-gh{grid-column:1/-1;margin:10px 0 0;font-size:16px}
     @media(max-width:600px){.ref-list{grid-template-columns:1fr}}
+    /* الرئيسية = المؤشرات (صفحة وحدة) */
+    #insightsView .dashboard-hero{margin-bottom:14px}
+    #insightsView .home-side{background:none;border:0;display:flex;flex-direction:column;gap:12px;min-width:0}
+    #insightsView .home-side .ai-inline-card{width:100%}
+    body.guest-mode #viewersNavBtn{display:none!important}
+    .viewer-form{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px;margin:8px 0}
+    @media(max-width:700px){.viewer-form{grid-template-columns:1fr}}
+    .viewer-row.off{opacity:.55}
+    .lp-readonly .lp-controls button,.lp-readonly .lp-groups .lp-group:not(:last-child){display:none!important}

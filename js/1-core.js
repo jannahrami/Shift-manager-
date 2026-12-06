@@ -29,8 +29,9 @@ const KEY='shiftManagerDataV3_GroupA_Leaves';
 const OLD_SESSION_KEY='shiftManagerSupabaseSession';
 const SESSION_KEY='shiftManagerAuthSessionV2';
 const ADMIN_EMAIL='jannahrami@yahoo.com';
-const GUEST_USERNAME='guest';
-const GUEST_EMAIL='guest@shiftmanager.app';
+/* حسابات القراءة فقط: كل موظف له اسم مستخدم، والبريد الداخلي = اسم المستخدم + هذا النطاق (تنشأ من صفحة «حسابات القراءة») */
+const VIEWER_DOMAIN='@viewer.shiftmanager.app';
+let viewerName='';
 const SUPABASE_URL='https://gfpzjydgcmwwrxrvmreq.supabase.co';
 const SUPABASE_KEY='sb_publishable_VJ17gLtZ7CAHnpOP6G1yqw_CxvZgyrz';
 const SOON_DAYS=3;
@@ -83,7 +84,7 @@ let shiftDatePickerTarget='leaveStart';
 let shiftDatePickerMonth=todayISO().slice(0,7);
 let storedAuth=null;try{storedAuth=JSON.parse(localStorage.getItem(SESSION_KEY)||sessionStorage.getItem(SESSION_KEY)||'null')}catch{}
 let session=storedAuth?.session||null;
-let currentRole=storedAuth?.role||'guest';
+let currentRole=storedAuth?.role||'viewer';
 let rememberSession=Boolean(localStorage.getItem(SESSION_KEY));
 let syncTimer=null;
 /* حماية البيانات: آخر وقت حفظ معروف للسحابة، عشان نعرف إذا جهاز ثاني عدّل */
@@ -173,7 +174,7 @@ function isAdmin(){return currentRole==='admin'&&String(session?.user?.email||''
 function updateLoginRoleUI(){
   const admin=document.getElementById('loginRole')?.value==='admin',row=document.getElementById('rememberLoginRow'),identity=document.getElementById('loginEmail');
   if(row)row.style.display=admin?'flex':'none';
-  if(identity){identity.type=admin?'email':'text';identity.placeholder=admin?'البريد الإلكتروني':'اسم المستخدم';identity.value=admin?'':GUEST_USERNAME;identity.readOnly=!admin;identity.dir='ltr'}
+  if(identity){identity.type=admin?'email':'text';identity.placeholder=admin?'البريد الإلكتروني':'اسم المستخدم';identity.value='';identity.readOnly=false;identity.dir='ltr'}
   if(!admin){const remember=document.getElementById('rememberLogin');if(remember)remember.checked=false}
   document.getElementById('loginPassword')?.focus();
 }
@@ -184,11 +185,11 @@ function persistAuth(){
 function applyRoleUI(){
   document.querySelectorAll('.admin-only').forEach(el=>{el.classList.remove('admin-only');el.removeAttribute('aria-hidden')});
   document.querySelectorAll('.employee-role-select,.roster-required').forEach(el=>{el.disabled=false;el.removeAttribute('title')});
-  document.body.classList.toggle('guest-mode',!isAdmin());{const sb=document.getElementById('shareInsightsBtn');if(sb)sb.style.display=isAdmin()?'':'none'}{const nb=document.getElementById('lpNavBtn');if(nb)nb.style.display=isAdmin()?'':'none';if(isAdmin())setTimeout(lpNavDot,1500)}document.getElementById('smBackupSection')?.classList.toggle('hidden',!isAdmin());{const bb=document.getElementById('backupsNavBtn');if(bb)bb.style.display=isAdmin()?'':'none'}const badge=document.getElementById('currentRoleBadge');if(badge)badge.textContent=isAdmin()?'Admin':'Guest · عرض فقط';
+  document.body.classList.toggle('guest-mode',!isAdmin());{const sb=document.getElementById('shareInsightsBtn');if(sb)sb.style.display=isAdmin()?'':'none'}{const nb=document.getElementById('lpNavBtn');if(nb)nb.style.display=isAdmin()?'':'none';if(isAdmin())setTimeout(lpNavDot,1500)}document.getElementById('smBackupSection')?.classList.toggle('hidden',!isAdmin());{const bb=document.getElementById('backupsNavBtn');if(bb)bb.style.display=isAdmin()?'':'none'}const badge=document.getElementById('currentRoleBadge');if(badge)badge.textContent=isAdmin()?'Admin':(viewerName?viewerName+' · عرض فقط':'عرض فقط');{const vb=document.getElementById('viewersNavBtn');if(vb)vb.style.display=isAdmin()?'':'none'}
   if(isAdmin())return;
   const blocked=/^(openEmployeeModal|openLeaveModal|openShiftModal|openPersonalNoteModal|saveEmployeeRecord|saveEmployeeAchievement|editEmployeeAchievement|deleteEmployeeAchievement|deleteEmployeeRecord|editLeaveBalance|editEmployeeDutyRole|updateEmployeeDutyRole|saveMonthlyRosterPeriod|cancelMonthlyRoster|previewAutoMonthlyRoster|confirmAutoMonthlyRoster|openMonthlyRosterModal|saveMonthlyRosterAssignment|clearMonthlyRosterAssignment|saveEmployee|saveLeave|saveShift|savePersonalNote|deletePersonalNote|deleteEmployee|deleteLeave|deleteShift)/;
   document.querySelectorAll('[onclick]').forEach(el=>{const code=el.getAttribute('onclick')||'';if(blocked.test(code)){el.classList.add('admin-only');el.setAttribute('aria-hidden','true')}});
-  document.querySelectorAll('.employee-role-select,.roster-required').forEach(el=>{el.disabled=true;el.title='وضع Guest للعرض فقط'});
+  document.querySelectorAll('.employee-role-select,.roster-required').forEach(el=>{el.disabled=true;el.title='حساب للعرض فقط'});
   document.getElementById('backupBtn')?.classList.add('admin-only');document.querySelector('.ai-fab')?.classList.add('admin-only');
 }
 function unlockApp(){document.getElementById('authScreen')?.classList.add('hidden');document.getElementById('appShell')?.classList.remove('locked');applyRoleUI()}
@@ -205,17 +206,17 @@ async function login(){
   const identity=document.getElementById('loginEmail').value.trim();
   const password=document.getElementById('loginPassword').value;
   const requestedRole=document.getElementById('loginRole').value;
-  const email=requestedRole==='guest'?(identity.toLowerCase()===GUEST_USERNAME?GUEST_EMAIL:''):identity;
+  const email=requestedRole==='viewer'?(/^[a-z0-9._-]{3,30}$/i.test(identity)?identity.toLowerCase()+VIEWER_DOMAIN:''):identity;
   const error=document.getElementById('authError'),btn=document.getElementById('loginBtn');
-  if(!email||!password){error.textContent=requestedRole==='guest'?'أدخل اسم المستخدم guest وكلمة المرور':'أدخل البريد وكلمة المرور';return}
+  if(!email||!password){error.textContent=requestedRole==='viewer'?'أدخل اسم المستخدم وكلمة المرور':'أدخل البريد وكلمة المرور';return}
   btn.disabled=true;btn.textContent='جاري الدخول...';error.textContent='';
   try{
     const res=await supabaseFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});
     const data=await res.json(); if(!res.ok) throw new Error(data.error_description||data.msg||'تعذر تسجيل الدخول');
     const accountEmail=String(data?.user?.email||email).toLowerCase();
     if(requestedRole==='admin'&&accountEmail!==ADMIN_EMAIL)throw new Error('هذا الحساب غير مصرح له بالدخول كـ Admin');
-    if(requestedRole==='guest'&&accountEmail!==GUEST_EMAIL)throw new Error('بيانات دخول Guest غير صحيحة');
-    session=data;currentRole=requestedRole==='guest'?'guest':(accountEmail===ADMIN_EMAIL?'admin':'guest');rememberSession=isAdmin()&&document.getElementById('rememberLogin').checked;persistAuth();
+    if(requestedRole==='viewer'&&!accountEmail.endsWith(VIEWER_DOMAIN))throw new Error('اسم المستخدم أو كلمة المرور غير صحيحة');
+    session=data;currentRole=requestedRole==='viewer'?'viewer':(accountEmail===ADMIN_EMAIL?'admin':'viewer');rememberSession=isAdmin()&&document.getElementById('rememberLogin').checked;persistAuth();
     document.getElementById('loginPassword').value=''; await loadCloudState();
   }catch(e){error.textContent=e.message}
   finally{btn.disabled=false;btn.textContent='دخول ومزامنة'}
@@ -234,6 +235,10 @@ async function loadCloudState(){
     if(res.status===401){if(await refreshSession())return loadCloudState();throw new Error('انتهت جلسة الدخول')}
     if(!res.ok)throw new Error('تعذر قراءة البيانات السحابية');
     const rows=await res.json();
+    if(!isAdmin()){
+      if(!rows.length)throw new Error('حسابك غير مفعّل أو موقوف. راجع المسؤول.');
+      try{const v=await (await supabaseFetch('/rest/v1/sm_viewers?select=display_name&limit=1')).json();viewerName=v?.[0]?.display_name||''}catch{viewerName=''}
+    }
     await loadAppConfig();
     if(rows.length&&rows[0].data&&Object.keys(rows[0].data).length){
       state=rows[0].data;cloudUpdatedAt=rows[0].updated_at||null;
@@ -260,10 +265,10 @@ async function loadCloudState(){
     localStorage.setItem(KEY,JSON.stringify(state));
     if(marineIdsChanged||rosterLocationsChanged||annualCreditChanged)await uploadCloudState();
     cloudReady=true;setCloudStatus('online','تمت المزامنة');unlockApp();renderAll();if(!quietReload)runDailyGreeting();
-  }catch(e){if(quietReload){setCloudStatus('offline','تعذر التحديث');return}cloudReady=false;setCloudStatus('offline','تعذرت المزامنة');lockApp(e.message||'تعذر تحميل البيانات')}
+  }catch(e){if(quietReload&&!/موقوف/.test(e.message||'')){setCloudStatus('offline','تعذر التحديث');return}cloudReady=false;setCloudStatus('offline','تعذرت المزامنة');lockApp(e.message||'تعذر تحميل البيانات')}
 }
 async function uploadCloudState(){
-  if(!isAdmin())throw new Error('حساب Guest للعرض فقط');
+  if(!isAdmin())throw new Error('حسابك للعرض فقط');
   const stamp=new Date().toISOString();cloudSaving=true;
   try{
     const res=await supabaseFetch('/rest/v1/shift_manager_state?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'main',data:state,updated_at:stamp})});
@@ -279,12 +284,12 @@ async function syncCloud(){
   catch{setCloudStatus('offline','حُفظ محليًا وتعذرت المزامنة')}
 }
 function save(){
-  if(!isAdmin()){alert('حساب Guest للعرض فقط ولا يمكنه تعديل البيانات');return false}
+  if(!isAdmin()){alert('حسابك للعرض فقط ولا يمكنه تعديل البيانات');return false}
   localStorage.setItem(KEY,JSON.stringify(state));renderAll();
   clearTimeout(syncTimer);syncTimer=setTimeout(syncCloud,450);
 }
 function logout(){
-  session=null;currentRole='guest';rememberSession=false;cloudReady=false;localStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(SESSION_KEY);localStorage.removeItem(KEY);document.body.classList.remove('guest-mode');setCloudStatus('offline','تم تسجيل الخروج');lockApp();
+  session=null;currentRole='viewer';viewerName='';rememberSession=false;cloudReady=false;localStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(SESSION_KEY);localStorage.removeItem(KEY);document.body.classList.remove('guest-mode');setCloudStatus('offline','تم تسجيل الخروج');lockApp();
 }
 
 // ==================== دوال تنسيق عامة (تاريخ، نص، هاتف) ====================

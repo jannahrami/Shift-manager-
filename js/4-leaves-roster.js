@@ -73,7 +73,8 @@ function renderShiftPreview(){
 }
 
 function refreshSelects(){
-  const opts=state.employees.map(e=>`<option value="${e.id}">${esc(e.name)} (#${esc(e.empId)})</option>`).join('');
+  /* القوائم مرتبة أبجدياً بالاسم الظاهر (الإنجليزي) */
+  const opts=[...state.employees].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'en',{sensitivity:'base'})).map(e=>`<option value="${e.id}">${esc(e.name)} (#${esc(e.empId)})</option>`).join('');
   document.getElementById('leaveEmployee').innerHTML=opts;
   document.getElementById('shiftEmployee').innerHTML=opts;
   const annual=document.getElementById('annualReportEmployee');if(annual){const current=annual.value;annual.innerHTML=opts;if(current)annual.value=current}

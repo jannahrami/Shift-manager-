@@ -17,6 +17,8 @@ function hlData(emp,year){
 }
 function hlDate(d){const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[2]}.${m[3]}.${m[1]}`:String(d||'')}
 function hlSelected(){const id=document.getElementById('annualReportEmployee')?.value,year=Number(document.getElementById('annualReportYear')?.value);return {emp:state.employees.find(e=>e.id===id),year}}
+/* Remarks = نوع السجل (Late, Excuse...). النوع العام «Performance» ما يعني شي، فيطلع فاضي */
+function hlRemark(r){return /^performance$/i.test(String(r?.type||'').trim())?'':(r?.type||'')}
 /* داخل البرنامج */
 function renderAnnualEmployeeReport(){
   const {emp,year}=hlSelected(),box=document.getElementById('annualReportBox');if(!box)return;
@@ -30,13 +32,13 @@ function renderAnnualEmployeeReport(){
     </table>
     <table class="hl-table hl-perf"><colgroup><col style="width:19%"><col><col style="width:22%"></colgroup>
       <tr><th class="hl-lab">Date</th><th class="hl-lab">Performance ( Good , Bad )</th><th class="hl-lab">Remarks</th></tr>
-      ${d.rows.length?d.rows.map(r=>`<tr><td class="hl-cell">${esc(hlDate(r.date))}</td><td class="hl-cell">${esc(r.note||r.type)}</td><td class="hl-cell">${esc(r.type)}</td></tr>`).join(''):`<tr><td class="hl-cell" colspan="3">لا توجد ملاحظات أو إنجازات مسجلة في ${year}</td></tr>`}
+      ${d.rows.length?d.rows.map(r=>`<tr><td class="hl-cell">${esc(hlDate(r.date))}</td><td class="hl-cell">${esc(r.note||r.type)}</td><td class="hl-cell">${esc(hlRemark(r))}</td></tr>`).join(''):`<tr><td class="hl-cell" colspan="3">لا توجد ملاحظات أو إنجازات مسجلة في ${year}</td></tr>`}
     </table></div>
     <div class="hl-mobile">
       <div class="hlm-head"><b>${esc(d.name)}</b><span>Badge #${esc(d.badge)} · ${year}</span></div>
       ${d.blocks.map(b=>`<div class="hlm-block"><div class="hlm-title">${esc(b.label)}</div>${b.cols.map(c=>`<div class="hlm-row ${c.n?'on':''}"><span>${esc(c.h)}</span><b>${c.n||0}</b></div>`).join('')}</div>`).join('')}
       <div class="hlm-block"><div class="hlm-title">Performance ( Good , Bad )</div>
-        ${d.rows.length?d.rows.map(r=>`<div class="hlm-card"><div class="hlm-date">${esc(hlDate(r.date))}</div><div class="hlm-text" dir="auto">${esc(r.note||r.type)}</div><div class="hlm-rem">${esc(r.type)}</div></div>`).join(''):`<div class="hlm-empty">لا توجد ملاحظات أو إنجازات مسجلة في ${year}</div>`}
+        ${d.rows.length?d.rows.map(r=>`<div class="hlm-card"><div class="hlm-date">${esc(hlDate(r.date))}</div><div class="hlm-text" dir="auto">${esc(r.note||r.type)}</div>${hlRemark(r)?`<div class="hlm-rem">${esc(hlRemark(r))}</div>`:''}</div>`).join(''):`<div class="hlm-empty">لا توجد ملاحظات أو إنجازات مسجلة في ${year}</div>`}
       </div>
     </div>`;
 }
@@ -63,7 +65,7 @@ function hlSheet(emp,year){
   row(Array.from({length:8},()=>E('','default')),8);
   r=row([E('Date','hl_lab'),E('Performance ( Good , Bad )','hl_lab'),...Array.from({length:5},()=>E('','hl_lab')),E('Remarks','hl_lab')],24);merges.push(`B${r}:G${r}`);
   const list=d.rows.length?d.rows:[];
-  list.forEach(x=>{const rr=row([E(hlDate(x.date),'hl_cell'),E(x.note||x.type,'hl_cell'),...Array.from({length:5},()=>E('','hl_cell')),E(x.type,'hl_cell')],Math.max(20,Math.ceil(String(x.note||x.type).length/95)*18));merges.push(`B${rr}:G${rr}`)});
+  list.forEach(x=>{const rr=row([E(hlDate(x.date),'hl_cell'),E(x.note||x.type,'hl_cell'),...Array.from({length:5},()=>E('','hl_cell')),E(hlRemark(x),'hl_cell')],Math.max(20,Math.ceil(String(x.note||x.type).length/95)*18));merges.push(`B${rr}:G${rr}`)});
   for(let i=list.length;i<18;i++){const rr=row(Array.from({length:8},()=>E('','hl_cell')),20);merges.push(`B${rr}:G${rr}`)}
   // لون التبويب: أصفر إذا عنده ملاحظات وإنجازات، أحمر ملاحظات بس، أخضر إنجازات بس
   const hasR=d.rows.some(x=>x.kind==='r'),hasA=d.rows.some(x=>x.kind==='a');

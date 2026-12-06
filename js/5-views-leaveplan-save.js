@@ -1,7 +1,6 @@
 // ==================== التنقل بين الصفحات وفتح/إغلاق النماذج (Modals) ====================
 function renderAll(){
-  document.getElementById('todayLabel').textContent=new Date().toLocaleDateString('ar-SA-u-ca-gregory',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
-  renderAccessCards();renderStats(); renderInsightsDashboard(); renderLeaveBalanceInsights(); renderDashboardShift();renderMarineAlert(); renderCurrentLeaveTable(); renderPersonalNotes(); renderUpdates(); renderAlerts(); renderNotificationBadge(); renderEmployees(); renderLeaves(); renderLeaveCalendar(); renderShiftSchedule(); renderMonthlyRoster(); renderShift(); refreshSelects(); renderShiftPreview(); if(selectedEmployeeId)renderEmployeeProfile();applyRoleUI();
+  renderAccessCards(); renderInsightsDashboard(); renderDashboardShift();renderMarineAlert(); renderCurrentLeaveTable(); renderPersonalNotes(); renderUpdates(); renderNotificationBadge(); renderEmployees(); renderLeaves(); renderLeaveCalendar(); renderShiftSchedule(); renderMonthlyRoster(); renderShift(); refreshSelects(); renderShiftPreview(); if(selectedEmployeeId)renderEmployeeProfile();applyRoleUI();
 }
 
 /* ===== Annual leave plan (admin) — employees pick 3 months via personal links ===== */
@@ -28,24 +27,24 @@ function lpFriendlyError(e){
 }
 function lpInit(){
   const sec=lpEl('leavePlanSection');if(!sec)return;
-  if(!isAdmin()){sec.style.display='none';return}
-  sec.style.display='';
+  sec.style.display='';sec.classList.toggle('lp-readonly',!isAdmin());
   const y=lpEl('lpYear');if(!y.value)y.value=lpDefaultYear();
   if(!lpState.loaded||lpState.year!==Number(y.value))lpLoad();
 }
 async function lpLoad(){
-  if(!isAdmin())return;
+  if(!session)return;
   const year=Number(lpEl('lpYear').value)||lpDefaultYear();lpEl('lpYear').value=year;
   lpStatusMsg('جاري التحميل…');
   try{
     const [settings,links,plans]=await Promise.all([
       lpApi(`/rest/v1/leave_plan_settings?year=eq.${year}&select=*`),
-      lpApi(`/rest/v1/leave_plan_links?year=eq.${year}&select=token,employee_id,badge,name,reminded_at`),
+      /* حساب العرض فقط: الروابط بدون token (الرابط الشخصي يبقى للأدمن بس) */
+      isAdmin()?lpApi(`/rest/v1/leave_plan_links?year=eq.${year}&select=token,employee_id,badge,name,reminded_at`):lpApi('/rest/v1/rpc/sm_viewer_lp_links',{method:'POST',body:JSON.stringify({p_year:year})}),
       lpApi(`/rest/v1/leave_plans?year=eq.${year}&select=*`)
     ]);
     lpState={...lpState,year,settings:settings?.[0]||null,links:links||[],plans:plans||[],loaded:true};
     lpEl('lpMax').value=lpMax();lpEl('lpOpen').checked=lpState.settings?lpState.settings.is_open:true;lpEl('lpDeadline').value=lpState.settings?.deadline||'';lpEl('lpDatesDeadline').value=lpState.settings?.dates_deadline||'';
-    lpStatusMsg(lpState.links.length?'':'ما تم تجهيز روابط لهذه السنة بعد. اضغط «تجهيز روابط الموظفين».');
+    lpStatusMsg(lpState.links.length||!isAdmin()?'':'ما تم تجهيز روابط لهذه السنة بعد. اضغط «تجهيز روابط الموظفين».');
     lpRender();
   }catch(e){lpState.loaded=false;lpStatusMsg(lpFriendlyError(e),true);lpEl('lpList').innerHTML='';lpEl('lpStats').innerHTML='';lpEl('lpMonths').innerHTML=''}
 }
@@ -80,7 +79,15 @@ let lpMonthSel=0;
 function lpToggleMonth(m){lpMonthSel=lpMonthSel===m?0:m;lpRender();if(lpMonthSel)lpEl('lpFilter')?.scrollIntoView({behavior:'smooth',block:'start'})}
 /* أشهر الفترات اللي تبدأ برا الشهر المعتمد (مثل فترة في يناير والشهر المعتمد يونيو) */
 function lpExtraMonths(p){return [...new Set((p?.periods||[]).map(x=>Number(String(x.start||'').slice(5,7))).filter(m=>m&&m!==p.assigned_month))]}
-function lpRender(){
+/* حساب العرض فقط: يشوف خطة الإجازة كاملة بدون أي زر يعدّل (قاعدة البيانات أصلاً ترفض التعديل) */
+const LP_VIEW_OK=/^\s*(lpSetView|lpCalGoto|lpToggleMonth|lpState\.filter|lpExport|lpExportChoices|document\.)/;
+function lpReadOnlyApply(){
+  const sec=lpEl('leavePlanSection');if(!sec||isAdmin())return;
+  sec.querySelectorAll('[onclick]').forEach(el=>{if(!LP_VIEW_OK.test(el.getAttribute('onclick')||''))el.remove()});
+  sec.querySelectorAll('input,select,textarea').forEach(el=>{if(el.id!=='lpSearch'&&el.id!=='lpYear')el.disabled=true});
+}
+function lpRender(){lpRenderCore();lpReadOnlyApply()}
+function lpRenderCore(){
   const rows=lpRows(),counts=lpMonthCounts(),max=lpMax();
   const st=k=>rows.filter(r=>(r.plan?.status||'none')===k).length;
   const sent=rows.filter(r=>r.plan).length;
@@ -692,7 +699,7 @@ function toggleNavMore(open){
   if(on)buildNavMore();sh.classList.toggle('open',on);
 }
 /* بطاقات تجمع أكثر من صفحة: تنظيم الإجازات والتوزيع (تبويبات فوق الصفحة) */
-const NAV_GROUPS={leaves:[['leaveView','الإجازات'],['leavePlanView','خطة الإجازة',true],['calendarView','التقويم']],dist:[['shiftView','الشفت'],['gateCoverageView','التغطية']]};
+const NAV_GROUPS={leaves:[['leaveView','الإجازات'],['leavePlanView','خطة الإجازة'],['calendarView','التقويم']],dist:[['shiftView','الشفت'],['gateCoverageView','التغطية']]};
 const navGroupLastView={};
 function navGroupOf(id){return Object.keys(NAV_GROUPS).find(g=>NAV_GROUPS[g].some(t=>t[0]===id))||''}
 function navGroupLast(g){const v=navGroupLastView[g];return v&&(v!=='leavePlanView'||isAdmin())?v:NAV_GROUPS[g][0][0]}
@@ -711,13 +718,14 @@ function syncNavMoreActive(id){
   more.classList.toggle('active',!main);
 }
 function showView(id,btn){
+  if(id==='homeView')id='insightsView'; // الرئيسية والمؤشرات صارت صفحة وحدة
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.view===id));
   renderGroupTabs(id);
   syncNavMoreActive(id);
   if(id==='gateCoverageView')prepGateCoverage();
-  document.querySelector('.fab')?.classList.toggle('hidden',!['homeView','employeesView'].includes(id));
+  document.querySelector('.fab')?.classList.toggle('hidden',!['insightsView','employeesView'].includes(id));
   if(id==='reportsView'){
     const month=document.getElementById('monthlyReportMonth'),year=document.getElementById('annualReportYear');
     if(month&&!month.value)month.value=currentMonthValue();if(year&&!year.value)year.value=new Date().getFullYear();refreshSelects();selectReportType('balances');
@@ -725,6 +733,7 @@ function showView(id,btn){
   if(id==='leavePlanView')lpInit();
   if(id==='contactsView'&&typeof renderContacts==='function'){ensureContacts();renderContacts()}
   if(id==='backupsView')smBackupsInit();
+  if(id==='viewersView'&&typeof smViewersInit==='function')smViewersInit();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function openEmployeeModal(id=''){
@@ -754,7 +763,7 @@ function openLeaveModal(id=null){
   const leave=id?state.leaves.find(l=>l.id===id):null;
   document.getElementById('leaveModalTitle').textContent=leave?'تعديل الإجازة':'إضافة إجازة';
   document.getElementById('leaveSaveBtn').textContent=leave?'حفظ التعديل':'حفظ';
-  document.getElementById('leaveEmployee').value=leave?.employeeId||state.employees[0]?.id||'';
+  {const le=document.getElementById('leaveEmployee');le.value=leave?.employeeId||le.options[0]?.value||'';}
   document.getElementById('leaveStart').value=leave?.start||'';
   document.getElementById('leaveEnd').value=leave?.end||'';
   document.getElementById('leaveNote').value=leave?.note||'';
