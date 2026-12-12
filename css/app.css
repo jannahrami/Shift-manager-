@@ -1502,3 +1502,20 @@
     .ref-zones{width:100%;border-collapse:collapse;font-size:13.5px}.ref-zones td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.ref-zones td:first-child{white-space:nowrap;color:var(--muted);width:70px}
     .ref-ol{margin:0;padding-inline-start:22px;display:grid;gap:6px;font-size:13.5px;line-height:1.7}
     .ref-note{margin:0;padding-top:8px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+
+    /* استئذان X-Time */
+    body.guest-mode #xtNavBtn{display:none!important}
+    .xt-new{display:grid;grid-template-columns:2fr 1fr auto;gap:8px;margin:6px 0}.xt-new select,.xt-new input{margin:0}
+    @media(max-width:600px){.xt-new{grid-template-columns:1fr}}
+    .xt-list{display:grid;gap:8px;margin-top:10px}
+    .xt-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card2)}
+    .xt-item-main{flex:1 1 200px;display:grid}.xt-item-main small{color:var(--muted);font-size:12.5px}
+    .xt-badge{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
+    .xt-s-sent{background:rgba(217,119,6,.14);color:#a15c07}.xt-s-signed{background:rgba(37,99,235,.13);color:#1d4ed8}.xt-s-ok{background:rgba(22,163,74,.14);color:#15803d}.xt-s-off{background:rgba(127,127,127,.15);color:var(--muted)}
+    .xt-acts{display:flex;gap:6px}.xt-acts button{padding:7px 12px;font-size:13px}
+    .xt-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:9999;overflow:auto;padding:20px 10px}
+    .xt-modal.show{display:flex}.xt-modal-box{background:var(--card,#fff);border-radius:16px;padding:16px;width:100%;max-width:460px;display:grid;gap:10px}.xt-modal-box.wide{max-width:680px}
+    .xt-modal-box h3{margin:0}.xt-linkbox{width:100%;direction:ltr;font-size:12.5px}
+    .xt-modal-acts{display:flex;flex-wrap:wrap;gap:8px}.xt-wa{text-decoration:none;display:inline-flex;align-items:center;padding:9px 16px;border-radius:10px}
+    .xt-pad{display:block;width:100%;height:120px;border:1.5px dashed #2a2aa8;border-radius:8px;background:#fafbff;touch-action:none}
+    .xt-approve{display:grid;gap:6px}
