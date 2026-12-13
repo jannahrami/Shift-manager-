@@ -17,7 +17,7 @@ const INS_PATROLS=[
   ['Industrial Admin area','013','patrol|Patrol# (013)']
 ];
 /* PR# الافتراضي لكل دورية (من نموذج 12-12-2026) — قابل للتغيير، وآخر تفتيش محفوظ يغلب عليه */
-const INS_PR_DEFAULT={'01':'PRC-0338','02':'PRC-0335','03':'PRC-0334','05':'PRC-0337','06':'PRC-0270','07':'PRC-0332','08':'PRC-0313','09':'PRC-0314','010':'PRC-312','011':'PRC-0333','012':'PRC-0315','013':'PRC-0336'};
+const INS_PR_DEFAULT={'01':'PRC-0338','02':'PRC-0335','03':'PRC-0334','05':'PRC-0337','06':'PRC-0270','07':'PRC-0332','08':'PRC-0313','09':'PRC-0314','010':'PRC-0312','011':'PRC-0333','012':'PRC-0315','013':'PRC-0336'};
 const INS_OBS=['Good condition','Dash Cam charger N/M','Dash Cam N/M','Replacment'];
 let insTab='vehicle',insCur=null,insLogo='';
 {
