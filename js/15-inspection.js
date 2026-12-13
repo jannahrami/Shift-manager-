@@ -127,10 +127,11 @@ function insOpenK(k,id){const x=(k==='v'?insList():igList()).find(r=>r.id===id);
 function insDeleteK(k,id){if(!confirm('حذف هذا التفتيش؟'))return;const v=k==='v';state.inspections[v?'vehicle':'gate']=(v?insList():igList()).filter(x=>x.id!==id);
   if(v&&insCur?.id===id)insCur=insNew();if(!v&&igCur?.id===id)igCur=igNew();save();insRender()}
 /* الخانة في الإكسل: النقاط المفتوحة بينها " - "، الجديدة بالأخضر */
-function insObsCell(ref,r,s){
+/* bullets=true: كل نقطة في سطر وقدامها • (البوابات) */
+function insObsCell(ref,r,s,bullets){
   const items=insOpenItems(r);if(!items.length)return insCell(ref,'Good Condition',s);
   const run=(t,green)=>`<r><rPr><sz val="13"/>${green?'<color rgb="FF00B050"/>':''}<rFont val="Bahnschrift"/></rPr><t xml:space="preserve">${lpxXml(t)}</t></r>`;
-  return `<c r="${ref}" s="${s}" t="inlineStr"><is>${items.map((x,i)=>(i?run(' - ',false):'')+run(x.t.trim(),x.st==='new')).join('')}</is></c>`;
+  return `<c r="${ref}" s="${s}" t="inlineStr"><is>${items.map((x,i)=>bullets?run((i?'\n':'')+'• '+x.t.trim(),x.st==='new'):(i?run(' - ',false):'')+run(x.t.trim(),x.st==='new')).join('')}</is></c>`;
 }
 /* ===== Excel بنفس شكل النموذج (مع الشعار) ===== */
 // styles: 0 default,1 title,2 small bold,3 section,4 head,5 cell,6 cellL,7 warn,8 by,9 cellL wrap,10 warn wrap
@@ -206,8 +207,8 @@ async function igExport(id){
     row(2,20,[cell('A2','PR/ISD/SOS/F-051',2),cell('B2','',2),cell('C2','Group : '+(c.group||''),2),cell('D2',`Date : ${d}/${m}/${y}`,2)]),
     row(3,20,L.split('').map(k=>cell(k+'3',k==='A'?'GATES INFORMATION & INSPECTION':'',3))),
     row(4,22,['NO','Gate #','Gate Leader ID #','Observation','Action Taken'].map((h,i)=>cell(L[i]+'4',h,4)))];
-  IG_GATES.forEach(([no,name],i)=>{const r=c.rows?.[no]||{},n=5+i,open=insOpenItems(r).length,lines=Math.max(1,Math.ceil(insObsText(r).length/55));
-    rows.push(row(n,Math.max(21,lines*20+6),[cell('A'+n,no,5),cell('B'+n,name,6),cell('C'+n,r.lid||'',5),insObsCell('D'+n,r,open?9:5),cell('E'+n,'',5)]))});
+  IG_GATES.forEach(([no,name],i)=>{const r=c.rows?.[no]||{},n=5+i,open=insOpenItems(r).length,lines=Math.max(1,insOpenItems(r).reduce((t,x)=>t+Math.ceil((x.t.trim().length+2)/58),0));
+    rows.push(row(n,Math.max(21,lines*20+6),[cell('A'+n,no,5),cell('B'+n,name,6),cell('C'+n,r.lid||'',5),insObsCell('D'+n,r,open?9:5,true),cell('E'+n,'',5)]))});
   const byRow=5+IG_GATES.length+2;rows.push(row(byRow,24,[cell('B'+byRow,'Inspected by : '+(c.inspectedBy||''),8)]));
   insXlsx({sheetName:'GATES INSPECTION FORM',cols:[6,38,21,62,30],rows,merges:['A1:D1','E1:E2','A2:B2','A3:E3',`B${byRow}:D${byRow}`],logoCol:4,logoOff:10,fileName:`Gates Weekly Checklist Form ${d}-${m}-${y}.xlsx`});
 }
