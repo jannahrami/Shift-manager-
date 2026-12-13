@@ -16,6 +16,8 @@ const INS_PATROLS=[
   ['Inside Refinery Area (West)','012','patrol|Patrol# (012)'],
   ['Industrial Admin area','013','patrol|Patrol# (013)']
 ];
+/* PR# الافتراضي لكل دورية (من نموذج 12-12-2026) — قابل للتغيير، وآخر تفتيش محفوظ يغلب عليه */
+const INS_PR_DEFAULT={'01':'PRC-0338','02':'PRC-0335','03':'PRC-0334','05':'PRC-0337','06':'PRC-0270','07':'PRC-0332','08':'PRC-0313','09':'PRC-0314','010':'PRC-312','011':'PRC-0333','012':'PRC-0315','013':'PRC-0336'};
 const INS_OBS=['Good condition','Dash Cam charger N/M','Dash Cam N/M','Replacment'];
 let insTab='vehicle',insCur=null,insLogo='';
 {
@@ -35,7 +37,7 @@ function insRosterId(key,date){
 }
 function insNew(){
   const last=[...insList()].sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0],date=todayISO(),rows={};
-  INS_PATROLS.forEach(([,code,key])=>{rows[code]={pr:last?.rows?.[code]?.pr||'',pid:insRosterId(key,date),obs:''}});
+  INS_PATROLS.forEach(([,code,key])=>{rows[code]={pr:last?.rows?.[code]?.pr||INS_PR_DEFAULT[code]||'',pid:insRosterId(key,date),obs:''}});
   return {id:'',date,shift:last?.shift||'A',inspectedBy:last?.inspectedBy||'',rows};
 }
 function insInit(){if(!insCur)insCur=insNew();insRender()}
