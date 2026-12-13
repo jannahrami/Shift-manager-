@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261213a">
+  <link rel="stylesheet" href="css/app.css?v=20261213b">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -68,6 +68,7 @@
     <button class="navbtn admin-nav" id="backupsNavBtn" data-view="backupsView" onclick="showView('backupsView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h10l4 4v12a0 0 0 0 1 0 0H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg></span>النسخ الاحتياطية</button>
     <button class="navbtn admin-nav" id="refNavBtn" data-view="referenceView" onclick="showView('referenceView',this)" style="display:none"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>مرجع</button>
     <button class="navbtn admin-nav" id="xtNavBtn" data-view="xtimeView" onclick="showView('xtimeView',this)" style="display:none"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></span>استئذان</button>
+    <button class="navbtn admin-nav" id="insNavBtn" data-view="inspectionView" onclick="showView('inspectionView',this)" style="display:none"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4"/><path d="M5 4h14v16H5z"/></svg></span>Inspection</button>
     <button class="navbtn admin-nav" id="viewersNavBtn" data-view="viewersView" onclick="showView('viewersView',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg></span>حسابات القراءة</button>
     <button class="navbtn nav-more" type="button" onclick="toggleNavMore()" aria-haspopup="true"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></span>المزيد</button>
   </nav>
@@ -426,6 +427,14 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="secondary" onclick="smBackupNow()">نسخة الآن</button><button class="secondary" onclick="smBackupsLoad()">تحديث</button></div></div>
         <div id="smBackupStatus" class="small-note" style="margin:6px 0"></div>
         <div class="list" id="smBackupList"></div>
+      </div>
+    </section>
+
+    <section id="inspectionView" class="view">
+      <div class="section">
+        <div class="section-head"><div><span class="section-kicker">تفتيش أسبوعي · تصدير بنفس النموذج</span><h2>🔎 Inspection</h2></div></div>
+        <div class="ref-tabs" id="insTabs"><button type="button" class="active" data-t="vehicle" onclick="insSetTab('vehicle')">Vehicle Inspection</button><button type="button" data-t="gate" onclick="insSetTab('gate')">Gate Inspection</button></div>
+        <div id="insBody"></div>
       </div>
     </section>
 
@@ -839,7 +848,7 @@
 <script src="js/2-dashboard-calendar.js?v=20261205w"></script>
 <script src="js/3-employees-reports.js?v=20261205x"></script>
 <script src="js/4-leaves-roster.js?v=20261213a"></script>
-<script src="js/5-views-leaveplan-save.js?v=20261205x"></script>
+<script src="js/5-views-leaveplan-save.js?v=20261213b"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
 <script src="js/9-gate-supplies.js?v=20261203i"></script>
@@ -849,6 +858,7 @@
 <script src="js/13-reference.js?v=20261207a"></script>
 <script src="js/xtime-form.js?v=20261212a"></script>
 <script src="js/14-xtime.js?v=20261212a"></script>
+<script src="js/15-inspection.js?v=20261213b"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
 </body>
 </html>
