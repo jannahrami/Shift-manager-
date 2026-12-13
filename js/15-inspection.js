@@ -1,7 +1,7 @@
 // ==================== Inspection: Vehicle + Gate (أسبوعي) ====================
 // state.inspections.vehicle = [{id,date,shift,inspectedBy,rows:{code:{pr,pid,obs}},savedAt}]
 // Patrol Name + Code ثابتين. PR# من آخر تفتيش، Patrol Man ID من التوزيع (الجدول اللي فيه التاريخ)، والكل قابل للتعديل.
-// Action Taken يطلع فاضي في الإكسل. أي Observation غير "Good condition" يتلوّن أصفر.
+// الملاحظات تنسحب من آخر تفتيش محفوظ (تعدلها لو تغير شي). Action Taken يطلع فاضي في الإكسل. أي Observation غير "Good condition" يتلوّن أصفر.
 const INS_PATROLS=[
   ['Sec. Shift Chief.','01','leadership|Shift Chief (01)'],
   ['Sec. Shift Leader.','02','leadership|Assistant Shift Chief (02)'],
@@ -37,7 +37,7 @@ function insRosterId(key,date){
 }
 function insNew(){
   const last=[...insList()].sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0],date=todayISO(),rows={};
-  INS_PATROLS.forEach(([,code,key])=>{rows[code]={pr:last?.rows?.[code]?.pr||INS_PR_DEFAULT[code]||'',pid:insRosterId(key,date),obs:''}});
+  INS_PATROLS.forEach(([,code,key])=>{rows[code]={pr:last?.rows?.[code]?.pr||INS_PR_DEFAULT[code]||'',pid:insRosterId(key,date),obs:last?.rows?.[code]?.obs||''}});
   return {id:'',date,shift:last?.shift||'A',inspectedBy:last?.inspectedBy||'',rows};
 }
 function insInit(){if(!insCur)insCur=insNew();if(!igCur)igCur=igNew();insRender()}
@@ -159,7 +159,7 @@ function igRosterId(key,date){
 }
 function igNew(){
   const last=[...igList()].sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0],date=todayISO(),rows={};
-  IG_GATES.forEach(([no,,key])=>{rows[no]={lid:igRosterId(key,date),obs:''}});
+  IG_GATES.forEach(([no,,key])=>{rows[no]={lid:igRosterId(key,date),obs:last?.rows?.[no]?.obs||''}});
   return {id:'',date,group:last?.group||insCur?.shift||'A',inspectedBy:last?.inspectedBy||insCur?.inspectedBy||'',rows};
 }
 function igRender(box){
