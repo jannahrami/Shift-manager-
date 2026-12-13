@@ -1538,7 +1538,15 @@
       .ins-th{display:none}.ins-tr{grid-template-columns:28px 1fr 1fr;row-gap:6px}.ins-name{grid-column:2/3}.ins-code{text-align:end}
       .ins-tr input:nth-of-type(1),.ins-tr input:nth-of-type(2){grid-column:span 1}.ins-tr input:nth-of-type(1){grid-column:2/3}.ins-obs{grid-column:2/4}
       .ins-tr input::placeholder{opacity:.7}}
-    .ig-list{display:grid;gap:8px}.ig-row{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:6px}
-    .ig-top{display:grid;grid-template-columns:30px 1fr 150px auto;gap:8px;align-items:center}.ig-top input{margin:0;padding:7px 8px}.ig-good{padding:6px 10px;font-size:12.5px;white-space:nowrap}
-    .ig-obs{margin:0;width:100%;min-height:52px;resize:vertical;font-size:13.5px;padding:7px 9px;box-sizing:border-box}
-    @media(max-width:700px){.ig-top{grid-template-columns:26px 1fr 1fr}.ig-top .ins-name{grid-column:2/4}.ig-lid{grid-column:2/3}}
+    .ig-list{display:grid;gap:8px}.ig-row{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:6px}.ig-row.has-open{border-inline-start:4px solid #e8a83c}
+    .ig-top{display:grid;grid-template-columns:30px 1fr 170px;gap:8px;align-items:center}.ig-top.iv-top{grid-template-columns:30px 1fr 140px 140px}.ig-top input{margin:0;padding:7px 8px}
+    .ins-hint{font-size:12px;color:var(--muted);margin:-2px 0 10px}
+    .ins-items{display:grid;gap:5px;padding-inline-start:38px}
+    .ins-item{display:grid;grid-template-columns:1fr 130px 34px;gap:6px;align-items:center}.ins-item input,.ins-item select{margin:0;padding:6px 8px;font-size:13.5px}
+    .ins-item.st-new input{color:#1a7f37!important;-webkit-text-fill-color:#1a7f37;font-weight:700;border-color:#8fd19e}.ins-item.st-new select{color:#1a7f37}
+    .ins-item.st-fixed input{text-decoration:line-through;color:var(--muted)}.ins-item.st-fixed select{color:var(--muted)}
+    .ins-item.st-open select{color:#a15c07}
+    .ins-x{padding:4px!important;min-width:0;font-size:13px;color:#b42318}.ins-add{justify-self:start;padding:4px 10px!important;font-size:12.5px}
+    .ins-good{color:#1a7f37;font-size:13px;font-weight:700}
+    @media(max-width:700px){.ig-top,.ig-top.iv-top{grid-template-columns:26px 1fr 1fr}.ig-top .ins-name{grid-column:2/4}.ig-top input:first-of-type{grid-column:2/3}
+      .ins-items{padding-inline-start:0}.ins-item{grid-template-columns:1fr 34px;border-bottom:1px dashed var(--line);padding-bottom:6px}.ins-item input{grid-column:1/-1}}
