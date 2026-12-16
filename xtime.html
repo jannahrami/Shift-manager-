@@ -35,7 +35,7 @@ const app=document.getElementById('app');
 // الرمز في آخر الرابط (#) عشان ما يوصل لأي سيرفر في السجلات
 const token=(location.hash.slice(1)||new URLSearchParams(location.search).get('t')||'').trim();
 const rpc=(fn,body)=>fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
-const ERR={invalid_link:'الرابط غير صحيح أو ملغي.',expired:'انتهت صلاحية الرابط (ساعة وحدة). اطلب رابط جديد.',already_signed:'تم إرسال هذا النموذج من قبل. شكراً.',bad_signature:'التوقيع مو واضح، وقّع مرة ثانية.',bad_fields:'البيانات غير صحيحة.'};
+const ERR={invalid_link:'الرابط غير صحيح أو ملغي.',expired:'انتهت صلاحية الرابط (8 ساعات). اطلب رابط جديد.',already_signed:'تم إرسال هذا النموذج من قبل. شكراً.',bad_signature:'التوقيع مو واضح، وقّع مرة ثانية.',bad_fields:'البيانات غير صحيحة.'};
 const showMsg=(t,s)=>{app.innerHTML=`<div class="msg"><b>${t}</b>${s||''}</div>`};
 let data,pad,timer;
 async function load(){

@@ -1,5 +1,5 @@
 -- =========================================================
--- استئذان X-Time: الأدمن ينشئ طلب لموظف → رابط خاص (ساعة وحدة) →
+-- استئذان X-Time: الأدمن ينشئ طلب لموظف → رابط خاص (8 ساعات) →
 -- الموظف يعبّي الساعات والسبب ويوقّع من الجوال → ينحفظ للأدمن → الأدمن يوقّع الاعتماد.
 -- الجدول للأدمن فقط. الموظف يوصل بس عن طريق الدالتين (بالرمز). آمن لإعادة التشغيل.
 -- =========================================================
@@ -10,7 +10,7 @@ create table if not exists public.sm_xtime(
   badge text not null default '',
   form_date date not null default current_date,
   created_at timestamptz not null default now(),
-  expires_at timestamptz not null default now() + interval '1 hour',
+  expires_at timestamptz not null default now() + interval '8 hours',
   status text not null default 'sent' check (status in ('sent','signed','approved','cancelled')),
   fields jsonb not null default '{}'::jsonb,
   emp_sig text,
@@ -38,7 +38,7 @@ begin
   return jsonb_build_object('ok',true,'name',r.employee_name,'badge',r.badge,'date',r.form_date,'expires_at',r.expires_at,'logo',v_logo);
 end $$;
 
--- الموظف يرسل: الساعات/السبب/الملاحظات + التوقيع. مرة وحدة وقبل انتهاء الساعة.
+-- الموظف يرسل: الساعات/السبب/الملاحظات + التوقيع. مرة وحدة وقبل انتهاء الـ 8 ساعات.
 create or replace function public.sm_xtime_submit(p_token uuid, p_fields jsonb, p_sig text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare r public.sm_xtime;

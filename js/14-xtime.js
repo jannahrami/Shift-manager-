@@ -1,5 +1,5 @@
 // ==================== استئذان X-Time (للأدمن) ====================
-// إنشاء طلب لموظف → رابط خاص (ساعة) → الموظف يعبّي ويوقّع (xtime.html) → يرجع هنا → الأدمن يوقّع الاعتماد.
+// إنشاء طلب لموظف → رابط خاص (8 ساعات) → الموظف يعبّي ويوقّع (xtime.html) → يرجع هنا → الأدمن يوقّع الاعتماد.
 // بعد توقيع الموظف ينسجّل عليه تلقائياً سجل "X-Time" (يظهر في Employees highlight).
 let xtRows=[],xtLogo='',xtBusy=false;
 {const s=document.createElement("style");s.textContent=XT_CSS;document.head.appendChild(s)}
@@ -51,14 +51,14 @@ async function xtCreate(){
   const id=document.getElementById('xtEmp').value,date=document.getElementById('xtDate').value||todayISO(),e=state.employees.find(x=>x.id===id);
   if(!e){alert('اختر الموظف');return}
   const btn=document.getElementById('xtCreateBtn');btn.disabled=true;
-  try{const res=await supabaseFetch('/rest/v1/sm_xtime',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({employee_id:e.id,employee_name:e.name||rosterEmployeeName(e),badge:String(e.empId||''),form_date:date,expires_at:new Date(Date.now()+3600e3).toISOString()})});
+  try{const res=await supabaseFetch('/rest/v1/sm_xtime',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({employee_id:e.id,employee_name:e.name||rosterEmployeeName(e),badge:String(e.empId||''),form_date:date,expires_at:new Date(Date.now()+8*3600e3).toISOString()})});
     if(!res.ok)throw new Error(await res.text());const [row]=await res.json();xtRows.unshift(row);xtRender();xtShare(row.token)}
   catch(err){alert('تعذر إنشاء الطلب: '+err.message)}
   finally{btn.disabled=false}
 }
 function xtWaNumber(p){let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('05'))d='966'+d.slice(1);else if(d.startsWith('5')&&d.length===9)d='966'+d;return d}
 function xtShare(token){
-  const r=xtRows.find(x=>x.token===token),e=state.employees.find(x=>x.id===r?.employee_id),link=xtLink(token),msg=`نموذج استئذان X-Time — عبّه ووقّع من جوالك (الرابط صالح لمدة ساعة):\n${link}`,wa=xtWaNumber(e?.phone);
+  const r=xtRows.find(x=>x.token===token),e=state.employees.find(x=>x.id===r?.employee_id),link=xtLink(token),msg=`نموذج استئذان X-Time — عبّه ووقّع من جوالك (الرابط صالح لمدة 8 ساعات):\n${link}`,wa=xtWaNumber(e?.phone);
   xtModal(`<h3>رابط الاستئذان — ${esc(r?.employee_name||'')}</h3><p class="small-note">صالح لين ${new Date(r.expires_at).toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'})} · للموظف هذا بس · يتقفل بعد التوقيع</p>
     <input class="xt-linkbox" readonly value="${esc(link)}" onclick="this.select()">
     <div class="xt-modal-acts"><a class="primary xt-wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}">واتساب${wa?'':' (اختر الرقم)'}</a><button class="secondary" onclick="navigator.clipboard?.writeText('${link}').then(()=>this.textContent='تم النسخ ✓')">نسخ الرابط</button><button class="ghost" onclick="xtCloseModal()">إغلاق</button></div>`);
