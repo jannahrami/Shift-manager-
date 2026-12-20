@@ -1550,3 +1550,10 @@
     .ins-good{color:#1a7f37;font-size:13px;font-weight:700}
     @media(max-width:700px){.ig-top,.ig-top.iv-top{grid-template-columns:26px 1fr 1fr}.ig-top .ins-name{grid-column:2/4}.ig-top input:first-of-type{grid-column:2/3}
       .ins-items{padding-inline-start:0}.ins-item{grid-template-columns:1fr 34px;border-bottom:1px dashed var(--line);padding-bottom:6px}.ins-item input{grid-column:1/-1}}
+/* توقيع الموافقة على الإجازة */
+.vs-sum{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.vs-month{font-weight:800;margin:14px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line,#ddd);direction:ltr;text-align:right}
+.vs-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line,#e5e5e5)}
+.vs-row b{display:block;font-size:13.5px;direction:ltr;text-align:right}.vs-row small{opacity:.7}
+.vs-acts button{padding:6px 10px;font-size:13px}
+@media(max-width:560px){.vs-row{grid-template-columns:1fr auto}.vs-acts{grid-column:1/-1}}

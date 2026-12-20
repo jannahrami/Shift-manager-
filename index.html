@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261213g">
+  <link rel="stylesheet" href="css/app.css?v=20261220a">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -321,6 +321,9 @@
           <div class="lp-group"><div class="lp-gt">٣ · التصدير</div>
             <button class="secondary" onclick="lpExport()">تصدير Excel</button>
             <button class="secondary" onclick="lpExportChoices()">جدول الخيارات</button>
+          </div>
+          <div class="lp-group"><div class="lp-gt">٤ · توقيع الموافقة</div>
+            <button class="primary" onclick="vsOpen()">✍️ روابط التوقيع والتصدير</button>
           </div>
         </div>
         <div class="lp-search"><input type="search" id="lpSearch" placeholder="🔍 ابحث بالاسم أو رقم الباج" autocomplete="off" oninput="lpRender()"><button type="button" class="secondary" aria-label="مسح البحث" onclick="document.getElementById('lpSearch').value='';lpRender()">✕</button></div>
@@ -859,6 +862,7 @@
 <script src="js/xtime-form.js?v=20261212a"></script>
 <script src="js/14-xtime.js?v=20261216a"></script>
 <script src="js/15-inspection.js?v=20261213h"></script>
+<script src="js/16-vac-sign.js?v=20261220a"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
 </body>
 </html>
