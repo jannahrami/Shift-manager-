@@ -5,7 +5,9 @@ let vsRows=[],vsBusy=false;
 const VS_GROUP='Group-A';
 const vsLink=t=>new URL('vac-sign.html',location.href).href.split('?')[0]+'#'+t;
 const vsStatusOf=r=>!r?'none':r.status==='sent'&&new Date(r.expires_at)<new Date()?'expired':r.status;
-const VS_ST={none:['ما انرسل','b-neutral'],sent:['بانتظار التوقيع','b-yellow'],expired:['انتهى الرابط','b-red'],signed:['وقّع ✓','b-green']};
+const VS_ST={none:['ما انرسل','b-neutral'],sent:['بانتظار التوقيع','b-yellow'],expired:['انتهى الرابط','b-red'],signed:['وقّع ✓','b-green'],changed:['الشهر تغيّر — يحتاج توقيع','b-red']};
+/* لو الشهر المعتمد تغيّر بعد إنشاء الرابط/التوقيع → يحتاج توقيع جديد */
+const vsStat=x=>{const r=vsLatest(x.p.employee_id);return r&&r.month!==x.month?'changed':vsStatusOf(r)};
 function vsEmp(p){return (state.employees||[]).find(e=>String(e.id)===String(p.employee_id))||(state.employees||[]).find(e=>String(e.empId||'')===String(p.badge||''))}
 function vsPlans(){return (lpState.plans||[]).filter(p=>p.status==='approved').map(p=>{const e=vsEmp(p);return {p,e,name:(e?.name||p.name||'').toUpperCase(),badge:String(e?.empId||p.badge||''),month:p.assigned_month}}).sort((a,b)=>a.month-b.month||a.badge.localeCompare(b.badge))}
 /* آخر رابط (غير ملغي) لكل موظف */
@@ -22,17 +24,17 @@ async function vsOpen(){
   vsRender();
 }
 function vsRender(){
-  const list=vsPlans(),cnt={none:0,sent:0,expired:0,signed:0};
-  list.forEach(x=>cnt[vsStatusOf(vsLatest(x.p.employee_id))]++);
+  const list=vsPlans(),cnt={none:0,sent:0,expired:0,signed:0,changed:0};
+  list.forEach(x=>cnt[vsStat(x)]++);
   let html=`<h3>توقيع الموافقة على الإجازة — ${lpState.year}</h3>
     <p class="small-note">الأشهر من خطة الإجازة المعتمدة · الرابط صالح يوم واحد · يتقفل بعد التوقيع</p>
-    <div class="vs-sum"><span class="badge b-green">وقّع ${cnt.signed}</span><span class="badge b-yellow">بانتظار ${cnt.sent}</span><span class="badge b-red">انتهى ${cnt.expired}</span><span class="badge b-neutral">ما انرسل ${cnt.none}</span></div>
-    <div class="xt-modal-acts"><button class="primary" onclick="vsCreateAll()">إنشاء روابط للي ما عندهم</button><button class="secondary" onclick="vsExport()">تصدير Excel</button><button class="ghost" onclick="xtCloseModal()">إغلاق</button></div><div id="vsMsg" class="small-note"></div>`;
+    <div class="vs-sum"><span class="badge b-green">وقّع ${cnt.signed}</span><span class="badge b-yellow">بانتظار ${cnt.sent}</span><span class="badge b-red">انتهى ${cnt.expired}</span><span class="badge b-neutral">ما انرسل ${cnt.none}</span>${cnt.changed?`<span class="badge b-red">تغيّر شهرهم ${cnt.changed}</span>`:''}</div>
+    <div class="xt-modal-acts"><button class="primary" onclick="vsCreateAll()">روابط للي ما عندهم / تغيّر شهرهم</button><button class="secondary" onclick="vsExport()">تصدير Excel</button><button class="ghost" onclick="xtCloseModal()">إغلاق</button></div><div id="vsMsg" class="small-note"></div>`;
   for(let m=1;m<=12;m++){const ms=list.filter(x=>x.month===m);if(!ms.length)continue;
-    html+=`<div class="vs-month">${LP_MONTHS_EN[m-1]} 1, ${lpState.year}</div>`+ms.map(x=>{const r=vsLatest(x.p.employee_id),s=vsStatusOf(r),[lab,cls]=VS_ST[s],id=esc(String(x.p.employee_id));
-      return `<div class="vs-row"><div><b>${esc(x.name)}</b><small>${esc(x.badge)}</small></div><span class="badge ${cls}">${lab}</span><div class="vs-acts">${
+    html+=`<div class="vs-month">${LP_MONTHS_EN[m-1]} 1, ${lpState.year}</div>`+ms.map(x=>{const r=vsLatest(x.p.employee_id),s=vsStat(x),[lab,cls]=VS_ST[s],id=esc(String(x.p.employee_id));
+      return `<div class="vs-row"><div><b>${esc(x.name)}</b><small>${esc(x.badge)}</small></div><span class="badge ${cls}">${lab}${s==='changed'?` <small>(كان ${LP_MONTHS_AR[r.month-1]})</small>`:''}</span><div class="vs-acts">${
         s==='sent'?`<button class="secondary" onclick="vsShare('${r.token}')">إرسال</button>`:
-        s==='signed'?'':`<button class="secondary" onclick="vsCreate('${id}')">${s==='none'?'إنشاء وإرسال':'رابط جديد'}</button>`}</div></div>`}).join('')}
+        s==='signed'?`<button class="ghost" onclick="vsCreate('${id}',true)">إعادة التوقيع</button>`:`<button class="secondary" onclick="vsCreate('${id}')">${s==='none'?'إنشاء وإرسال':'رابط جديد'}</button>`}</div></div>`}).join('')}
   if(!list.length)html+='<div class="empty">ما فيه أشهر معتمدة لهذه السنة</div>';
   xtModal(html,true);
 }
@@ -42,19 +44,22 @@ async function vsInsert(items){
   const res=await supabaseFetch('/rest/v1/sm_vac_sign',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
   if(!res.ok)throw new Error(await res.text());const rows=await res.json();vsRows.unshift(...rows);return rows;
 }
-async function vsCreate(empId){
+async function vsCreate(empId,resign){
   const x=vsPlans().find(v=>String(v.p.employee_id)===empId);if(!x)return;
   const old=vsLatest(empId);
+  if(resign&&!confirm(`إلغاء توقيع ${x.name} وإرسال رابط جديد؟\nخانة توقيعه في الإكسل تبقى فاضية لين يوقّع من جديد.`))return;
   try{
-    if(old&&old.status==='sent'){await supabaseFetch(`/rest/v1/sm_vac_sign?token=eq.${old.token}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'cancelled'})});old.status='cancelled'}
+    if(old&&(old.status==='sent'||old.status==='signed')){await supabaseFetch(`/rest/v1/sm_vac_sign?token=eq.${old.token}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'cancelled'})});old.status='cancelled'}
     const [row]=await vsInsert([x]);vsShare(row.token);
   }catch(e){alert('تعذر إنشاء الرابط: '+e.message)}
 }
 async function vsCreateAll(){
-  const todo=vsPlans().filter(x=>vsStatusOf(vsLatest(x.p.employee_id))==='none');
-  if(!todo.length){alert('كل الموظفين عندهم روابط. للي انتهى رابطه اضغط «رابط جديد» جنب اسمه.');return}
-  if(!confirm(`إنشاء ${todo.length} رابط؟ (كل رابط صالح يوم واحد من الحين)`))return;
-  try{await vsInsert(todo);vsRender();document.getElementById('vsMsg').textContent=`تم إنشاء ${todo.length} رابط ✓ اضغط «إرسال» جنب كل اسم.`}
+  const todo=vsPlans().filter(x=>['none','changed'].includes(vsStat(x)));
+  if(!todo.length){alert('كل الموظفين عندهم روابط على شهرهم الحالي. للي انتهى رابطه اضغط «رابط جديد» جنب اسمه.');return}
+  const ch=todo.filter(x=>vsStat(x)==='changed');
+  if(!confirm(`إنشاء ${todo.length} رابط؟ (كل رابط صالح يوم واحد من الحين)${ch.length?`\n${ch.length} منهم تغيّر شهرهم — توقيعهم القديم ينلغى.`:''}`))return;
+  try{for(const x of ch){const o=vsLatest(x.p.employee_id);await supabaseFetch(`/rest/v1/sm_vac_sign?token=eq.${o.token}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'cancelled'})});o.status='cancelled'}
+    await vsInsert(todo);vsRender();document.getElementById('vsMsg').textContent=`تم إنشاء ${todo.length} رابط ✓ اضغط «إرسال» جنب كل اسم.`}
   catch(e){alert('تعذر إنشاء الروابط: '+e.message)}
 }
 function vsShare(token){
@@ -76,10 +81,12 @@ const VS_XSTYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleS
 function vsPngSize(b64){const s=atob(b64.slice(0,64));const n=i=>((s.charCodeAt(i)<<24)|(s.charCodeAt(i+1)<<16)|(s.charCodeAt(i+2)<<8)|s.charCodeAt(i+3))>>>0;return {w:n(16),h:n(20)}}
 async function vsExport(){
   const year=lpState.year;let sigs=[];
-  try{const res=await supabaseFetch(`/rest/v1/sm_vac_sign?year=eq.${year}&status=eq.signed&select=employee_id,sig,signed_at&order=signed_at.desc`);if(!res.ok)throw 0;sigs=await res.json()}catch(e){alert('تعذر تحميل التواقيع');return}
+  try{const res=await supabaseFetch(`/rest/v1/sm_vac_sign?year=eq.${year}&status=eq.signed&select=employee_id,month,sig,signed_at&order=signed_at.desc`);if(!res.ok)throw 0;sigs=await res.json()}catch(e){alert('تعذر تحميل التواقيع');return}
   await insLoadLogo();
-  const sigOf=new Map();sigs.forEach(s=>{if(s.sig&&!sigOf.has(s.employee_id))sigOf.set(s.employee_id,s.sig)});
-  const list=vsPlans(),C=(ref,v,s)=>`<c r="${ref}" s="${s}"${v===''?'':` t="inlineStr"><is><t xml:space="preserve">${lpxXml(v)}</t></is></c>`}${v===''?'/>':''}`;
+  const list=vsPlans(),monthOf=new Map(list.map(x=>[String(x.p.employee_id),x.month])),sigOf=new Map();
+  /* التوقيع ينحسب بس إذا كان على نفس الشهر المعتمد الحالي */
+  sigs.forEach(s=>{if(s.sig&&!sigOf.has(s.employee_id)&&monthOf.get(s.employee_id)===s.month)sigOf.set(s.employee_id,s.sig)});
+  const C=(ref,v,s)=>`<c r="${ref}" s="${s}"${v===''?'':` t="inlineStr"><is><t xml:space="preserve">${lpxXml(v)}</t></is></c>`}${v===''?'/>':''}`;
   const R=(n,h,cells)=>`<row r="${n}" ht="${h}" customHeight="1">${cells.join('')}</row>`;
   const rows=[],merges=[],pics=[];let n=1;
   [`Rabigh Refining & Petrochemical Company`,'Security Department',`${year} Vacation Plan`,VS_GROUP].forEach(t=>{rows.push(R(n,18,[C('A'+n,t,1)]));merges.push(`A${n}:I${n}`);n++});
