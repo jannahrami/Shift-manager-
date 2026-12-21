@@ -199,7 +199,7 @@
           </select>
           <input type="date" id="recordDate">
           <textarea id="recordNote" placeholder="تفاصيل / ملاحظة اختيارية"></textarea>
-          <button class="primary" onclick="saveEmployeeRecord()">حفظ الملاحظة</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="recordSaveBtn" onclick="saveEmployeeRecord()">حفظ الملاحظة</button><button class="secondary" id="recordCancelBtn" style="display:none" onclick="cancelEditRecord()">إلغاء</button></div>
         </div>
       </div>
 
@@ -849,7 +849,7 @@
 
 <script src="js/1-core.js?v=20261221a"></script>
 <script src="js/2-dashboard-calendar.js?v=20261221a"></script>
-<script src="js/3-employees-reports.js?v=20261205x"></script>
+<script src="js/3-employees-reports.js?v=20261221a"></script>
 <script src="js/4-leaves-roster.js?v=20261213a"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261221a"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>

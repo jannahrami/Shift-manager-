@@ -154,7 +154,7 @@ function recordBadgeClass(type){
 }
 
 function openEmployeeProfile(id){
-  selectedEmployeeId=id;
+  selectedEmployeeId=id;if(typeof setRecordEditMode==="function")setRecordEditMode(null);
   editingAchievementId=null;
   const dateInput=document.getElementById('recordDate');
   if(dateInput && !dateInput.value) dateInput.value=todayISO();
@@ -238,15 +238,37 @@ function renderEmployeeProfile(){
         </div>
         ${r.note?`<div class="meta" style="margin-top:8px;color:var(--text)">${esc(r.note)}</div>`:''}
       </div>
-      <button class="secondary danger" onclick="deleteEmployeeRecord('${r.id}')">حذف</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="secondary" onclick="editEmployeeRecord('${r.id}')">تعديل</button><button class="secondary danger" onclick="deleteEmployeeRecord('${r.id}')">حذف</button></div>
     </div>`).join('');
 }
 
+/* تعديل ملاحظة: تنحمّل في نموذج الإضافة فوق، والحفظ يغيّر نفس الملاحظة */
+let editingRecordId=null;
+function setRecordEditMode(id){
+  editingRecordId=id;
+  const b=document.getElementById('recordSaveBtn'),c=document.getElementById('recordCancelBtn');
+  if(b)b.textContent=id?'حفظ التعديل':'حفظ الملاحظة';if(c)c.style.display=id?'':'none';
+}
+function editEmployeeRecord(id){
+  const r=state.records.find(x=>x.id===id);if(!r)return;
+  const sel=document.getElementById('recordType');
+  if(![...sel.options].some(o=>o.value===r.type))sel.add(new Option(r.type,r.type));
+  sel.value=r.type;document.getElementById('recordDate').value=r.date||todayISO();document.getElementById('recordNote').value=r.note||'';
+  setRecordEditMode(id);sel.closest('.section')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function cancelEditRecord(){
+  setRecordEditMode(null);document.getElementById('recordNote').value='';document.getElementById('recordDate').value=todayISO();
+}
 function saveEmployeeRecord(){
   if(!selectedEmployeeId){alert('اختر موظفًا أولًا');return}
   const type=document.getElementById('recordType').value;
   const date=document.getElementById('recordDate').value || todayISO();
   const note=document.getElementById('recordNote').value.trim();
+  if(editingRecordId){
+    const r=state.records.find(x=>x.id===editingRecordId);
+    if(r){r.type=type;r.date=date;r.note=note;r.updatedAt=new Date().toISOString()}
+    cancelEditRecord();save();renderEmployeeProfile();return;
+  }
   /* تنبيه التكرار: نفس الموظف ونفس النوع ونفس اليوم */
   if(state.records.some(r=>r.employeeId===selectedEmployeeId&&r.type===type&&r.date===date)&&!confirm(`فيه ${type} مسجّلة لهذا الموظف بتاريخ ${date} من قبل.\nتبي تضيفها مرة ثانية؟`))return;
   state.records.push({
