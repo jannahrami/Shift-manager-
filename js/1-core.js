@@ -122,7 +122,7 @@ function ensureAnnualLeaveCredit(){
       if(Number(l.pendingChargeYear)!==year)return;
       const d=Number(l.pendingChargeDays)||(diffDays(l.end,l.start)+1),e=state.employees.find(x=>x.id===l.employeeId);
       if(e)e.leaveBalance=(Number(e.leaveBalance)||0)-d;
-      l.balanceDaysCharged=d;delete l.pendingChargeYear;delete l.pendingChargeDays;
+      l.balanceDaysCharged=(Number(l.balanceDaysCharged)||0)+d;delete l.pendingChargeYear;delete l.pendingChargeDays;
     });
     state.leaveBalanceHistory.push({id:`annual-credit-${year}`,year,days:30,maxCarryOver:null,expiredDays,appliedAt:new Date().toISOString(),employeeCount:state.employees.length});
   }

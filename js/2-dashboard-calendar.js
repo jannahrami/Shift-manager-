@@ -159,7 +159,7 @@ function insYearEnd(){
   const today=todayISO(),year=today.slice(0,4),yearEnd=year+'-12-31',daysLeft=diffDays(yearEnd,today)+1;
   const rows=state.employees.map(e=>{
     const bal=Number(e.leaveBalance)||0,excess=Math.max(0,bal-9);
-    const upcoming=(state.leaves||[]).filter(l=>l.employeeId===e.id&&l.end>=today&&l.start<=yearEnd&&!l.pendingChargeYear);
+    const upcoming=(state.leaves||[]).filter(l=>l.employeeId===e.id&&l.end>=today&&l.start<=yearEnd);
     const upDays=upcoming.reduce((s,l)=>s+diffDays(l.end>yearEnd?yearEnd:l.end,l.start>today?l.start:today)+1,0);
     return {e,bal,excess,upcoming,upDays};
   });
