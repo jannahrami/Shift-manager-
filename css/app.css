@@ -1561,3 +1561,5 @@
 .cal-range{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:-4px 0 12px}
 .cal-range label{display:grid;gap:3px;font-size:12px;font-weight:700;color:var(--muted,#667)}
 .cal-range input{min-width:150px}
+.cal-mtag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:800;color:#fff;margin-inline-start:4px;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cal-mtag.cal-m0{background:#0f5a5f}.cal-mtag.cal-m1{background:#d97706}

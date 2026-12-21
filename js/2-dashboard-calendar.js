@@ -301,7 +301,7 @@ function renderLeaveCalendar(){
       date=addDaysISO(gridStart,i);
       if(date<calendarRange.from||date>calendarRange.to){html+='<div class="calendar-day other"></div>';continue}
       day=Number(date.slice(8));
-      dayLabel=day.toLocaleString('ar-SA')+(date===calendarRange.from||day===1?' '+monthsAr[Number(date.slice(5,7))-1]:'');
+      const mi=Number(date.slice(5,7));dayLabel=day.toLocaleString('ar-SA')+(date===calendarRange.from||day===1?` <span class="cal-mtag cal-m${mi%2}">${monthsAr[mi-1]}</span>`:'');
     }else{
       if(day<1||day>daysInMonth){html+='<div class="calendar-day other"></div>';continue}
       date=calendarDateISO(year,month,day);dayLabel=day.toLocaleString('ar-SA');
