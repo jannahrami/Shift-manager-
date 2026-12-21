@@ -12,6 +12,13 @@ function vsEmp(p){return (state.employees||[]).find(e=>String(e.id)===String(p.e
 function vsPlans(){return (lpState.plans||[]).filter(p=>p.status==='approved').map(p=>{const e=vsEmp(p);return {p,e,name:(e?.name||p.name||'').toUpperCase(),badge:String(e?.empId||p.badge||''),month:p.assigned_month}}).sort((a,b)=>a.month-b.month||a.badge.localeCompare(b.badge))}
 /* آخر رابط (غير ملغي) لكل موظف */
 function vsLatest(id){return vsRows.filter(r=>r.employee_id===String(id)&&r.status!=='cancelled').sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0]}
+/* Swap: اثنين تبادلوا الأشهر بينهم (الشهر الأصلي = شهر أول رابط انرسل) */
+function vsSwaps(list){
+  const orig=new Map();[...vsRows].sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))).forEach(r=>{if(!orig.has(r.employee_id))orig.set(r.employee_id,r.month)});
+  const moved=list.map(x=>({id:String(x.p.employee_id),from:orig.get(String(x.p.employee_id)),to:x.month})).filter(m=>m.from&&m.from!==m.to),out=new Set();
+  moved.forEach(a=>{if(moved.some(b=>b.id!==a.id&&b.from===a.to&&b.to===a.from))out.add(a.id)});
+  return out;
+}
 async function vsLoad(){
   const year=lpState.year||Number(lpEl('lpYear').value);
   const res=await supabaseFetch(`/rest/v1/sm_vac_sign?year=eq.${year}&select=token,year,employee_id,employee_name,badge,month,created_at,expires_at,status,signed_at&order=created_at.desc`);
@@ -24,7 +31,7 @@ async function vsOpen(){
   vsRender();
 }
 function vsRender(){
-  const list=vsPlans(),cnt={none:0,sent:0,expired:0,signed:0,changed:0};
+  const list=vsPlans(),sw=vsSwaps(list),cnt={none:0,sent:0,expired:0,signed:0,changed:0};
   list.forEach(x=>cnt[vsStat(x)]++);
   let html=`<h3>توقيع الموافقة على الإجازة — ${lpState.year}</h3>
     <p class="small-note">الأشهر من خطة الإجازة المعتمدة · الرابط صالح يوم واحد · يتقفل بعد التوقيع</p>
@@ -32,7 +39,7 @@ function vsRender(){
     <div class="xt-modal-acts"><button class="primary" onclick="vsCreateAll()">روابط للي ما عندهم / تغيّر شهرهم</button><button class="secondary" onclick="vsExport()">تصدير Excel</button><button class="ghost" onclick="xtCloseModal()">إغلاق</button></div><div id="vsMsg" class="small-note"></div>`;
   for(let m=1;m<=12;m++){const ms=list.filter(x=>x.month===m);if(!ms.length)continue;
     html+=`<div class="vs-month">${LP_MONTHS_EN[m-1]} 1, ${lpState.year}</div>`+ms.map(x=>{const r=vsLatest(x.p.employee_id),s=vsStat(x),[lab,cls]=VS_ST[s],id=esc(String(x.p.employee_id));
-      return `<div class="vs-row"><div><b>${esc(x.name)}</b><small>${esc(x.badge)}</small></div><span class="badge ${cls}">${lab}${s==='changed'?` <small>(كان ${LP_MONTHS_AR[r.month-1]})</small>`:''}</span><div class="vs-acts">${
+      return `<div class="vs-row"><div><b>${esc(x.name)}${sw.has(String(x.p.employee_id))?' <span class="vs-swap">Swap</span>':''}</b><small>${esc(x.badge)}</small></div><span class="badge ${cls}">${lab}${s==='changed'?` <small>(كان ${LP_MONTHS_AR[r.month-1]})</small>`:''}</span><div class="vs-acts">${
         s==='sent'?`<button class="secondary" onclick="vsShare('${r.token}')">إرسال</button>`:
         s==='signed'?`<button class="ghost" onclick="vsCreate('${id}',true)">إعادة التوقيع</button>`:`<button class="secondary" onclick="vsCreate('${id}')">${s==='none'?'إنشاء وإرسال':'رابط جديد'}</button>`}</div></div>`}).join('')}
   if(!list.length)html+='<div class="empty">ما فيه أشهر معتمدة لهذه السنة</div>';
@@ -81,9 +88,9 @@ const VS_XSTYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleS
 function vsPngSize(b64){const s=atob(b64.slice(0,64));const n=i=>((s.charCodeAt(i)<<24)|(s.charCodeAt(i+1)<<16)|(s.charCodeAt(i+2)<<8)|s.charCodeAt(i+3))>>>0;return {w:n(16),h:n(20)}}
 async function vsExport(){
   const year=lpState.year;let sigs=[];
-  try{const res=await supabaseFetch(`/rest/v1/sm_vac_sign?year=eq.${year}&status=eq.signed&select=employee_id,month,sig,signed_at&order=signed_at.desc`);if(!res.ok)throw 0;sigs=await res.json()}catch(e){alert('تعذر تحميل التواقيع');return}
+  try{if(!vsRows.length||vsRows[0].year!==year)await vsLoad();const res=await supabaseFetch(`/rest/v1/sm_vac_sign?year=eq.${year}&status=eq.signed&select=employee_id,month,sig,signed_at&order=signed_at.desc`);if(!res.ok)throw 0;sigs=await res.json()}catch(e){alert('تعذر تحميل التواقيع');return}
   await insLoadLogo();
-  const list=vsPlans(),monthOf=new Map(list.map(x=>[String(x.p.employee_id),x.month])),sigOf=new Map();
+  const list=vsPlans(),monthOf=new Map(list.map(x=>[String(x.p.employee_id),x.month])),sigOf=new Map(),sw=vsSwaps(list);
   /* التوقيع ينحسب بس إذا كان على نفس الشهر المعتمد الحالي */
   sigs.forEach(s=>{if(s.sig&&!sigOf.has(s.employee_id)&&monthOf.get(s.employee_id)===s.month)sigOf.set(s.employee_id,s.sig)});
   const C=(ref,v,s)=>`<c r="${ref}" s="${s}"${v===''?'':` t="inlineStr"><is><t xml:space="preserve">${lpxXml(v)}</t></is></c>`}${v===''?'/>':''}`;
@@ -99,7 +106,7 @@ async function vsExport(){
     for(let i=0;i<cnt;i++){
       rows.push(R(n,30,SIDE.flatMap(([a,b,c,d,col],s)=>{const x=pair[s][i];
         if(x){const sig=sigOf.get(String(x.p.employee_id));if(sig)pics.push({col:col+3,row:n-1,sig})}
-        return [C(a+n,String(i+1),3),C(b+n,x?x.badge:'',3),C(c+n,x?x.name:'',4),C(d+n,'',3)]})));n++}
+        return [C(a+n,String(i+1),3),C(b+n,x?x.badge:'',3),C(c+n,x?x.name+(sw.has(String(x.p.employee_id))?' (Swap)':''):'',4),C(d+n,'',3)]})));n++}
   }
   const E=9525,CW=[5,10,38,24,2,5,10,38,24],colPx=w=>Math.round(w*7+5);
   const imgs=[];if(insLogo)imgs.push({bin:Uint8Array.from(atob(insLogo.split(',')[1]),c=>c.charCodeAt(0)),col:7,row:0,dx:60,dy:4,w:170,h:Math.round(170*85/245)});
