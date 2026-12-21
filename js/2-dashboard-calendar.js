@@ -238,12 +238,32 @@ function renderGlobalSearch(){
 function calendarDateISO(year,month,day){
   return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
 }
+/* عرض فترة محددة (من/إلى) بدل الشهر */
+let calendarRange=null;
+function applyCalendarRange(){
+  const f=document.getElementById('calRangeFrom').value,t=document.getElementById('calRangeTo').value;
+  if(!f||!t){alert('اختر تاريخ البداية والنهاية');return}
+  if(t<f){alert('تاريخ النهاية لازم يكون بعد البداية');return}
+  if(diffDays(t,f)>120){alert('الفترة طويلة — اختر 120 يوم أو أقل');return}
+  calendarRange={from:f,to:t};calendarMonth=f.slice(0,7);renderLeaveCalendar();
+}
+function clearCalendarRange(){calendarRange=null;const a=document.getElementById('calRangeFrom'),b=document.getElementById('calRangeTo');if(a)a.value='';if(b)b.value='';renderLeaveCalendar()}
+function calendarRangeTitle(r){const o={day:'numeric',month:'long'},f=new Date(r.from+'T12:00:00'),t=new Date(r.to+'T12:00:00');if(f.getFullYear()!==t.getFullYear())o.year='numeric';
+  return `من ${f.toLocaleDateString('ar-SA-u-ca-gregory',o)} إلى ${t.toLocaleDateString('ar-SA-u-ca-gregory',{day:'numeric',month:'long',year:'numeric'})}`}
+function exportCalendarExcel(){
+  if(!calendarRange){exportLeavesExcel(calendarMonth);return}
+  const {from,to}=calendarRange;
+  const rows=state.leaves.filter(l=>l.start<=to&&l.end>=from).map(l=>({leave:l,employee:state.employees.find(e=>e.id===l.employeeId)})).filter(x=>x.employee).sort((a,b)=>a.leave.start.localeCompare(b.leave.start));
+  if(!rows.length){alert('لا توجد إجازات في الفترة المحددة');return}
+  downloadCsv(`Group_A_Leaves_${from}_to_${to}.csv`,['Employee Name / اسم الموظف','Badge Number / رقم الباج','Leave From / من','Leave To / إلى','Total Days / عدد الأيام'],rows.map(({leave,employee})=>[employee.name,employee.empId,leave.start,leave.end,diffDays(leave.end,leave.start)+1]));
+}
 function changeCalendarMonth(step){
+  calendarRange=null;
   let [year,month]=calendarMonth.split('-').map(Number);
   month+=step;if(month<1){month=12;year--}if(month>12){month=1;year++}
   calendarMonth=`${year}-${String(month).padStart(2,'0')}`;renderLeaveCalendar();
 }
-function goCalendarToday(){calendarMonth=todayISO().slice(0,7);renderLeaveCalendar()}
+function goCalendarToday(){calendarRange=null;calendarMonth=todayISO().slice(0,7);renderLeaveCalendar()}
 function prepareCalendarEmail(){
   renderLeaveCalendar();
   const monthName=document.getElementById('calendarTitle').textContent;
@@ -266,11 +286,26 @@ function renderLeaveCalendar(){
   const daysInMonth=new Date(year,month,0).getDate();
   document.getElementById('calendarTitle').textContent=new Date(year,month-1,1).toLocaleDateString('ar-SA-u-ca-gregory',{month:'long',year:'numeric'});
   weekdays.innerHTML=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].map(d=>`<div class="calendar-weekday">${d}</div>`).join('');
-  let html='';const totalCells=Math.ceil((firstDay+daysInMonth)/7)*7;box.dataset.weeks=String(totalCells/7);
+  const clr=document.getElementById('calRangeClear');if(clr)clr.style.display=calendarRange?'':'none';
+  let html='',totalCells=Math.ceil((firstDay+daysInMonth)/7)*7,gridStart=null;
+  if(calendarRange){
+    const f=new Date(calendarRange.from+'T12:00:00');gridStart=addDaysISO(calendarRange.from,-f.getDay());
+    totalCells=Math.ceil((diffDays(calendarRange.to,gridStart)+1)/7)*7;
+    document.getElementById('calendarTitle').textContent=calendarRangeTitle(calendarRange);
+  }
+  box.dataset.weeks=String(totalCells/7);
+  const monthsAr=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   for(let i=0;i<totalCells;i++){
-    const day=i-firstDay+1;
-    if(day<1||day>daysInMonth){html+='<div class="calendar-day other"></div>';continue}
-    const date=calendarDateISO(year,month,day);
+    let day=i-firstDay+1,date,dayLabel;
+    if(calendarRange){
+      date=addDaysISO(gridStart,i);
+      if(date<calendarRange.from||date>calendarRange.to){html+='<div class="calendar-day other"></div>';continue}
+      day=Number(date.slice(8));
+      dayLabel=day.toLocaleString('ar-SA')+(date===calendarRange.from||day===1?' '+monthsAr[Number(date.slice(5,7))-1]:'');
+    }else{
+      if(day<1||day>daysInMonth){html+='<div class="calendar-day other"></div>';continue}
+      date=calendarDateISO(year,month,day);dayLabel=day.toLocaleString('ar-SA');
+    }
     const groupShift=groupShiftForDate(date);
     const dayLeaves=state.leaves.filter(l=>l.start<=date&&l.end>=date).sort((a,b)=>a.start.localeCompare(b.start));
     const capacityClass=dayLeaves.length>6?'capacity-exceeded':dayLeaves.length===6?'capacity-full':'';
@@ -282,7 +317,7 @@ function renderLeaveCalendar(){
       return `<button class="calendar-event ${type}" title="${esc(displayName)}" onclick="openEmployeeProfile('${e.id}')">${esc(displayName)}</button>`;
     }).join('');
     const shiftTag=`<div class="calendar-shift-tag ${groupShift.cls}" title="${groupShift.name}"><span>${groupShift.code}</span><small>${groupShift.arabic}</small></div>`;
-    html+=`<div class="calendar-day ${date===todayISO()?'today':''} ${capacityClass}"><div class="calendar-day-number">${day.toLocaleString('ar-SA')}</div>${shiftTag}${capacityLabel}${events}</div>`;
+    html+=`<div class="calendar-day ${date===todayISO()?'today':''} ${capacityClass}"><div class="calendar-day-number">${dayLabel}</div>${shiftTag}${capacityLabel}${events}</div>`;
   }
   box.innerHTML=html;
 }

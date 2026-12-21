@@ -1558,3 +1558,6 @@
 .vs-acts button{padding:6px 10px;font-size:13px}
 @media(max-width:560px){.vs-row{grid-template-columns:1fr auto}.vs-acts{grid-column:1/-1}}
 .vs-swap{display:inline-block;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;background:#fff1d6;color:#8a5a00;border:1px solid #f0c674;vertical-align:middle}
+.cal-range{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:-4px 0 12px}
+.cal-range label{display:grid;gap:3px;font-size:12px;font-weight:700;color:var(--muted,#667)}
+.cal-range input{min-width:150px}

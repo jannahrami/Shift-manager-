@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261221b">
+  <link rel="stylesheet" href="css/app.css?v=20261221c">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -549,9 +549,15 @@
             <button class="secondary no-print" onclick="changeCalendarMonth(-1)">السابق</button>
             <button class="secondary no-print" onclick="goCalendarToday()">اليوم</button>
             <button class="secondary no-print" onclick="changeCalendarMonth(1)">التالي</button>
-            <button class="secondary no-print" onclick="exportLeavesExcel(calendarMonth)">Excel</button>
+            <button class="secondary no-print" onclick="exportCalendarExcel()">Excel</button>
             <button class="primary no-print" onclick="prepareCalendarEmail()">إرسال التقويم</button>
           </div>
+        </div>
+        <div class="cal-range no-print">
+          <label>من<input type="date" id="calRangeFrom"></label>
+          <label>إلى<input type="date" id="calRangeTo"></label>
+          <button class="secondary" onclick="applyCalendarRange()">عرض الفترة</button>
+          <button class="secondary" id="calRangeClear" style="display:none" onclick="clearCalendarRange()">الشهر الكامل</button>
         </div>
         <div class="status-legend" style="margin-bottom:12px">
           <span class="legend-item"><span class="legend-dot" style="background:var(--yellow)"></span>بداية الإجازة</span>
@@ -848,7 +854,7 @@
 </div>
 
 <script src="js/1-core.js?v=20261221a"></script>
-<script src="js/2-dashboard-calendar.js?v=20261221a"></script>
+<script src="js/2-dashboard-calendar.js?v=20261221b"></script>
 <script src="js/3-employees-reports.js?v=20261221a"></script>
 <script src="js/4-leaves-roster.js?v=20261213a"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261221a"></script>
