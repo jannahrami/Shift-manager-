@@ -886,7 +886,7 @@
     .ai-compose{display:flex;gap:8px;direction:rtl}.ai-compose input{min-width:0;flex:1;direction:rtl}.ai-send,.ai-mic{flex:0 0 auto;border:0;border-radius:13px;padding:0 17px;background:linear-gradient(135deg,#6d5bf7,#4338ca);color:#fff;font-weight:800;cursor:pointer}.ai-mic{display:grid!important;place-items:center;width:48px;min-width:48px;padding:0;font-size:20px;background:#eef0f8;color:#4a5468;border:1px solid var(--line)}.ai-mic.listening{background:#ef4444;color:#fff;animation:aiPulse 1.1s infinite}.ai-voice-toggle{border:1px solid var(--line);background:#f5f7fc;color:#4a5468;border-radius:11px;padding:7px 10px;cursor:pointer;font-size:15px}.ai-voice-toggle.off{opacity:.48}
     @keyframes aiPulse{50%{box-shadow:0 0 0 7px rgba(239,68,68,.16)}}
     .ai-confirm{display:flex;gap:7px;margin-top:10px}.ai-confirm button{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}.ai-confirm .yes{background:#16a085;color:#fff}.ai-confirm .no{background:#e8ebf4;color:#4a5468}
-    @media(min-width:900px){.ai-fab{left:calc(50% - 355px);bottom:24px}}
+    @media(min-width:900px){.ai-fab{left:24px;bottom:24px;transform:none}}
     /* Annual leave plan (admin) */
     .lp-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
     .lp-controls label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:800;color:var(--muted)}
