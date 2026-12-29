@@ -20,7 +20,7 @@ function csDefaultFrom(empId,kind){
 }
 async function csOpen(empId){
   csFromArchive=false;const e=state.employees.find(x=>x.id===empId);if(!e)return;csEmp=e;
-  xtModal(`<h3>📄 Counseling Session — ${esc(e.nameAr||e.name)}</h3><div class="cs-list" id="csList"><div class="small-note">جاري التحميل…</div></div>
+  xtModal(`<h3>Counseling Session — ${esc(e.nameAr||e.name)}</h3><div class="cs-list" id="csList"><div class="small-note">جاري التحميل…</div></div>
     <div class="cs-new"><b>نموذج جديد</b>
       <div class="row2"><label>النوع<select id="csKind" onchange="csKindChanged()"><option value="late">تأخير (Late)</option><option value="excuse">استئذان (Excuse)</option></select></label>
       <label>من<input type="date" id="csFrom" onchange="csPreview()"></label><label>إلى<input type="date" id="csTo" onchange="csPreview()"></label></div>

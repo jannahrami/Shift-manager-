@@ -84,7 +84,8 @@ function syncActive(id){
   const g=typeof navGroupOf==='function'?navGroupOf(id):'';
   document.querySelectorAll('#v2Side .v2-nav').forEach(el=>{const it=ITEMS[+el.dataset.k];el.classList.toggle('on',!!(it.view&&it.view===id)||!!(g&&it.group===g))});
   const t=document.querySelector('#v2Side .v2-nav.on span'),cr=document.getElementById('v2Crumb');
-  if(cr)cr.innerHTML=`Group A / <b>${t?t.textContent:''}</b>`;
+  const extra={employeeProfileView:'الموظفون / ملف الموظف'}[id];
+  if(cr)cr.innerHTML=`Group A / <b>${extra||(t?t.textContent:'')}</b>`;
 }
 function buildShell(){
   const shell=document.getElementById('appShell');if(!shell||document.getElementById('v2Side'))return;

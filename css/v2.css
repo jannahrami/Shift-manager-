@@ -249,3 +249,70 @@ body.v2 .v2-quick>.section,body.v2 .v2-quick>.dash-panel{margin:0!important;min-
 body.v2 .v2-quick .home-side{display:grid;gap:12px;align-content:start}
 @media(max-width:1180px){body.v2 .v2-quick{grid-template-columns:repeat(2,minmax(0,1fr))}body.v2 .v2-quick>#insSecMarine{grid-column:1/-1}}
 @media(max-width:900px){body.v2 .v2-quick{grid-template-columns:1fr}}
+
+/* ===================== phase 2: every other page ===================== */
+/* headings and page rhythm */
+body.v2 .view>.section,body.v2 .view>div>.section{margin:0 0 20px!important}
+body.v2 .section{padding:20px!important}
+body.v2 .section-head{gap:12px;align-items:center!important}
+body.v2 .section-head h2,body.v2 .section h2{color:var(--t1)!important;font-size:var(--fs-l)!important;line-height:1.35}
+body.v2 .view>.section:first-child>.section-head h2,body.v2 #employeeProfileView>.section:first-child>.section-head h2{font-size:var(--fs-xl)!important}
+body.v2 .group-tabs{display:inline-flex!important;gap:2px!important;padding:3px!important;background:var(--s2)!important;border:1px solid var(--ln)!important;border-radius:var(--r)!important;margin:0 0 16px!important}
+body.v2 .group-tabs button{height:30px;padding:0 14px!important;background:none!important;border:0!important;color:var(--t2)!important;font-size:var(--fs-s)!important;border-radius:6px!important}
+body.v2 .group-tabs button.on{background:var(--s1)!important;color:var(--t1)!important;box-shadow:0 1px 2px rgba(16,24,24,.08)!important}
+/* controls */
+body.v2 main button,body.v2 .modal button{min-height:34px;padding:0 14px;font-size:var(--fs-s)!important}
+body.v2 .secondary,body.v2 button.secondary{background:var(--s1)!important;color:var(--t1)!important;border:1px solid var(--ln2)!important}
+body.v2 .secondary:hover{background:var(--s2)!important}
+body.v2 .danger,body.v2 .secondary.danger,body.v2 button.danger{background:var(--s1)!important;color:var(--rd)!important;border:1px solid rgba(180,56,47,.35)!important}
+body.v2 .danger:hover{background:var(--rdbg)!important}
+body.v2 .section-head>button:not(.secondary):not(.danger),body.v2 .toolbar>button:not(.secondary):not(.danger){background:var(--acc)!important;border:1px solid var(--acc)!important;color:#fff!important}
+body.v2 main input:not([type=checkbox]):not([type=radio]):not([type=file]),body.v2 main select,body.v2 .modal input:not([type=checkbox]):not([type=radio]):not([type=file]),body.v2 .modal select{min-height:38px;height:38px;padding:0 12px!important;font-size:var(--fs-m)!important;background:var(--s1)!important;color:var(--t1)!important}
+body.v2 main textarea,body.v2 .modal textarea{padding:10px 12px!important;font-size:var(--fs-m)!important}
+body.v2 label,body.v2 .field-label{color:var(--t2);font-size:var(--fs-s)}
+body.v2 .toolbar{gap:8px!important}
+/* rows / lists */
+body.v2 .row{background:var(--s1)!important;border:1px solid var(--ln)!important;border-radius:10px!important;box-shadow:none!important;background-image:none!important}
+body.v2 .row:hover{border-color:var(--ln2)!important}
+body.v2 .row.leave-active{border-inline-start:3px solid var(--gr)!important}
+body.v2 .row.leave-upcoming{border-inline-start:3px solid var(--am)!important}
+body.v2 .row.leave-ended{border-inline-start:3px solid var(--t3)!important}
+body.v2 .row::before,body.v2 .row::after{display:none!important}
+body.v2 .avatar{background:var(--s2)!important;color:var(--t2)!important;border:1px solid var(--ln)!important;box-shadow:none!important;font-weight:500!important;font-family:var(--mono)!important;font-size:var(--fs-xs)!important}
+body.v2 .name{color:var(--t1)!important;font-weight:500!important}
+body.v2 .meta{color:var(--t3)!important}
+/* tables */
+body.v2 .table-wrap{border:1px solid var(--ln)!important;border-radius:10px!important;box-shadow:none!important;background:var(--s1)!important}
+body.v2 table td{border-color:var(--ln)!important}
+body.v2 table tbody tr:hover td{background:#fafbfb}
+/* reports */
+body.v2 .report-picker{gap:12px!important}
+body.v2 .report-choice{background:var(--s1)!important;border:1px solid var(--ln)!important;border-radius:10px!important;box-shadow:none!important;transform:none!important}
+body.v2 .report-choice:hover{border-color:var(--ln2)!important}
+body.v2 .report-choice.active{border-color:var(--acc)!important;box-shadow:inset 0 0 0 1px var(--acc)!important;background:var(--s1)!important}
+body.v2 .report-choice>span{background:var(--accbg)!important;color:var(--acc)!important;border-radius:8px!important;box-shadow:none!important}
+body.v2 .report-choice strong{color:var(--t1)!important;font-weight:500!important}
+body.v2 .report-summary>div,body.v2 .stat{background:var(--s1)!important;border:1px solid var(--ln)!important;border-radius:10px!important;box-shadow:none!important}
+body.v2 .report-summary strong,body.v2 .stat .num{font-family:var(--mono)!important;font-weight:500!important;color:var(--t1)!important}
+/* employee profile */
+body.v2 #employeeProfileHeader>div:first-child{background:var(--s1)!important;border:1px solid var(--ln)!important;border-radius:12px!important;box-shadow:none!important}
+body.v2 #employeeProfileView .section-head .secondary{order:-1}
+/* badges in the new palette */
+body.v2 .b-green{background:var(--grbg)!important;color:var(--gr)!important;border-color:transparent!important}
+body.v2 .b-yellow{background:var(--ambg)!important;color:var(--am)!important;border-color:transparent!important}
+body.v2 .b-red{background:var(--rdbg)!important;color:var(--rd)!important;border-color:transparent!important}
+body.v2 .b-blue{background:#eaf0f6!important;color:#3d6f99!important;border-color:transparent!important}
+body.v2 .b-neutral{background:var(--s2)!important;color:var(--t2)!important;border-color:transparent!important}
+/* modals */
+body.v2 .modal{background:rgba(10,18,18,.45)!important;backdrop-filter:none!important}
+body.v2 .modal>div,body.v2 .modal .modal-box,body.v2 .modal .sheet{border-radius:12px!important;border:1px solid var(--ln)!important;box-shadow:var(--shadow-lg)!important}
+body.v2 .modal h2,body.v2 .modal h3{color:var(--t1)!important;font-size:var(--fs-l)!important}
+body.v2 .group-tabs[hidden]{display:none!important}
+body.v2 .row.leave-active,body.v2 .row.leave-upcoming,body.v2 .row.leave-ended,body.v2 #employeeLeavesList .row{background:var(--s1)!important;background-image:none!important;box-shadow:none!important;border-color:var(--ln)!important}
+body.v2 .row.leave-active{border-inline-start:3px solid var(--gr)!important}
+body.v2 .row.leave-upcoming{border-inline-start:3px solid var(--am)!important}
+body.v2 details>summary,body.v2 .range-toggle{background:var(--s2)!important;border:1px solid var(--ln)!important;border-radius:var(--r)!important}
+body.v2 #leaveList .row,body.v2 #employeeLeavesList .row{background:var(--s1)!important;background-image:none!important;box-shadow:none!important;border:1px solid var(--ln)!important}
+body.v2 #leaveList .row.leave-active,body.v2 #employeeLeavesList .row.leave-active{border-inline-start:3px solid var(--gr)!important}
+body.v2 #leaveList .row.leave-upcoming,body.v2 #employeeLeavesList .row.leave-upcoming{border-inline-start:3px solid var(--am)!important}
+body.v2 #leaveList .row.leave-ended,body.v2 #employeeLeavesList .row.leave-ended{border-inline-start:3px solid var(--ln2)!important}

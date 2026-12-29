@@ -192,16 +192,16 @@ function renderEmployeeProfile(){
           <div class="meta">Access: ${employeeAccessGroups(e).length?employeeAccessGroups(e).map(g=>esc(g.title)).join(' · '):'لا توجد صلاحية مسجلة'}</div>
           <div class="meta">${esc(e.position||e.shift||'-')}</div>
           <div class="meta" style="margin-top:6px">رصيد الإجازة المتبقي: <strong>${formatDays(e.leaveBalance)}</strong> يوم <button class="secondary" style="padding:4px 9px;margin-right:6px" onclick="editLeaveBalance('${e.id}')">تعديل الرصيد</button></div>
-          ${(()=>{const y=todayISO().slice(0,4),it=sickItems(e.id,y+'-01-01',y+'-12-31'),days=it.reduce((n,x)=>n+x.days,0);return `<div class="meta sick-summary" style="margin-top:6px">🩺 M time ${y}: ${it.length?`<strong>${days}</strong> يوم · <strong>${it.length}</strong> ${it.length===1?'مرة':'مرات'}`:'لا يوجد'}</div>`})()}
+          ${(()=>{const y=todayISO().slice(0,4),it=sickItems(e.id,y+'-01-01',y+'-12-31'),days=it.reduce((n,x)=>n+x.days,0);return `<div class="meta sick-summary" style="margin-top:6px">M time ${y}: ${it.length?`<strong>${days}</strong> يوم · <strong>${it.length}</strong> ${it.length===1?'مرة':'مرات'}`:'لا يوجد'}</div>`})()}
           ${(()=>{const L=lateLadder(e.id);if(!L.lates&&L.stage==='—')return '';const step=(ok,t)=>`<span style="${ok?'color:#047857;font-weight:700':'opacity:.55'}">${t}${ok?' ✓':''}</span>`;
             const chain=[step(L.C,'Counseling'),step(L.memos>=1,'Memo'),step(L.memos>=2,'Memo'),step(L.memos>=3,'Memo'),step(L.W,'Warning'),step(L.D,'Dismissal')].join(' ← ');
             const tail=L.need?`<strong style="color:#b91c1c">يحتاج ${esc(L.label)}</strong>`:L.stage==='—'?`${L.lates}/3 تأخير للـ Counseling`:`بعد آخر إجراء: <strong>${L.mins}</strong>/${LADDER_MIN} د`;
-            return `<div class="meta" style="margin-top:6px">📶 الانضباط ${L.year}: ${chain} · ${tail}${L.memoEnds?` · الـ Memo ينتهي ${fmtDate(L.memoEnds)} لو ما تأخر`:''}${L.expired?` · ${L.expired} Memo منتهي (في السجل بس)`:''}</div>`})()}
-          ${(()=>{const y=todayISO().slice(0,4),rs=(state.records||[]).filter(r=>r.employeeId===e.id&&String(r.date||'').slice(0,4)===y),part=(t,l)=>{const L=rs.filter(r=>r.type===t);if(!L.length)return '';const m=L.reduce((n,r)=>n+(Number(r.minutes)||0),0),miss=L.filter(r=>!r.minutes).length;return `${l} ${m?`<strong>${fmtMins(m)}</strong>`:'—'} (${L.length} ${L.length===1?'مرة':'مرات'}${miss?`، ${miss} بدون مدة`:''})`},a=[part('Late','تأخير'),part('Excuse','استئذان')].filter(Boolean);return `<div class="meta" style="margin-top:6px">⏱️ ${y}: ${a.length?a.join(' · '):'لا يوجد تأخير أو استئذان'}</div>`})()}
+            return `<div class="meta" style="margin-top:6px">الانضباط ${L.year}: ${chain} · ${tail}${L.memoEnds?` · الـ Memo ينتهي ${fmtDate(L.memoEnds)} لو ما تأخر`:''}${L.expired?` · ${L.expired} Memo منتهي (في السجل بس)`:''}</div>`})()}
+          ${(()=>{const y=todayISO().slice(0,4),rs=(state.records||[]).filter(r=>r.employeeId===e.id&&String(r.date||'').slice(0,4)===y),part=(t,l)=>{const L=rs.filter(r=>r.type===t);if(!L.length)return '';const m=L.reduce((n,r)=>n+(Number(r.minutes)||0),0),miss=L.filter(r=>!r.minutes).length;return `${l} ${m?`<strong>${fmtMins(m)}</strong>`:'—'} (${L.length} ${L.length===1?'مرة':'مرات'}${miss?`، ${miss} بدون مدة`:''})`},a=[part('Late','تأخير'),part('Excuse','استئذان')].filter(Boolean);return `<div class="meta" style="margin-top:6px">${y}: ${a.length?a.join(' · '):'لا يوجد تأخير أو استئذان'}</div>`})()}
           <div class="meta" style="margin-top:7px">المهمة: <span class="badge role-badge">${employeeDutyRoleLabel(e.dutyRole)}</span> <button class="secondary" style="padding:4px 9px;margin-right:6px" onclick="editEmployeeDutyRole('${e.id}')">تعديل المهمة</button></div>
         </div>
       </div>
-      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="badge ${st.cls}">${st.text}</span><button class="secondary" onclick="openEmployeeModal('${e.id}')">✏️ تعديل البيانات</button><button class="secondary" onclick="openEmployeeAnnualReport('${e.id}')">📊 التقرير السنوي</button><button class="secondary" onclick="openEmployeeHistory('${e.id}')">🗂️ History</button><button class="secondary" onclick="csOpen('${e.id}')">📄 Counseling</button></div>
+      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="badge ${st.cls}">${st.text}</span><button class="secondary" onclick="openEmployeeModal('${e.id}')">تعديل البيانات</button><button class="secondary" onclick="openEmployeeAnnualReport('${e.id}')">التقرير السنوي</button><button class="secondary" onclick="openEmployeeHistory('${e.id}')">History</button><button class="secondary" onclick="csOpen('${e.id}')">Counseling</button></div>
     </div>`;
 
   const employeeLeaves=state.leaves.filter(l=>l.employeeId===e.id).sort((a,b)=>b.start.localeCompare(a.start));
@@ -246,7 +246,7 @@ function renderEmployeeProfile(){
       <div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <span class="badge ${recordBadgeClass(r.type)}">${esc(r.type)}</span>
-          <span class="meta">${fmtDate(r.date)}</span>${r.minutes?`<span class="badge rec-mins">⏱️ ${fmtMins(r.minutes)}${r.arrivedAt?` · وصل <span dir="ltr">${esc(r.arrivedAt)}</span>`:r.fromTime?` · <span dir="ltr">${esc(r.fromTime)}–${esc(r.toTime)}</span>`:''}</span>`:''}
+          <span class="meta">${fmtDate(r.date)}</span>${r.minutes?`<span class="badge rec-mins">${fmtMins(r.minutes)}${r.arrivedAt?` · وصل <span dir="ltr">${esc(r.arrivedAt)}</span>`:r.fromTime?` · <span dir="ltr">${esc(r.fromTime)}–${esc(r.toTime)}</span>`:''}</span>`:''}
         </div>
         ${r.note?`<div class="meta" style="margin-top:8px;color:var(--text)">${esc(r.note)}</div>`:''}
       </div>

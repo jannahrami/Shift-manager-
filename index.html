@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=20261229l">
-  <link rel="stylesheet" href="css/v2.css?v=20261229a">
+  <link rel="stylesheet" href="css/v2.css?v=20261230b">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -255,7 +255,7 @@
 
     <section id="leaveView" class="view">
       <div class="section">
-        <div class="section-head"><h2>الإجازات</h2><div style="display:flex;gap:8px"><button class="secondary" style="background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important" onclick="exportLeavesExcel()">تصدير Excel</button><button class="secondary" style="background:var(--card)!important;color:#b91c1c!important;border:1px solid #fecaca!important" onclick="openSickReport()">🩺 تقرير M time</button><button onclick="openLeaveModal()">+ إجازة</button></div></div>
+        <div class="section-head"><h2>الإجازات</h2><div style="display:flex;gap:8px"><button class="secondary" style="background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important" onclick="exportLeavesExcel()">تصدير Excel</button><button class="secondary" style="background:var(--card)!important;color:#b91c1c!important;border:1px solid #fecaca!important" onclick="openSickReport()">تقرير M time</button><button onclick="openLeaveModal()">+ إجازة</button></div></div>
         <div class="month-filter">
           <input type="month" id="leaveMonthFilter" aria-label="اختر شهر الإجازات" onchange="clearLeaveRange(false);renderLeaves()">
           <button class="secondary" onclick="showCurrentLeaveMonth()">هذا الشهر</button>
@@ -355,7 +355,7 @@
         <button class="report-choice" data-report="fullEmployee" onclick="selectReportType('fullEmployee',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></span><strong>تقرير موظف كامل</strong><small>الملاحظات والإجازات والإنجازات</small></button>
         <button class="report-choice" data-report="achievements" onclick="selectReportType('achievements',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10"/><path d="M17 4v8a5 5 0 0 1-10 0V4"/><path d="M5 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M19 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></span><strong>تقرير الإنجازات</strong><small>جميع الموظفين المنجزين</small></button>
         <button class="report-choice" data-report="attendance" onclick="selectReportType('attendance',this)"><span>📋</span><strong>تقرير الحضور</strong><small>تأخير · استئذان · M time</small></button>
-        <button class="report-choice" data-report="counselArchive" onclick="selectReportType('counselArchive',this)"><span>📄</span><strong>أرشيف Counseling</strong><small>كل النماذج · الحالة · Excel</small></button>
+        <button class="report-choice" data-report="counselArchive" onclick="selectReportType('counselArchive',this)"><span></span><strong>أرشيف Counseling</strong><small>كل النماذج · الحالة · Excel</small></button>
       </div>
 
       <div class="section report-panel active" id="balancesReportPanel">
@@ -488,7 +488,7 @@
 
     <section id="xtimeView" class="view">
       <div class="section">
-        <div class="section-head"><div><span class="section-kicker">Permission for (X) Time Leave · رابط خاص للموظف يوقّع من جواله</span><h2>⏱️ استئذان X-Time</h2></div><button class="secondary" onclick="xtLoad()">تحديث</button></div>
+        <div class="section-head"><div><span class="section-kicker">Permission for (X) Time Leave · رابط خاص للموظف يوقّع من جواله</span><h2>استئذان X-Time</h2></div><button class="secondary" onclick="xtLoad()">تحديث</button></div>
         <div class="xt-new"><select id="xtEmp"></select><input type="date" id="xtDate"><button class="primary" id="xtCreateBtn" onclick="xtCreate()">إنشاء رابط</button></div>
         <div class="small-note">الموظف يعبّي الساعات والسبب ويوقّع. بعد ما يرسل ينسجّل عليه X-Time في الملاحظات، وتعتمده أنت بتوقيعك.</div>
         <div id="xtList" class="xt-list"></div>
@@ -678,7 +678,7 @@
 
 <div class="modal" id="sickReportModal">
   <div class="sheet">
-    <h3>🩺 تقرير M time (المرضيات)</h3>
+    <h3>تقرير M time (المرضيات)</h3>
     <div class="form">
       <label class="small-note">الفترة</label>
       <select id="sickPeriod" onchange="sickPeriodToggle()"><option value="month">شهر</option><option value="year">سنة كاملة</option></select>
@@ -694,7 +694,7 @@
 
 <div class="modal" id="quickAttModal">
   <div class="sheet">
-    <h3>⏱️ تأخير / استئذان</h3>
+    <h3>تأخير / استئذان</h3>
     <div class="form">
       <input type="text" id="qaEmpSearch" list="qaEmpList" placeholder="ابحث بالاسم أو الباج" autocomplete="off" oninput="qaPickEmp()">
       <datalist id="qaEmpList"></datalist>
@@ -942,8 +942,8 @@
 </div>
 
 <script src="js/1-core.js?v=20261229c"></script>
-<script src="js/2-dashboard-calendar.js?v=20261229e"></script>
-<script src="js/3-employees-reports.js?v=20261229i"></script>
+<script src="js/2-dashboard-calendar.js?v=20261230a"></script>
+<script src="js/3-employees-reports.js?v=20261230a"></script>
 <script src="js/4-leaves-roster.js?v=20261229e"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261229a"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
@@ -959,8 +959,8 @@
 <script src="js/16-vac-sign.js?v=20261221a"></script>
 <script src="js/17-attendance.js?v=20261229f"></script>
 <script src="js/counsel-form.js?v=20261229a"></script>
-<script src="js/18-counsel.js?v=20261229c"></script>
+<script src="js/18-counsel.js?v=20261230a"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
-<script src="js/19-shell.js?v=20261229a"></script>
+<script src="js/19-shell.js?v=20261230a"></script>
 </body>
 </html>

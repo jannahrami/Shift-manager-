@@ -206,7 +206,7 @@ function getUpcomingNotifications(days=7){
   });
   state.personalNotes.forEach(n=>{
     const d=diffDays(n.date,t);
-    if(d>=0&&d<=days)items.push({date:n.date,icon:'📌',title:d===0?'ملاحظة اليوم':'ملاحظة قادمة',text:n.text});
+    if(d>=0&&d<=days)items.push({date:n.date,icon:'',title:d===0?'ملاحظة اليوم':'ملاحظة قادمة',text:n.text});
   });
   return items.sort((a,b)=>a.date.localeCompare(b.date));
 }
@@ -314,7 +314,7 @@ function renderLeaveCalendar(){
       const e=state.employees.find(x=>x.id===l.employeeId);if(!e)return '';
       const type=l.start===date?'start':l.end===date?'end':'active';
       const displayName=rosterEmployeeName(e);
-      return `<button class="calendar-event ${type}${l.type==='sick'?' sick':''}" title="${esc(displayName)}${l.type==='sick'?' · M time (مرضية)':''}" onclick="openEmployeeProfile('${e.id}')">${l.type==='sick'?'🩺 ':''}${esc(displayName)}</button>`;
+      return `<button class="calendar-event ${type}${l.type==='sick'?' sick':''}" title="${esc(displayName)}${l.type==='sick'?' · M time (مرضية)':''}" onclick="openEmployeeProfile('${e.id}')">${l.type==='sick'?'':''}${esc(displayName)}</button>`;
     }).join('');
     const shiftTag=`<div class="calendar-shift-tag ${groupShift.cls}" title="${groupShift.name}"><span>${groupShift.code}</span><small>${groupShift.arabic}</small></div>`;
     html+=`<div class="calendar-day ${date===todayISO()?'today':''} ${capacityClass}"><div class="calendar-day-number">${dayLabel}</div>${shiftTag}${capacityLabel}${events}</div>`;
@@ -513,7 +513,7 @@ function renderConditionalReminder(){
   const box=document.getElementById('conditionalShiftReminder');if(!box)return;
   const items=todaySummaryItemsTyped();
   box.style.display=items.length?'flex':'none';
-  const REMINDER_ICON={shift:'🛡️',personal:'📝',leave:'🧳',late:'⚠️'};
+  const REMINDER_ICON={shift:'',personal:'',leave:'',late:'⚠️'};
   box.innerHTML=items.map(i=>i.emp?`<span class="late-alert" role="button" tabindex="0" onclick="openEmployeeProfile('${i.emp}')">${REMINDER_ICON[i.type]} ${esc(i.text)}</span>`:`<span>${REMINDER_ICON[i.type]||'📋'} ${esc(i.text)}</span>`).join('');
 }
 function reminderItemHtml(name,meta){return `<div class="reminder-item"><div class="rt-name">${esc(name)}</div><div class="rt-meta">${esc(meta)}</div></div>`}
