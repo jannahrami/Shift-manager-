@@ -19,7 +19,7 @@ function csDefaultFrom(empId,kind){
   return lastC?addDaysISO(lastC,1):y+'-01-01';
 }
 async function csOpen(empId){
-  const e=state.employees.find(x=>x.id===empId);if(!e)return;csEmp=e;
+  csFromArchive=false;const e=state.employees.find(x=>x.id===empId);if(!e)return;csEmp=e;
   xtModal(`<h3>📄 Counseling Session — ${esc(e.nameAr||e.name)}</h3><div class="cs-list" id="csList"><div class="small-note">جاري التحميل…</div></div>
     <div class="cs-new"><b>نموذج جديد</b>
       <div class="row2"><label>النوع<select id="csKind" onchange="csKindChanged()"><option value="late">تأخير (Late)</option><option value="excuse">استئذان (Excuse)</option></select></label>
@@ -60,19 +60,19 @@ function csShare(token){
   const r=csRows.find(x=>x.token===token),e=csEmp,link=csLink(token),msg=`نموذج Counseling Session (${r.kind==='late'?'Late':'Excuse'}) — اقرأه ووقّع من جوالك (الرابط صالح لمدة 8 ساعات):\n${link}`,wa=xtWaNumber(e?.phone);
   xtModal(`<h3>رابط التوقيع — ${esc(e?.nameAr||e?.name||'')}</h3><p class="small-note">صالح لين ${new Date(r.expires_at).toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'})} · للموظف هذا بس · يتقفل بعد التوقيع</p>
     <input class="xt-linkbox" readonly value="${esc(link)}" onclick="this.select()">
-    <div class="xt-modal-acts"><a class="primary xt-wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}">واتساب${wa?'':' (اختر الرقم)'}</a><button class="secondary" onclick="navigator.clipboard?.writeText('${link}').then(()=>this.textContent='تم النسخ ✓')">نسخ الرابط</button><button class="ghost" onclick="csOpen('${e.id}')">رجوع</button></div>`);
+    <div class="xt-modal-acts"><a class="primary xt-wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}">واتساب${wa?'':' (اختر الرقم)'}</a><button class="secondary" onclick="navigator.clipboard?.writeText('${link}').then(()=>this.textContent='تم النسخ ✓')">نسخ الرابط</button><button class="ghost" onclick="csBack('${e.id}')">رجوع</button></div>`);
 }
 async function csCancel(token){
   if(!confirm('إلغاء النموذج؟ الرابط يتوقف.'))return;
   const res=await supabaseFetch(`/rest/v1/sm_counsel?token=eq.${token}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'cancelled'})});
-  if(res.ok)csLoadList();else alert('تعذر الإلغاء');
+  if(res.ok){csLoadList();if(csFromArchive)renderCsArchive()}else alert('تعذر الإلغاء');
 }
 async function csView(token){
   let d;try{const res=await supabaseFetch(`/rest/v1/sm_counsel?token=eq.${token}&select=*`);if(!res.ok)throw 0;const [r]=await res.json();d={...r,name:r.employee_name,date:r.form_date,logo:await csLogo()}}catch(e){alert('تعذر فتح النموذج');return}
   csOpenRow=d;await csRecordSigned();
   xtModal(`<div class="cs-modal-paper">${csPaper(d)}</div>
-    ${d.status==='signed'?`<div class="xt-approve"><b>توقيعك (Rami M Jannah)</b><canvas class="xt-pad" id="csPad"></canvas><div class="xt-modal-acts"><button class="primary" onclick="csApprove()">توقيع واعتماد</button><button class="ghost" onclick="csPad&&csPad.clear()">مسح</button><button class="ghost" onclick="csOpen('${esc(d.employee_id)}')">رجوع</button></div></div>`
-    :`<div class="xt-modal-acts"><button class="primary" onclick="csPrint()">طباعة / PDF</button><button class="ghost" onclick="csOpen('${esc(d.employee_id)}')">رجوع</button></div>`}`,true);
+    ${d.status==='signed'?`<div class="xt-approve"><b>توقيعك (Rami M Jannah)</b><canvas class="xt-pad" id="csPad"></canvas><div class="xt-modal-acts"><button class="primary" onclick="csApprove()">توقيع واعتماد</button><button class="ghost" onclick="csPad&&csPad.clear()">مسح</button><button class="ghost" onclick="csBack('${esc(d.employee_id)}')">رجوع</button></div></div>`
+    :`<div class="xt-modal-acts"><button class="primary" onclick="csPrint()">طباعة / PDF</button><button class="ghost" onclick="csBack('${esc(d.employee_id)}')">رجوع</button></div>`}`,true);
   if(d.status==='signed')csPad=xtSignPad(document.getElementById('csPad'));
 }
 async function csApprove(){
@@ -96,3 +96,41 @@ async function csRecordSigned(){
   if(typeof renderConditionalReminder==='function')renderConditionalReminder();if(selectedEmployeeId&&typeof renderEmployeeProfile==='function')renderEmployeeProfile();
 }
 {const _role=window.applyRoleUI;window.applyRoleUI=function(){const r=_role.apply(this,arguments);if(isAdmin())setTimeout(csRecordSigned,5000);return r}}
+
+// ==================== أرشيف Counseling (التقارير) ====================
+let csFromArchive=false,csArch=[];
+function csBack(empId){if(csFromArchive){xtCloseModal();renderCsArchive()}else csOpen(empId)}
+const CS_ST_EN={sent:'Awaiting employee signature',signed:'Signed — awaiting approval',approved:'Approved',cancelled:'Cancelled',expired:'Link expired'};
+function csArchFilter(){
+  const v=id=>document.getElementById(id)?.value||'',y=v('csaYear'),m=v('csaMonth'),k=v('csaKind'),st=v('csaStatus'),q=v('csaSearch').trim().toLowerCase();
+  return csArch.filter(r=>{const d=String(r.form_date);if(y&&d.slice(0,4)!==y)return false;if(m&&d.slice(5,7)!==m)return false;if(k&&r.kind!==k)return false;if(st&&xtStatusOf(r)!==st)return false;
+    if(q){const e=state.employees.find(x=>x.id===r.employee_id);const hay=[r.employee_name,r.badge,e?.nameAr,e?.name].join(' ').toLowerCase();if(!hay.includes(q))return false}return true});
+}
+async function renderCsArchive(reload){
+  const box=document.getElementById('csArchiveBox');if(!box)return;
+  if(reload||!csArch.length){box.innerHTML='<div class="small-note">جاري التحميل…</div>';
+    try{const r=await supabaseFetch('/rest/v1/sm_counsel?select=token,employee_id,employee_name,badge,kind,form_date,items,total,status,expires_at,created_at,signed_at,approved_at&order=form_date.desc,created_at.desc&limit=1000');if(!r.ok)throw 0;csArch=await r.json()}
+    catch(e){box.innerHTML='<div class="empty">تعذر التحميل — حاول مرة ثانية</div>';return}}
+  const ys=document.getElementById('csaYear');if(ys&&ys.options.length<=1){const years=[...new Set([todayISO().slice(0,4),...csArch.map(r=>String(r.form_date).slice(0,4))])].sort().reverse();ys.innerHTML='<option value="">كل السنوات</option>'+years.map(y=>`<option>${y}</option>`).join('');ys.value=todayISO().slice(0,4)}
+  const rows=csArchFilter(),cnt=st=>rows.filter(r=>xtStatusOf(r)===st).length;
+  const stats=`<div class="csa-stats"><span class="xt-badge xt-s-ok">معتمد: ${cnt('approved')}</span><span class="xt-badge xt-s-signed">ينتظر توقيعك: ${cnt('signed')}</span><span class="xt-badge xt-s-sent">ينتظر توقيع الموظف: ${cnt('sent')}</span><span class="xt-badge xt-s-off">ملغي / منتهي: ${cnt('cancelled')+cnt('expired')}</span></div>`;
+  if(!rows.length){box.innerHTML=stats+'<div class="empty">ما فيه نماذج بهذي الفلاتر</div>';return}
+  box.innerHTML=stats+`<div class="att-wrap"><table class="att-table"><thead><tr><th>#</th><th>الموظف</th><th>الباج</th><th>النوع</th><th>التاريخ</th><th>عدد المرات</th><th>المجموع</th><th>الحالة</th><th></th></tr></thead><tbody>
+  ${rows.map((r,i)=>{const s=xtStatusOf(r),[lab,cls]=XT_STATUS[s]||[s,''],e=state.employees.find(x=>x.id===r.employee_id);
+    return `<tr><td>${i+1}</td><td style="text-align:start">${esc(e?.nameAr||r.employee_name)}</td><td>${esc(r.badge)}</td><td>${CS_KIND[r.kind]}</td><td>${fmtDate(r.form_date)}</td><td>${(r.items||[]).length}</td><td>${esc(r.total||'—')}</td><td><span class="xt-badge ${cls}">${lab}</span></td>
+    <td>${s==='sent'?`<button class="secondary csa-btn" onclick="csArchShare('${r.token}')">الرابط</button>`:''}${s==='signed'||s==='approved'?`<button class="secondary csa-btn" onclick="csArchView('${r.token}')">${s==='signed'?'فتح واعتماد':'فتح / PDF'}</button>`:''}</td></tr>`}).join('')}
+  </tbody></table></div>`;
+}
+function csArchCtx(token){const r=csArch.find(x=>x.token===token);if(!r)return null;csEmp=state.employees.find(x=>x.id===r.employee_id)||{id:r.employee_id,name:r.employee_name};csRows=csArch;csFromArchive=true;return r}
+function csArchShare(token){if(csArchCtx(token))csShare(token)}
+function csArchView(token){if(csArchCtx(token))csView(token)}
+function exportCsArchive(){
+  const rows=csArchFilter();if(!rows.length){alert('ما فيه نماذج بهذي الفلاتر');return}
+  const E=(v,s)=>({v,s}),N=9,blank=s=>Array.from({length:N-1},()=>E('',s)),fd=d=>{const [y,m,dd]=String(d).slice(0,10).split('-');return `${dd}/${m}/${y}`};
+  const y=document.getElementById('csaYear')?.value,m=document.getElementById('csaMonth')?.value,per=y?(m?`${m}/${y}`:y):'All';
+  const out=[{height:30,cells:[E('Group A — Counseling Sessions Archive','title'),...blank('title')]},{height:20,cells:[E('Period: '+per,'sub'),...blank('sub')]},{cells:[]},
+    {height:30,cells:['#','Employee Name','Badge','Type','Date','No. of Times','Total','Status','Signed On'].map(v=>E(v,'head'))}];
+  rows.forEach((r,i)=>{const z=i%2?'zebraC':'bodyC';out.push({height:20,cells:[E(i+1,z),E(r.employee_name,i%2?'zebra':'body'),E(String(r.badge||''),z),E(r.kind==='late'?'Late':'Excuse',z),E(fd(r.form_date),z),E((r.items||[]).length,z),E(r.total||'',z),E(CS_ST_EN[xtStatusOf(r)]||r.status,z),E(r.signed_at?fd(r.signed_at):'',z)]})});
+  lpxDownload(lpxWorkbook([{name:'Counseling',ltr:true,cols:[5,30,10,10,12,12,12,26,12],rows:out,merges:['A1:I1','A2:I2'],freeze:4}]),`Group_A_Counseling_Archive_${per.replace('/','-')}.xlsx`);
+}
+{const _s=window.selectReportType;window.selectReportType=function(type,btn){_s(type,btn);if(type==='counselArchive')renderCsArchive(true)}}
