@@ -353,7 +353,7 @@
         <button class="report-choice" data-report="annual" onclick="selectReportType('annual',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><strong>Employees highlight</strong><small>ملخص الموظف السنوي</small></button>
         <button class="report-choice" data-report="fullEmployee" onclick="selectReportType('fullEmployee',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></span><strong>تقرير موظف كامل</strong><small>الملاحظات والإجازات والإنجازات</small></button>
         <button class="report-choice" data-report="achievements" onclick="selectReportType('achievements',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10"/><path d="M17 4v8a5 5 0 0 1-10 0V4"/><path d="M5 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M19 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></span><strong>تقرير الإنجازات</strong><small>جميع الموظفين المنجزين</small></button>
-        <button class="report-choice" data-report="attendance" onclick="selectReportType('attendance',this)"><span>📋</span><strong>الحضور الشهري</strong><small>تأخير · استئذان · مرضية</small></button>
+        <button class="report-choice" data-report="attendance" onclick="selectReportType('attendance',this)"><span>📋</span><strong>تقرير الحضور</strong><small>تأخير · استئذان · مرضية</small></button>
       </div>
 
       <div class="section report-panel active" id="balancesReportPanel">
@@ -367,13 +367,16 @@
       </div>
 
       <div class="section report-panel" id="attendanceReportPanel">
-        <div class="section-head"><div><span class="section-kicker">Excel · English</span><h2>تقرير الحضور الشهري</h2></div></div>
+        <div class="section-head"><div><span class="section-kicker">Excel · English</span><h2>تقرير الحضور</h2></div></div>
         <div class="month-filter">
-          <input type="month" id="attendanceMonth" aria-label="شهر تقرير الحضور" onchange="renderAttendanceReport()">
+          <label class="small-note">من</label>
+          <input type="text" id="attFrom" placeholder="من تاريخ" readonly onclick="openShiftDatePicker('attFrom')" aria-label="من تاريخ">
+          <label class="small-note">إلى</label>
+          <input type="text" id="attTo" placeholder="إلى تاريخ" readonly onclick="openShiftDatePicker('attTo')" aria-label="إلى تاريخ">
           <button class="primary" onclick="renderAttendanceReport()">عرض</button>
           <button class="secondary" onclick="exportAttendanceReport()">تحميل Excel</button>
         </div>
-        <div class="small-note" style="margin-top:8px">لكل موظف: Late وExcuse (العدد والمدة)، M time، أيام المرضية، Counseling. الموظف اللي ما عنده شي في الشهر ما يطلع.</div>
+        <div class="small-note" style="margin-top:8px">لكل موظف: Late وExcuse (العدد والمدة)، M time، أيام المرضية، Counseling. الموظف اللي ما عنده شي في الفترة ما يطلع. الافتراضي: من أول الشهر لليوم.</div>
         <div id="attendanceReportBox" style="margin-top:14px"></div>
       </div>
 
@@ -925,7 +928,7 @@
 <script src="js/1-core.js?v=20261229a"></script>
 <script src="js/2-dashboard-calendar.js?v=20261229b"></script>
 <script src="js/3-employees-reports.js?v=20261229f"></script>
-<script src="js/4-leaves-roster.js?v=20261229c"></script>
+<script src="js/4-leaves-roster.js?v=20261229d"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261229a"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
@@ -938,7 +941,7 @@
 <script src="js/14-xtime.js?v=20261216a"></script>
 <script src="js/15-inspection.js?v=20261213h"></script>
 <script src="js/16-vac-sign.js?v=20261221a"></script>
-<script src="js/17-attendance.js?v=20261229b"></script>
+<script src="js/17-attendance.js?v=20261229c"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
 </body>
 </html>

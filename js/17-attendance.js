@@ -9,39 +9,42 @@ function excuseHoursAlerts(){
 {const _t=window.todaySummaryItemsTyped;if(typeof _t==='function')window.todaySummaryItemsTyped=function(){const items=_t();excuseHoursAlerts().forEach(a=>items.push({type:'late',text:`${a.name}: استئذان ${fmtMins(a.m)} هذا الشهر — تعدّى 8 ساعات`,emp:a.id}));return items}}
 
 /* تقرير الحضور الشهري */
-function attendanceData(mo){
-  const [yy,mm]=mo.split('-').map(Number),from=mo+'-01',to=mo+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');
-  const recs=(state.records||[]).filter(r=>String(r.date||'').slice(0,7)===mo);
+function attendanceRange(){
+  const f=document.getElementById('attFrom').value,t=document.getElementById('attTo').value;
+  if(!f||!t){alert('اختر من وإلى');return null}if(t<f){alert('تاريخ النهاية قبل البداية');return null}return {from:f,to:t};
+}
+function attendanceData(from,to){
+  const recs=(state.records||[]).filter(r=>r.date>=from&&r.date<=to);
   const rows=state.employees.map(e=>{
     const R=t=>recs.filter(r=>r.employeeId===e.id&&r.type===t),L=R('Late'),X=R('Excuse'),sum=a=>a.reduce((n,r)=>n+(Number(r.minutes)||0),0);
     const sick=state.leaves.filter(l=>l.type==='sick'&&l.employeeId===e.id&&l.start<=to&&l.end>=from).reduce((n,l)=>n+sickDaysIn(l,from,to),0);
     return {e,ln:L.length,lm:sum(L),xn:X.length,xm:sum(X),mt:R('M time').length,sick,cs:R('Counseling Session').length};
   }).filter(r=>r.ln||r.xn||r.mt||r.sick||r.cs).sort((a,b)=>(b.lm+b.xm)-(a.lm+a.xm)||String(a.e.name).localeCompare(String(b.e.name)));
-  return {yy,mm,rows};
+  return {rows};
 }
 function renderAttendanceReport(){
-  const mo=document.getElementById('attendanceMonth').value,box=document.getElementById('attendanceReportBox');if(!mo){alert('اختر الشهر');return}
-  const {rows}=attendanceData(mo),v=n=>n||'',S=k=>rows.reduce((n,r)=>n+r[k],0),T=m=>m?fmtMins(m):'';
-  if(!rows.length){box.innerHTML='<div class="empty">ما فيه تأخير أو استئذان أو مرضية في هذا الشهر</div>';return}
+  const rg=attendanceRange(),box=document.getElementById('attendanceReportBox');if(!rg)return;
+  const {rows}=attendanceData(rg.from,rg.to),v=n=>n||'',S=k=>rows.reduce((n,r)=>n+r[k],0),T=m=>m?fmtMins(m):'';
+  if(!rows.length){box.innerHTML='<div class="empty">ما فيه تأخير أو استئذان أو مرضية في هذي الفترة</div>';return}
   box.innerHTML=`<div class="att-wrap"><table class="att-table"><thead><tr><th>#</th><th>الموظف</th><th>الباج</th><th>Late<br><small>مرات</small></th><th>Late<br><small>المدة</small></th><th>Excuse<br><small>مرات</small></th><th>Excuse<br><small>المدة</small></th><th>M time</th><th>مرضية<br><small>أيام</small></th><th>Counseling</th></tr></thead><tbody>
     ${rows.map((r,i)=>`<tr><td>${i+1}</td><td class="att-name"><a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(r.e.nameAr||r.e.name)}</a></td><td>${esc(r.e.empId||'')}</td><td>${v(r.ln)}</td><td>${T(r.lm)}</td><td>${v(r.xn)}</td><td class="${r.xm>EXCUSE_MONTH_LIMIT?'att-warn':''}">${T(r.xm)}</td><td>${v(r.mt)}</td><td>${v(r.sick)}</td><td>${v(r.cs)}</td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="3">الإجمالي · ${rows.length} موظف</td><td>${S('ln')}</td><td>${T(S('lm'))}</td><td>${S('xn')}</td><td>${T(S('xm'))}</td><td>${S('mt')}</td><td>${S('sick')}</td><td>${S('cs')}</td></tr></tfoot></table></div>`;
 }
 function exportAttendanceReport(){
-  const mo=document.getElementById('attendanceMonth').value;if(!mo){alert('اختر الشهر');return}
-  const {yy,mm,rows}=attendanceData(mo);
-  if(!rows.length){alert('ما فيه تأخير أو استئذان أو مرضية في هذا الشهر');return}
+  const rg=attendanceRange();if(!rg)return;const {from,to}=rg;
+  const {rows}=attendanceData(from,to);
+  if(!rows.length){alert('ما فيه تأخير أو استئذان أو مرضية في هذي الفترة');return}
   const hm=m=>!m?'—':m<60?`${m}m`:`${Math.floor(m/60)}h${m%60?` ${m%60}m`:''}`,E=(v,s)=>({v,s}),N=10,blank=s=>Array.from({length:N-1},()=>E('',s));
-  const title=new Date(yy,mm-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
-  const out=[{height:30,cells:[E('Group A — Monthly Attendance Report','title'),...blank('title')]},
+  const fd=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`},title=`${fd(from)} – ${fd(to)}`;
+  const out=[{height:30,cells:[E('Group A — Attendance Report','title'),...blank('title')]},
     {height:20,cells:[E(title,'sub'),...blank('sub')]},{cells:[]},
     {height:30,cells:['#','Employee Name','Badge','Late (times)','Late (time)','Excuse (times)','Excuse (time)','M time','Sick Leave (days)','Counseling'].map(v=>E(v,'head'))}];
   rows.forEach((r,i)=>{const z=i%2?'zebraC':'bodyC',v=n=>n||'';out.push({height:20,cells:[E(i+1,z),E(r.e.name,i%2?'zebra':'body'),E(String(r.e.empId||''),z),E(v(r.ln),z),E(r.lm?hm(r.lm):'',z),E(v(r.xn),z),E(r.xm?hm(r.xm):'',z),E(v(r.mt),z),E(v(r.sick),z),E(v(r.cs),z)]})});
   const S=k=>rows.reduce((n,r)=>n+r[k],0);
   out.push({height:22,cells:[E('Total','num'),E('','num'),E('','num'),E(S('ln'),'num'),E(hm(S('lm')),'num'),E(S('xn'),'num'),E(hm(S('xm')),'num'),E(S('mt'),'num'),E(S('sick'),'num'),E(S('cs'),'num')]});
-  lpxDownload(lpxWorkbook([{name:'Attendance',ltr:true,cols:[5,30,10,11,11,12,12,9,13,11],rows:out,merges:['A1:J1','A2:J2',`A${out.length}:C${out.length}`],freeze:4}]),`Group_A_Attendance_${mo}.xlsx`);
+  lpxDownload(lpxWorkbook([{name:'Attendance',ltr:true,cols:[5,30,10,11,11,12,12,9,13,11],rows:out,merges:['A1:J1','A2:J2',`A${out.length}:C${out.length}`],freeze:4}]),`Group_A_Attendance_${from}_to_${to}.xlsx`);
 }
-{const _s=window.selectReportType;window.selectReportType=function(type,btn){_s(type,btn);if(type==='attendance'){const m=document.getElementById('attendanceMonth');if(m&&!m.value)m.value=todayISO().slice(0,7);renderAttendanceReport()}}}
+{const _s=window.selectReportType;window.selectReportType=function(type,btn){_s(type,btn);if(type==='attendance'){const f=document.getElementById('attFrom'),t=document.getElementById('attTo');if(!f.value)f.value=todayISO().slice(0,8)+'01';if(!t.value)t.value=todayISO();renderAttendanceReport()}}}
 
 /* إدخال سريع من الرئيسية */
 let qaEmpId=null;
