@@ -5,10 +5,12 @@
 const CS_KIND={late:'تأخير',excuse:'استئذان'};
 const csLink=t=>new URL('counsel.html',location.href).href.split('?')[0]+'#'+t;
 let csRows=[],csEmp=null,csOpenRow=null,csPad=null;
+/* ساعة الوصول لو مو مسجلة = بداية الشفت + دقايق التأخير */
+function csArrive(h,m){m=Number(m)||0;if(!h||!m)return '';const [a,b]=h[0].split(':').map(Number),t=(a*60+b+m)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 function csItemsFor(empId,kind,from,to){
   const type=kind==='late'?'Late':'Excuse';
   return (state.records||[]).filter(r=>r.employeeId===empId&&r.type===type&&r.date>=from&&r.date<=to).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>{
-    const g=groupShiftForDate(r.date),h=SHIFT_HOURS[g.code];return {date:r.date,shift:h?`${g.code} (${h[0]}–${h[1]})`:(g.code||''),time:kind==='late'?(r.arrivedAt||''):(r.fromTime&&r.toTime?`${r.fromTime} – ${r.toTime}`:''),mins:Number(r.minutes)||0};
+    const g=groupShiftForDate(r.date),h=SHIFT_HOURS[g.code];return {date:r.date,shift:h?`${g.code} (${h[0]}–${h[1]})`:(g.code||''),time:kind==='late'?(r.arrivedAt||csArrive(h,r.minutes)):(r.fromTime&&r.toTime?`${r.fromTime} – ${r.toTime}`:''),mins:Number(r.minutes)||0};
   });
 }
 function csDefaultFrom(empId,kind){
