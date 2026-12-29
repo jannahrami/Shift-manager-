@@ -190,6 +190,7 @@ function renderEmployeeProfile(){
           <div class="meta">Access: ${employeeAccessGroups(e).length?employeeAccessGroups(e).map(g=>esc(g.title)).join(' · '):'لا توجد صلاحية مسجلة'}</div>
           <div class="meta">${esc(e.position||e.shift||'-')}</div>
           <div class="meta" style="margin-top:6px">رصيد الإجازة المتبقي: <strong>${formatDays(e.leaveBalance)}</strong> يوم <button class="secondary" style="padding:4px 9px;margin-right:6px" onclick="editLeaveBalance('${e.id}')">تعديل الرصيد</button></div>
+          ${(()=>{const y=todayISO().slice(0,4),sl=state.leaves.filter(l=>l.employeeId===e.id&&l.type==='sick'&&l.start<=y+'-12-31'&&l.end>=y+'-01-01').sort((a,b)=>a.start.localeCompare(b.start)),days=sl.reduce((n,l)=>n+sickDaysIn(l,y+'-01-01',y+'-12-31'),0);return `<div class="meta sick-summary" style="margin-top:6px">🩺 المرضيات ${y}: ${sl.length?`<strong>${days}</strong> يوم · <strong>${sl.length}</strong> ${sl.length===1?'مرة':'مرات'}<div class="sick-dates">${sl.map(l=>`<span>${fmtDate(l.start)} ← ${fmtDate(l.end)} (${diffDays(l.end,l.start)+1} يوم)</span>`).join('')}</div>`:'لا يوجد'}</div>`})()}
           <div class="meta" style="margin-top:7px">المهمة: <span class="badge role-badge">${employeeDutyRoleLabel(e.dutyRole)}</span> <button class="secondary" style="padding:4px 9px;margin-right:6px" onclick="editEmployeeDutyRole('${e.id}')">تعديل المهمة</button></div>
         </div>
       </div>
@@ -201,7 +202,7 @@ function renderEmployeeProfile(){
   leaveList.innerHTML=employeeLeaves.length?employeeLeaves.map(l=>{
     const t=todayISO();let label='قادمة',statusClass='leave-upcoming';
     if(l.start<=t&&l.end>=t){label='في إجازة';statusClass='leave-active'}else if(l.end<t){label='منتهية';statusClass='leave-ended'}
-    return `<div class="row ${statusClass}"><div><div class="name">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div><div class="meta">${diffDays(l.end,l.start)+1} يوم · ${esc(l.note||'بدون ملاحظة')}</div></div><span class="badge ${statusClass}">${label}</span></div>`;
+    return `<div class="row ${statusClass}"><div><div class="name">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div><div class="meta">${diffDays(l.end,l.start)+1} يوم · ${esc(l.note||'بدون ملاحظة')}</div></div><div style="display:flex;gap:6px">${l.type==='sick'?'<span class="badge leave-sick">مرضية</span>':''}<span class="badge ${statusClass}">${label}</span></div></div>`;
   }).join(''):'<div class="empty">لا توجد إجازات مسجلة لهذا الموظف</div>';
 
   const achievements=state.achievements

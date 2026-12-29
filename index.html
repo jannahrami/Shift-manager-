@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261229a">
+  <link rel="stylesheet" href="css/app.css?v=20261229b">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -240,7 +240,7 @@
 
     <section id="leaveView" class="view">
       <div class="section">
-        <div class="section-head"><h2>الإجازات</h2><div style="display:flex;gap:8px"><button class="secondary" style="background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important" onclick="exportLeavesExcel()">تصدير Excel</button><button onclick="openLeaveModal()">+ إجازة</button></div></div>
+        <div class="section-head"><h2>الإجازات</h2><div style="display:flex;gap:8px"><button class="secondary" style="background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important" onclick="exportLeavesExcel()">تصدير Excel</button><button class="secondary" style="background:var(--card)!important;color:#b91c1c!important;border:1px solid #fecaca!important" onclick="openSickReport()">🩺 تقرير المرضيات</button><button onclick="openLeaveModal()">+ إجازة</button></div></div>
         <div class="month-filter">
           <input type="month" id="leaveMonthFilter" aria-label="اختر شهر الإجازات" onchange="clearLeaveRange(false);renderLeaves()">
           <button class="secondary" onclick="showCurrentLeaveMonth()">هذا الشهر</button>
@@ -631,6 +631,22 @@
   </div>
 </div>
 
+<div class="modal" id="sickReportModal">
+  <div class="sheet">
+    <h3>🩺 تقرير الإجازات المرضية</h3>
+    <div class="form">
+      <label class="small-note">الفترة</label>
+      <select id="sickPeriod" onchange="sickPeriodToggle()"><option value="month">شهر</option><option value="year">سنة كاملة</option></select>
+      <input type="month" id="sickMonth">
+      <input type="number" id="sickYear" min="2020" max="2100" placeholder="السنة" style="display:none">
+      <div class="form-actions">
+        <button class="primary" onclick="exportSickReport()">تحميل Excel</button>
+        <button class="secondary" onclick="closeModal('sickReportModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="leaveModal">
   <div class="sheet">
     <h3 id="leaveModalTitle">إضافة إجازة</h3>
@@ -857,8 +873,8 @@
 
 <script src="js/1-core.js?v=20261221a"></script>
 <script src="js/2-dashboard-calendar.js?v=20261229a"></script>
-<script src="js/3-employees-reports.js?v=20261221a"></script>
-<script src="js/4-leaves-roster.js?v=20261229a"></script>
+<script src="js/3-employees-reports.js?v=20261229b"></script>
+<script src="js/4-leaves-roster.js?v=20261229b"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261229a"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
