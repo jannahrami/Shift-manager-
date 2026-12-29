@@ -161,18 +161,33 @@ async function hlImportFile(input){
 function renderHighlightImport(){
   const {plan,file}=hlImport,ok=plan.filter(p=>p.emp),bad=plan.filter(p=>!p.emp);
   const tot=k=>ok.reduce((a,p)=>a+(k==='add'?p.add.filter(x=>x.include).length:p[k].length),0),und=ok.reduce((a,p)=>a+p.undated,0);
-  document.getElementById('hlImportSummary').innerHTML=`الملف: ${esc(file)} · ${plan.length} ورقة<br><b>${tot('add')}</b> إضافة جديدة (نوع Performance) · <b>${tot('dup')}</b> مكرر (نفس الموضوع بنفس اليوم) بيتجاهل · <b>${und}</b> صف بدون تاريخ بيتجاهل`+
+  document.getElementById('hlImportSummary').innerHTML=`الملف: ${esc(file)} · ${plan.length} ورقة<br><b>${tot('add')}</b> إضافة جديدة (الإيجابي إنجاز، والتأخير/الاستئذان/المرضية… لسجل الملاحظات) · <b>${tot('dup')}</b> مكرر (نفس الموضوع بنفس اليوم) بيتجاهل · <b>${und}</b> صف بدون تاريخ بيتجاهل`+
     (bad.length?`<div style="color:#b45309;margin-top:4px">⚠ ${bad.length} ورقة ما لقيت موظفها برقم الباج: ${bad.map(p=>esc(p.sheet)+(p.badge?` (#${esc(p.badge)})`:'')).join('، ')}</div>`:'');
   document.getElementById('hlImportPreview').innerHTML=ok.filter(p=>p.add.length||p.dup.length||p.undated).map(p=>`<div class="hl-imp-emp"><b>${esc(p.emp.nameAr||p.emp.name)}</b> · #${esc(p.badge)} <span class="chip">${p.add.filter(x=>x.include).length} جديد</span>${p.dup.length?` <span class="chip">${p.dup.length} مكرر</span>`:''}${p.undated?` <span class="chip">${p.undated} بدون تاريخ</span>`:''}
     ${p.add.length?`<table class="ct-prev"><tbody>${p.add.map((it,ii)=>`<tr class="${it.sameDay.length?'hl-sameday':''}"><td><input type="checkbox" ${it.include?'checked':''} onchange="hlImport.plan[${hlImport.plan.indexOf(p)}].add[${ii}].include=this.checked;renderHighlightImport()" aria-label="إضافة"></td><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="ltr" style="color:var(--muted);white-space:nowrap">${esc(it.raw)}</td><td dir="auto">${esc(it.note)}${it.sameDay.length?`<div class="hl-sd">⚠ موجود بنفس اليوم: ${it.sameDay.map(esc).join(' · ')}</div>`:''}</td></tr>`).join('')}</tbody></table>`:''}
     ${p.dup.length?`<details class="hl-dup"><summary>المكرر (${p.dup.length}) — ما بينضاف</summary><table class="ct-prev"><tbody>${p.dup.map(it=>`<tr><td dir="ltr" style="white-space:nowrap">${esc(it.date)}</td><td dir="auto">${esc(it.note)}${it.existing?`<div class="hl-sd">= ${esc(it.existing)}</div>`:''}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`).join('')||'<div class="small-note">ما فيه إضافات جديدة.</div>';
   document.getElementById('hlImportOk').disabled=!tot('add');
 }
+/* صفوف جدول Performance السلبية (تأخير، استئذان، مرضية...) تروح لسجل الملاحظات بنوعها، والباقي إنجاز */
+function hlRecordType(note){
+  const n=String(note||'');
+  if(/\blate\b|تأخير|تاخير|اتاخير/i.test(n))return 'Late';
+  if(/عياد|clinic|medical release/i.test(n))return 'Medical release';
+  if(/excuse|exceuse|استئذان|استاذان|استذان/i.test(n))return 'Excuse';
+  if(/sick|مرضي/i.test(n))return 'M time';
+  if(/remove from duty/i.test(n))return 'Remove From Duty';
+  if(/مناصح|counsel/i.test(n))return 'Counseling Session';
+  if(/unattended|ولم يكترث/i.test(n))return 'Note';
+  return '';
+}
 function confirmHighlightImport(){
   if(!isAdmin()||!hlImport)return;let n=0;const now=new Date().toISOString();
   if(!Array.isArray(state.achievements))state.achievements=[];
-  hlImport.plan.forEach(p=>{if(!p.emp)return;p.add.filter(it=>it.include).forEach(it=>{state.achievements.push({id:crypto.randomUUID?crypto.randomUUID():'hl'+Date.now()+Math.random(),employeeId:p.emp.id,type:'Performance',date:it.date,note:it.note,createdAt:now,source:'highlight-import'});n++})});
-  hlImport=null;closeModal('hlImportModal');save();setCloudStatus('online',`تم استيراد ${n} إنجاز`);
+  if(!Array.isArray(state.records))state.records=[];let r=0;
+  hlImport.plan.forEach(p=>{if(!p.emp)return;p.add.filter(it=>it.include).forEach(it=>{const id=crypto.randomUUID?crypto.randomUUID():'hl'+Date.now()+Math.random(),t=hlRecordType(it.note);
+    if(t){state.records.push({id,employeeId:p.emp.id,type:t,date:it.date,note:it.note,createdAt:now,source:'highlight-import'});r++}
+    else{state.achievements.push({id,employeeId:p.emp.id,type:'Performance',date:it.date,note:it.note,createdAt:now,source:'highlight-import'});n++}})});
+  hlImport=null;closeModal('hlImportModal');save();setCloudStatus('online',`تم استيراد ${n} إنجاز و${r} ملاحظة`);
   if(document.getElementById('annualReportEmployee')?.value)renderAnnualEmployeeReport();
 }
 /* زر الاستيراد للأدمن بس */
