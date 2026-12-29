@@ -1575,3 +1575,8 @@
 .rec-shift{font-size:13px}.rec-calc{font-size:13px;font-weight:700;color:#3730a3}
 .dash-add-stack{display:flex;flex-direction:column;gap:10px}.dash-add-stack .dashboard-add-card{flex:1;min-height:0!important;padding:12px 16px!important;display:flex;align-items:center;gap:12px}.dash-add-stack .dashboard-add-icon{margin:0!important;flex:none}.dash-add-stack .dashboard-add-card strong{font-size:16px}
 .dash-add-stack .dashboard-add-card strong{white-space:nowrap}.dash-add-stack .dashboard-add-card>span:not(.dashboard-add-icon){display:none}
+.att-wrap{overflow-x:auto}.att-table{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.att-table th{background:var(--primary,#0f5a5f);color:#fff;padding:8px 6px;font-weight:700;text-align:center}.att-table th small{font-weight:400;opacity:.85}
+.att-table td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--line)}.att-table tbody tr:nth-child(even){background:rgba(0,0,0,.025)}
+.att-table .att-name{text-align:right}.att-table .att-name a{color:inherit;font-weight:700;text-decoration:none}.att-table .att-name a:hover{text-decoration:underline}
+.att-table tfoot td{font-weight:800;border-top:2px solid var(--line)}.att-table .att-warn{color:#b91c1c;font-weight:800}

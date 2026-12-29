@@ -9,8 +9,7 @@ function excuseHoursAlerts(){
 {const _t=window.todaySummaryItemsTyped;if(typeof _t==='function')window.todaySummaryItemsTyped=function(){const items=_t();excuseHoursAlerts().forEach(a=>items.push({type:'late',text:`${a.name}: استئذان ${fmtMins(a.m)} هذا الشهر — تعدّى 8 ساعات`,emp:a.id}));return items}}
 
 /* تقرير الحضور الشهري */
-function exportAttendanceReport(){
-  const mo=document.getElementById('attendanceMonth').value;if(!mo){alert('اختر الشهر');return}
+function attendanceData(mo){
   const [yy,mm]=mo.split('-').map(Number),from=mo+'-01',to=mo+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');
   const recs=(state.records||[]).filter(r=>String(r.date||'').slice(0,7)===mo);
   const rows=state.employees.map(e=>{
@@ -18,6 +17,19 @@ function exportAttendanceReport(){
     const sick=state.leaves.filter(l=>l.type==='sick'&&l.employeeId===e.id&&l.start<=to&&l.end>=from).reduce((n,l)=>n+sickDaysIn(l,from,to),0);
     return {e,ln:L.length,lm:sum(L),xn:X.length,xm:sum(X),mt:R('M time').length,sick,cs:R('Counseling Session').length};
   }).filter(r=>r.ln||r.xn||r.mt||r.sick||r.cs).sort((a,b)=>(b.lm+b.xm)-(a.lm+a.xm)||String(a.e.name).localeCompare(String(b.e.name)));
+  return {yy,mm,rows};
+}
+function renderAttendanceReport(){
+  const mo=document.getElementById('attendanceMonth').value,box=document.getElementById('attendanceReportBox');if(!mo){alert('اختر الشهر');return}
+  const {rows}=attendanceData(mo),v=n=>n||'',S=k=>rows.reduce((n,r)=>n+r[k],0),T=m=>m?fmtMins(m):'';
+  if(!rows.length){box.innerHTML='<div class="empty">ما فيه تأخير أو استئذان أو مرضية في هذا الشهر</div>';return}
+  box.innerHTML=`<div class="att-wrap"><table class="att-table"><thead><tr><th>#</th><th>الموظف</th><th>الباج</th><th>Late<br><small>مرات</small></th><th>Late<br><small>المدة</small></th><th>Excuse<br><small>مرات</small></th><th>Excuse<br><small>المدة</small></th><th>M time</th><th>مرضية<br><small>أيام</small></th><th>Counseling</th></tr></thead><tbody>
+    ${rows.map((r,i)=>`<tr><td>${i+1}</td><td class="att-name"><a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(r.e.nameAr||r.e.name)}</a></td><td>${esc(r.e.empId||'')}</td><td>${v(r.ln)}</td><td>${T(r.lm)}</td><td>${v(r.xn)}</td><td class="${r.xm>EXCUSE_MONTH_LIMIT?'att-warn':''}">${T(r.xm)}</td><td>${v(r.mt)}</td><td>${v(r.sick)}</td><td>${v(r.cs)}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td colspan="3">الإجمالي · ${rows.length} موظف</td><td>${S('ln')}</td><td>${T(S('lm'))}</td><td>${S('xn')}</td><td>${T(S('xm'))}</td><td>${S('mt')}</td><td>${S('sick')}</td><td>${S('cs')}</td></tr></tfoot></table></div>`;
+}
+function exportAttendanceReport(){
+  const mo=document.getElementById('attendanceMonth').value;if(!mo){alert('اختر الشهر');return}
+  const {yy,mm,rows}=attendanceData(mo);
   if(!rows.length){alert('ما فيه تأخير أو استئذان أو مرضية في هذا الشهر');return}
   const hm=m=>!m?'—':m<60?`${m}m`:`${Math.floor(m/60)}h${m%60?` ${m%60}m`:''}`,E=(v,s)=>({v,s}),N=10,blank=s=>Array.from({length:N-1},()=>E('',s));
   const title=new Date(yy,mm-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
@@ -29,7 +41,7 @@ function exportAttendanceReport(){
   out.push({height:22,cells:[E('Total','num'),E('','num'),E('','num'),E(S('ln'),'num'),E(hm(S('lm')),'num'),E(S('xn'),'num'),E(hm(S('xm')),'num'),E(S('mt'),'num'),E(S('sick'),'num'),E(S('cs'),'num')]});
   lpxDownload(lpxWorkbook([{name:'Attendance',ltr:true,cols:[5,30,10,11,11,12,12,9,13,11],rows:out,merges:['A1:J1','A2:J2',`A${out.length}:C${out.length}`],freeze:4}]),`Group_A_Attendance_${mo}.xlsx`);
 }
-{const _s=window.selectReportType;window.selectReportType=function(type,btn){_s(type,btn);if(type==='attendance'){const m=document.getElementById('attendanceMonth');if(m&&!m.value)m.value=todayISO().slice(0,7)}}}
+{const _s=window.selectReportType;window.selectReportType=function(type,btn){_s(type,btn);if(type==='attendance'){const m=document.getElementById('attendanceMonth');if(m&&!m.value)m.value=todayISO().slice(0,7);renderAttendanceReport()}}}
 
 /* إدخال سريع من الرئيسية */
 let qaEmpId=null;

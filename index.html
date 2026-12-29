@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261229g">
+  <link rel="stylesheet" href="css/app.css?v=20261229h">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -369,10 +369,12 @@
       <div class="section report-panel" id="attendanceReportPanel">
         <div class="section-head"><div><span class="section-kicker">Excel · English</span><h2>تقرير الحضور الشهري</h2></div></div>
         <div class="month-filter">
-          <input type="month" id="attendanceMonth" aria-label="شهر تقرير الحضور">
-          <button class="primary" onclick="exportAttendanceReport()">تحميل Excel</button>
+          <input type="month" id="attendanceMonth" aria-label="شهر تقرير الحضور" onchange="renderAttendanceReport()">
+          <button class="primary" onclick="renderAttendanceReport()">عرض</button>
+          <button class="secondary" onclick="exportAttendanceReport()">تحميل Excel</button>
         </div>
         <div class="small-note" style="margin-top:8px">لكل موظف: Late وExcuse (العدد والمدة)، M time، أيام المرضية، Counseling. الموظف اللي ما عنده شي في الشهر ما يطلع.</div>
+        <div id="attendanceReportBox" style="margin-top:14px"></div>
       </div>
 
       <div class="section report-panel" id="monthlyReportPanel">
@@ -936,7 +938,7 @@
 <script src="js/14-xtime.js?v=20261216a"></script>
 <script src="js/15-inspection.js?v=20261213h"></script>
 <script src="js/16-vac-sign.js?v=20261221a"></script>
-<script src="js/17-attendance.js?v=20261229a"></script>
+<script src="js/17-attendance.js?v=20261229b"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
 </body>
 </html>
