@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261229e">
+  <link rel="stylesheet" href="css/app.css?v=20261229g">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -88,11 +88,18 @@
           <div class="dashboard-next-shift" id="dashboardNextShift">الشفت القادم</div>
           <div class="dashboard-conditional-reminder" id="conditionalShiftReminder" style="display:none"></div>
         </div>
+        <div class="dash-add-stack">
         <button class="dashboard-add-card" onclick="openLeaveModal()">
-          <span class="dashboard-add-icon">＋</span>
-          <strong>إضافة إجازة</strong>
-          <span>مع فحص العدد والتعارض تلقائيًا قبل الحفظ</span>
-        </button>
+            <span class="dashboard-add-icon">＋</span>
+            <strong>إضافة إجازة</strong>
+            <span>مع فحص العدد والتعارض تلقائيًا قبل الحفظ</span>
+          </button>
+          <button class="dashboard-add-card qa-card" onclick="openQuickAttendance()">
+            <span class="dashboard-add-icon">⏱️</span>
+            <strong>تأخير / استئذان</strong>
+            <span>إدخال سريع والمدة تنحسب من دوام اليوم</span>
+          </button>
+        </div>
       </div>
       <div class="dash-head">
         <div><span class="section-kicker">Group A · الرئيسية</span><h2 id="dashTitle">نظرة عامة</h2><small id="dashSub"></small></div>
@@ -346,6 +353,7 @@
         <button class="report-choice" data-report="annual" onclick="selectReportType('annual',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><strong>Employees highlight</strong><small>ملخص الموظف السنوي</small></button>
         <button class="report-choice" data-report="fullEmployee" onclick="selectReportType('fullEmployee',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></span><strong>تقرير موظف كامل</strong><small>الملاحظات والإجازات والإنجازات</small></button>
         <button class="report-choice" data-report="achievements" onclick="selectReportType('achievements',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10"/><path d="M17 4v8a5 5 0 0 1-10 0V4"/><path d="M5 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M19 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></span><strong>تقرير الإنجازات</strong><small>جميع الموظفين المنجزين</small></button>
+        <button class="report-choice" data-report="attendance" onclick="selectReportType('attendance',this)"><span>📋</span><strong>الحضور الشهري</strong><small>تأخير · استئذان · مرضية</small></button>
       </div>
 
       <div class="section report-panel active" id="balancesReportPanel">
@@ -356,6 +364,15 @@
           <button class="secondary" onclick="printReport('balancesReportBox','تقرير أرصدة الإجازات')">طباعة / PDF</button>
         </div>
         <div id="balancesReportBox"></div>
+      </div>
+
+      <div class="section report-panel" id="attendanceReportPanel">
+        <div class="section-head"><div><span class="section-kicker">Excel · English</span><h2>تقرير الحضور الشهري</h2></div></div>
+        <div class="month-filter">
+          <input type="month" id="attendanceMonth" aria-label="شهر تقرير الحضور">
+          <button class="primary" onclick="exportAttendanceReport()">تحميل Excel</button>
+        </div>
+        <div class="small-note" style="margin-top:8px">لكل موظف: Late وExcuse (العدد والمدة)، M time، أيام المرضية، Counseling. الموظف اللي ما عنده شي في الشهر ما يطلع.</div>
       </div>
 
       <div class="section report-panel" id="monthlyReportPanel">
@@ -654,6 +671,31 @@
   </div>
 </div>
 
+<div class="modal" id="quickAttModal">
+  <div class="sheet">
+    <h3>⏱️ تأخير / استئذان</h3>
+    <div class="form">
+      <input type="text" id="qaEmpSearch" list="qaEmpList" placeholder="ابحث بالاسم أو الباج" autocomplete="off" oninput="qaPickEmp()">
+      <datalist id="qaEmpList"></datalist>
+      <div class="small-note" id="qaEmpPicked"></div>
+      <select id="qaType" onchange="qaRefresh()"><option value="Late">Late · تأخير</option><option value="Excuse">Excuse · استئذان</option></select>
+      <input type="date" id="qaDate" onchange="qaRefresh()">
+      <div class="rec-time">
+        <div class="rec-shift" id="qaShift"></div>
+        <div class="rec-time-row" id="qaLateRow"><label>وصل الساعة<input type="time" id="qaArrive" oninput="qaCalc()"></label></div>
+        <div class="rec-time-row" id="qaExcRow"><label>طلع الساعة<input type="time" id="qaFrom" oninput="qaCalc()"></label><label>إلى<input type="time" id="qaTo" oninput="this.dataset.auto='';qaCalc()"></label></div>
+        <input type="number" id="qaMinutes" min="1" step="1" inputmode="numeric" placeholder="أو اكتب المدة بالدقائق">
+        <div class="rec-calc" id="qaCalcOut"></div>
+      </div>
+      <textarea id="qaNote" placeholder="ملاحظة اختيارية"></textarea>
+      <div class="form-actions">
+        <button class="primary" onclick="saveQuickAttendance()">حفظ</button>
+        <button class="secondary" onclick="closeModal('quickAttModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="leaveModal">
   <div class="sheet">
     <h3 id="leaveModalTitle">إضافة إجازة</h3>
@@ -878,7 +920,7 @@
   </div>
 </div>
 
-<script src="js/1-core.js?v=20261221a"></script>
+<script src="js/1-core.js?v=20261229a"></script>
 <script src="js/2-dashboard-calendar.js?v=20261229b"></script>
 <script src="js/3-employees-reports.js?v=20261229f"></script>
 <script src="js/4-leaves-roster.js?v=20261229c"></script>
@@ -894,6 +936,7 @@
 <script src="js/14-xtime.js?v=20261216a"></script>
 <script src="js/15-inspection.js?v=20261213h"></script>
 <script src="js/16-vac-sign.js?v=20261221a"></script>
+<script src="js/17-attendance.js?v=20261229a"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
 </body>
 </html>
