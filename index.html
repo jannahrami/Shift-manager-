@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261229h">
+  <link rel="stylesheet" href="css/app.css?v=20261229i">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -218,7 +218,7 @@
       </div>
 
       <div class="section achievement-section">
-        <div class="section-head"><div><span class="section-kicker">السجل الإيجابي</span><h2>إنجازات الموظف</h2></div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="chip" id="achievementCount">0</span><button class="secondary" onclick="printEmployeeAchievements()">طباعة الإنجازات</button><button class="secondary" onclick="openAllAchievementsReport()">تقرير الجميع</button></div></div>
+        <div class="section-head"><div><span class="section-kicker">السجل الإيجابي</span><h2>إنجازات الموظف</h2></div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="profile-year" id="achYearBar"></span><span class="chip" id="achievementCount">0</span><button class="secondary" onclick="printEmployeeAchievements()">طباعة الإنجازات</button><button class="secondary" onclick="openAllAchievementsReport()">تقرير الجميع</button></div></div>
         <div class="form achievement-form">
           <select id="achievementType">
             <option value="بلاغ عن مشكلة">بلاغ عن مشكلة</option>
@@ -247,14 +247,14 @@
       </div>
 
       <div class="section">
-        <div class="section-head"><h2>سجل الملاحظات</h2><span class="chip" id="recordCount">0</span></div>
+        <div class="section-head"><h2>سجل الملاحظات</h2><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="profile-year" id="recYearBar"></span><span class="chip" id="recordCount">0</span></div></div>
         <div class="list" id="employeeRecordsList"></div>
       </div>
     </section>
 
     <section id="leaveView" class="view">
       <div class="section">
-        <div class="section-head"><h2>الإجازات</h2><div style="display:flex;gap:8px"><button class="secondary" style="background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important" onclick="exportLeavesExcel()">تصدير Excel</button><button class="secondary" style="background:var(--card)!important;color:#b91c1c!important;border:1px solid #fecaca!important" onclick="openSickReport()">🩺 تقرير المرضيات</button><button onclick="openLeaveModal()">+ إجازة</button></div></div>
+        <div class="section-head"><h2>الإجازات</h2><div style="display:flex;gap:8px"><button class="secondary" style="background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important" onclick="exportLeavesExcel()">تصدير Excel</button><button class="secondary" style="background:var(--card)!important;color:#b91c1c!important;border:1px solid #fecaca!important" onclick="openSickReport()">🩺 تقرير M time</button><button onclick="openLeaveModal()">+ إجازة</button></div></div>
         <div class="month-filter">
           <input type="month" id="leaveMonthFilter" aria-label="اختر شهر الإجازات" onchange="clearLeaveRange(false);renderLeaves()">
           <button class="secondary" onclick="showCurrentLeaveMonth()">هذا الشهر</button>
@@ -353,7 +353,7 @@
         <button class="report-choice" data-report="annual" onclick="selectReportType('annual',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><strong>Employees highlight</strong><small>ملخص الموظف السنوي</small></button>
         <button class="report-choice" data-report="fullEmployee" onclick="selectReportType('fullEmployee',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></span><strong>تقرير موظف كامل</strong><small>الملاحظات والإجازات والإنجازات</small></button>
         <button class="report-choice" data-report="achievements" onclick="selectReportType('achievements',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10"/><path d="M17 4v8a5 5 0 0 1-10 0V4"/><path d="M5 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M19 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></span><strong>تقرير الإنجازات</strong><small>جميع الموظفين المنجزين</small></button>
-        <button class="report-choice" data-report="attendance" onclick="selectReportType('attendance',this)"><span>📋</span><strong>تقرير الحضور</strong><small>تأخير · استئذان · مرضية</small></button>
+        <button class="report-choice" data-report="attendance" onclick="selectReportType('attendance',this)"><span>📋</span><strong>تقرير الحضور</strong><small>تأخير · استئذان · M time</small></button>
       </div>
 
       <div class="section report-panel active" id="balancesReportPanel">
@@ -376,7 +376,7 @@
           <button class="primary" onclick="renderAttendanceReport()">عرض</button>
           <button class="secondary" onclick="exportAttendanceReport()">تحميل Excel</button>
         </div>
-        <div class="small-note" style="margin-top:8px">لكل موظف: Late وExcuse (العدد والمدة)، M time، أيام المرضية، Counseling. الموظف اللي ما عنده شي في الفترة ما يطلع. الافتراضي: من أول الشهر لليوم.</div>
+        <div class="small-note" style="margin-top:8px">لكل موظف: Late وExcuse (العدد والمدة)، M time بالأيام (يشمل الإجازات المرضية)، Counseling. الموظف اللي ما عنده شي في الفترة ما يطلع. الافتراضي: من أول الشهر لليوم.</div>
         <div id="attendanceReportBox" style="margin-top:14px"></div>
       </div>
 
@@ -662,7 +662,7 @@
 
 <div class="modal" id="sickReportModal">
   <div class="sheet">
-    <h3>🩺 تقرير الإجازات المرضية</h3>
+    <h3>🩺 تقرير M time (المرضيات)</h3>
     <div class="form">
       <label class="small-note">الفترة</label>
       <select id="sickPeriod" onchange="sickPeriodToggle()"><option value="month">شهر</option><option value="year">سنة كاملة</option></select>
@@ -707,7 +707,7 @@
     <div class="form">
       <select id="leaveEmployee"></select>
       <label class="small-note">نوع الإجازة</label>
-      <select id="leaveType"><option value="">سنوية (تنخصم من الرصيد)</option><option value="sick">مرضية (لا تنخصم من الرصيد)</option></select>
+      <select id="leaveType"><option value="">سنوية (تنخصم من الرصيد)</option><option value="sick">M time · مرضية (لا تنخصم من الرصيد)</option></select>
       <label class="small-note">بداية الإجازة</label>
       <input type="text" id="leaveStart" placeholder="اختر تاريخ البداية" readonly onclick="openShiftDatePicker('leaveStart')">
       <label class="small-note">نهاية الإجازة</label>
@@ -926,14 +926,14 @@
 </div>
 
 <script src="js/1-core.js?v=20261229a"></script>
-<script src="js/2-dashboard-calendar.js?v=20261229b"></script>
-<script src="js/3-employees-reports.js?v=20261229f"></script>
-<script src="js/4-leaves-roster.js?v=20261229d"></script>
+<script src="js/2-dashboard-calendar.js?v=20261229c"></script>
+<script src="js/3-employees-reports.js?v=20261229g"></script>
+<script src="js/4-leaves-roster.js?v=20261229e"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261229a"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
 <script src="js/9-gate-supplies.js?v=20261203i"></script>
-<script src="js/10-highlight.js?v=20261229c"></script>
+<script src="js/10-highlight.js?v=20261229d"></script>
 <script src="js/11-access-edit.js?v=20261204d"></script>
 <script src="js/12-fixed-posts.js?v=20261205b"></script>
 <script src="js/13-reference.js?v=20261207a"></script>
@@ -941,7 +941,7 @@
 <script src="js/14-xtime.js?v=20261216a"></script>
 <script src="js/15-inspection.js?v=20261213h"></script>
 <script src="js/16-vac-sign.js?v=20261221a"></script>
-<script src="js/17-attendance.js?v=20261229c"></script>
+<script src="js/17-attendance.js?v=20261229d"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
 </body>
 </html>

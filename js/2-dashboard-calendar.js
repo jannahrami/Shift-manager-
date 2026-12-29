@@ -314,7 +314,7 @@ function renderLeaveCalendar(){
       const e=state.employees.find(x=>x.id===l.employeeId);if(!e)return '';
       const type=l.start===date?'start':l.end===date?'end':'active';
       const displayName=rosterEmployeeName(e);
-      return `<button class="calendar-event ${type}${l.type==='sick'?' sick':''}" title="${esc(displayName)}${l.type==='sick'?' · إجازة مرضية':''}" onclick="openEmployeeProfile('${e.id}')">${l.type==='sick'?'🩺 ':''}${esc(displayName)}</button>`;
+      return `<button class="calendar-event ${type}${l.type==='sick'?' sick':''}" title="${esc(displayName)}${l.type==='sick'?' · M time (مرضية)':''}" onclick="openEmployeeProfile('${e.id}')">${l.type==='sick'?'🩺 ':''}${esc(displayName)}</button>`;
     }).join('');
     const shiftTag=`<div class="calendar-shift-tag ${groupShift.cls}" title="${groupShift.name}"><span>${groupShift.code}</span><small>${groupShift.arabic}</small></div>`;
     html+=`<div class="calendar-day ${date===todayISO()?'today':''} ${capacityClass}"><div class="calendar-day-number">${dayLabel}</div>${shiftTag}${capacityLabel}${events}</div>`;

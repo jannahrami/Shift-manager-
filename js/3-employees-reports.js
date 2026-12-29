@@ -153,8 +153,10 @@ function recordBadgeClass(type){
   return 'b-green';
 }
 
+let profileYear=null;
+function setProfileYear(y){profileYear=y;renderEmployeeProfile()}
 function openEmployeeProfile(id){
-  selectedEmployeeId=id;if(typeof setRecordEditMode==="function")setRecordEditMode(null);
+  selectedEmployeeId=id;profileYear=null;if(typeof setRecordEditMode==="function")setRecordEditMode(null);
   editingAchievementId=null;
   const dateInput=document.getElementById('recordDate');
   if(dateInput && !dateInput.value) dateInput.value=todayISO();
@@ -190,7 +192,7 @@ function renderEmployeeProfile(){
           <div class="meta">Access: ${employeeAccessGroups(e).length?employeeAccessGroups(e).map(g=>esc(g.title)).join(' · '):'لا توجد صلاحية مسجلة'}</div>
           <div class="meta">${esc(e.position||e.shift||'-')}</div>
           <div class="meta" style="margin-top:6px">رصيد الإجازة المتبقي: <strong>${formatDays(e.leaveBalance)}</strong> يوم <button class="secondary" style="padding:4px 9px;margin-right:6px" onclick="editLeaveBalance('${e.id}')">تعديل الرصيد</button></div>
-          ${(()=>{const y=todayISO().slice(0,4),it=sickItems(e.id,y+'-01-01',y+'-12-31'),days=it.reduce((n,x)=>n+x.days,0),mt=it.filter(x=>x.kind==='mtime').length,lv=it.length-mt;return `<div class="meta sick-summary" style="margin-top:6px">🩺 المرضيات ${y}: ${it.length?`<strong>${days}</strong> يوم${lv?` · <strong>${lv}</strong> إجازة مرضية`:''}${mt?` · <strong>${mt}</strong> M time`:''}`:'لا يوجد'}</div>`})()}
+          ${(()=>{const y=todayISO().slice(0,4),it=sickItems(e.id,y+'-01-01',y+'-12-31'),days=it.reduce((n,x)=>n+x.days,0);return `<div class="meta sick-summary" style="margin-top:6px">🩺 M time ${y}: ${it.length?`<strong>${days}</strong> يوم · <strong>${it.length}</strong> ${it.length===1?'مرة':'مرات'}`:'لا يوجد'}</div>`})()}
           ${(()=>{const y=todayISO().slice(0,4),rs=(state.records||[]).filter(r=>r.employeeId===e.id&&String(r.date||'').slice(0,4)===y),part=(t,l)=>{const L=rs.filter(r=>r.type===t);if(!L.length)return '';const m=L.reduce((n,r)=>n+(Number(r.minutes)||0),0),miss=L.filter(r=>!r.minutes).length;return `${l} ${m?`<strong>${fmtMins(m)}</strong>`:'—'} (${L.length} ${L.length===1?'مرة':'مرات'}${miss?`، ${miss} بدون مدة`:''})`},a=[part('Late','تأخير'),part('Excuse','استئذان')].filter(Boolean);return `<div class="meta" style="margin-top:6px">⏱️ ${y}: ${a.length?a.join(' · '):'لا يوجد تأخير أو استئذان'}</div>`})()}
           <div class="meta" style="margin-top:7px">المهمة: <span class="badge role-badge">${employeeDutyRoleLabel(e.dutyRole)}</span> <button class="secondary" style="padding:4px 9px;margin-right:6px" onclick="editEmployeeDutyRole('${e.id}')">تعديل المهمة</button></div>
         </div>
@@ -203,11 +205,16 @@ function renderEmployeeProfile(){
   leaveList.innerHTML=employeeLeaves.length?employeeLeaves.map(l=>{
     const t=todayISO();let label='قادمة',statusClass='leave-upcoming';
     if(l.start<=t&&l.end>=t){label='في إجازة';statusClass='leave-active'}else if(l.end<t){label='منتهية';statusClass='leave-ended'}
-    return `<div class="row ${statusClass}"><div><div class="name">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div><div class="meta">${diffDays(l.end,l.start)+1} يوم · ${esc(l.note||'بدون ملاحظة')}</div></div><div style="display:flex;gap:6px">${l.type==='sick'?'<span class="badge leave-sick">مرضية</span>':''}<span class="badge ${statusClass}">${label}</span></div></div>`;
+    return `<div class="row ${statusClass}"><div><div class="name">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div><div class="meta">${diffDays(l.end,l.start)+1} يوم · ${esc(l.note||'بدون ملاحظة')}</div></div><div style="display:flex;gap:6px">${l.type==='sick'?'<span class="badge leave-sick">M time</span>':''}<span class="badge ${statusClass}">${label}</span></div></div>`;
   }).join(''):'<div class="empty">لا توجد إجازات مسجلة لهذا الموظف</div>';
 
-  const achievements=state.achievements
-    .filter(a=>a.employeeId===e.id)
+  const allAch=state.achievements.filter(a=>a.employeeId===e.id),allRec=state.records.filter(r=>r.employeeId===e.id);
+  const cy=todayISO().slice(0,4),years=[...new Set([cy,...allAch,...allRec].map(x=>typeof x==='string'?x:String(x.date||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+  if(!profileYear||(profileYear!=='all'&&!years.includes(profileYear)))profileYear=cy;
+  const inY=x=>profileYear==='all'||String(x.date||'').slice(0,4)===profileYear;
+  const yBar=[...years,'all'].map(y=>`<button type="button" class="py-btn ${y===profileYear?'on':''}" onclick="setProfileYear('${y}')">${y==='all'?'الكل':y}</button>`).join('');
+  ['achYearBar','recYearBar'].forEach(id=>{const b=document.getElementById(id);if(b)b.innerHTML=yBar});
+  const achievements=allAch.filter(inY)
     .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   document.getElementById('achievementCount').textContent=achievements.length;
   achievementList.innerHTML=achievements.length?achievements.map(a=>`
@@ -220,15 +227,14 @@ function renderEmployeeProfile(){
         </div>
       </div>
       <div class="achievement-actions"><button class="secondary" onclick="editEmployeeAchievement('${a.id}')">تعديل</button><button class="secondary danger" onclick="deleteEmployeeAchievement('${a.id}')">حذف</button></div>
-    </div>`).join(''):'<div class="empty">لا توجد إنجازات مسجلة لهذا الموظف حتى الآن</div>';
+    </div>`).join(''):`<div class="empty">لا توجد إنجازات مسجلة ${profileYear==='all'?'لهذا الموظف':'في '+profileYear}</div>`;
 
-  const records=state.records
-    .filter(r=>r.employeeId===e.id)
+  const records=allRec.filter(inY)
     .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   document.getElementById('recordCount').textContent=records.length;
 
   if(!records.length){
-    list.innerHTML='<div class="empty">لا توجد ملاحظات مسجلة لهذا الموظف</div>';
+    list.innerHTML=`<div class="empty">لا توجد ملاحظات مسجلة ${profileYear==='all'?'لهذا الموظف':'في '+profileYear}</div>`;
     return;
   }
   list.innerHTML=records.map(r=>`

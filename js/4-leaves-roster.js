@@ -37,7 +37,7 @@ function renderLeaves(){
           <div><div class="name">${esc(e.name)}</div><div class="meta">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div></div>
         </div>
         <div style="display:flex;gap:6px;align-items:center">
-          ${l.type==='sick'?'<span class="badge leave-sick">مرضية</span>':''}<span class="badge ${statusClass}">${label}</span>
+          ${l.type==='sick'?'<span class="badge leave-sick">M time</span>':''}<span class="badge ${statusClass}">${label}</span>
           <button class="secondary" onclick="openLeaveModal('${l.id}')">تعديل</button>
           <button class="secondary danger" onclick="deleteLeave('${l.id}')">حذف</button>
         </div>
@@ -733,19 +733,19 @@ function exportSickReport(){
   if(!rows.length){alert('لا توجد مرضيات أو M time في الفترة المحددة');return}
   const E=(v,s)=>({v,s}),fd=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`};
   const N=8,blank=s=>Array.from({length:N-1},()=>E('',s));
-  const out=[{height:30,cells:[E('Group A — Sick Leave Report','title'),...blank('title')]},
+  const out=[{height:30,cells:[E('Group A — M time (Medical) Report','title'),...blank('title')]},
     {height:20,cells:[E(`${title}  ·  ${fd(from)} – ${fd(to)}`,'sub'),...blank('sub')]},
     {cells:[]},
     {height:24,cells:['#','Employee Name','Badge','Type','From','To','Days in Period','Note'].map(v=>E(v,'head'))}];
-  rows.forEach(({l,e},i)=>{const z=i%2?'zebraC':'bodyC';out.push({height:20,cells:[E(i+1,z),E(e.name,i%2?'zebra':'body'),E(String(e.empId||''),z),E(l.kind==='mtime'?'M time':'Sick Leave',z),E(fd(l.start),z),E(fd(l.end),z),E(l.days,z),E(l.note||'',i%2?'zebraWrap':'wrap')]})});
+  rows.forEach(({l,e},i)=>{const z=i%2?'zebraC':'bodyC';out.push({height:20,cells:[E(i+1,z),E(e.name,i%2?'zebra':'body'),E(String(e.empId||''),z),E(l.kind==='mtime'?'M time':'M time (leave)',z),E(fd(l.start),z),E(fd(l.end),z),E(l.days,z),E(l.note||'',i%2?'zebraWrap':'wrap')]})});
   const sumStart=out.length;
   out.push({cells:[]},{height:24,cells:[E('Summary per Employee','head'),...blank('head')]},
-    {height:22,cells:['#','Employee Name','Badge','Sick Leaves','M time','Total Days','',''].map(v=>E(v,'head'))});
-  const by=new Map();rows.forEach(({l,e})=>{const k=e.id,c=by.get(k)||{e,n:0,m:0,d:0};if(l.kind==='mtime')c.m++;else c.n++;c.d+=l.days;by.set(k,c)});
-  [...by.values()].sort((a,b)=>b.d-a.d).forEach((c,i)=>{const z=i%2?'zebraC':'bodyC';out.push({height:20,cells:[E(i+1,z),E(c.e.name,i%2?'zebra':'body'),E(String(c.e.empId||''),z),E(c.n,z),E(c.m,z),E(c.d,z),E('',z),E('',z)]})});
+    {height:22,cells:['#','Employee Name','Badge','Times','Total Days','','',''].map(v=>E(v,'head'))});
+  const by=new Map();rows.forEach(({l,e})=>{const k=e.id,c=by.get(k)||{e,n:0,d:0};c.n++;c.d+=l.days;by.set(k,c)});
+  [...by.values()].sort((a,b)=>b.d-a.d).forEach((c,i)=>{const z=i%2?'zebraC':'bodyC';out.push({height:20,cells:[E(i+1,z),E(c.e.name,i%2?'zebra':'body'),E(String(c.e.empId||''),z),E(c.n,z),E(c.d,z),E('',z),E('',z),E('',z)]})});
   const V=[...by.values()],sum=f=>V.reduce((n,c)=>n+c[f],0);
-  out.push({height:22,cells:[E('Total','num'),E('','num'),E('','num'),E(sum('n'),'num'),E(sum('m'),'num'),E(sum('d'),'num'),E('','num'),E('','num')]});
-  const sr=sumStart+2,merges=['A1:H1','A2:H2',`A${sr}:H${sr}`,`F${sr+1}:H${sr+1}`,`A${out.length}:C${out.length}`];
-  lpxDownload(lpxWorkbook([{name:'Sick Leave',ltr:true,portrait:true,cols:[6,30,11,12,13,13,14,28],rows:out,merges,freeze:4}]),`Group_A_Sick_Leave_${file}.xlsx`);
+  out.push({height:22,cells:[E('Total','num'),E('','num'),E('','num'),E(sum('n'),'num'),E(sum('d'),'num'),E('','num'),E('','num'),E('','num')]});
+  const sr=sumStart+2,merges=['A1:H1','A2:H2',`A${sr}:H${sr}`,`E${sr+1}:H${sr+1}`,`A${out.length}:C${out.length}`];
+  lpxDownload(lpxWorkbook([{name:'M time',ltr:true,portrait:true,cols:[6,30,11,12,13,13,14,28],rows:out,merges,freeze:4}]),`Group_A_M_time_${file}.xlsx`);
   closeModal('sickReportModal');
 }
