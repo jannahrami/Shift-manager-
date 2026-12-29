@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261221d">
+  <link rel="stylesheet" href="css/app.css?v=20261229a">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -636,6 +636,8 @@
     <h3 id="leaveModalTitle">إضافة إجازة</h3>
     <div class="form">
       <select id="leaveEmployee"></select>
+      <label class="small-note">نوع الإجازة</label>
+      <select id="leaveType"><option value="">سنوية (تنخصم من الرصيد)</option><option value="sick">مرضية (لا تنخصم من الرصيد)</option></select>
       <label class="small-note">بداية الإجازة</label>
       <input type="text" id="leaveStart" placeholder="اختر تاريخ البداية" readonly onclick="openShiftDatePicker('leaveStart')">
       <label class="small-note">نهاية الإجازة</label>
@@ -854,10 +856,10 @@
 </div>
 
 <script src="js/1-core.js?v=20261221a"></script>
-<script src="js/2-dashboard-calendar.js?v=20261221d"></script>
+<script src="js/2-dashboard-calendar.js?v=20261229a"></script>
 <script src="js/3-employees-reports.js?v=20261221a"></script>
-<script src="js/4-leaves-roster.js?v=20261221a"></script>
-<script src="js/5-views-leaveplan-save.js?v=20261221a"></script>
+<script src="js/4-leaves-roster.js?v=20261229a"></script>
+<script src="js/5-views-leaveplan-save.js?v=20261229a"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
 <script src="js/9-gate-supplies.js?v=20261203i"></script>

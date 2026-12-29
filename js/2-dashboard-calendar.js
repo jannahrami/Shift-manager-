@@ -178,7 +178,7 @@ function renderInsightsYearEnd(ye=insYearEnd()){
 
 function exportLeaveInsightsPDF(){
   const today=todayISO(),year=today.slice(0,4),yearStart=year+'-01-01',yearEnd=year+'-12-31',total=state.employees.length;
-  const yearLeaves=state.leaves.filter(l=>l.start<=yearEnd&&l.end>=yearStart);
+  const yearLeaves=state.leaves.filter(l=>l.type!=='sick'&&l.start<=yearEnd&&l.end>=yearStart);
   const takenLeaves=yearLeaves.filter(l=>l.start<=today);
   const needs=state.employees.filter(e=>(Number(e.leaveBalance)||0)>9).sort((a,b)=>Number(b.leaveBalance)-Number(a.leaveBalance));
   const excessDays=needs.reduce((sum,e)=>sum+Math.max(0,(Number(e.leaveBalance)||0)-9),0);
@@ -314,7 +314,7 @@ function renderLeaveCalendar(){
       const e=state.employees.find(x=>x.id===l.employeeId);if(!e)return '';
       const type=l.start===date?'start':l.end===date?'end':'active';
       const displayName=rosterEmployeeName(e);
-      return `<button class="calendar-event ${type}" title="${esc(displayName)}" onclick="openEmployeeProfile('${e.id}')">${esc(displayName)}</button>`;
+      return `<button class="calendar-event ${type}${l.type==='sick'?' sick':''}" title="${esc(displayName)}${l.type==='sick'?' · إجازة مرضية':''}" onclick="openEmployeeProfile('${e.id}')">${l.type==='sick'?'🩺 ':''}${esc(displayName)}</button>`;
     }).join('');
     const shiftTag=`<div class="calendar-shift-tag ${groupShift.cls}" title="${groupShift.name}"><span>${groupShift.code}</span><small>${groupShift.arabic}</small></div>`;
     html+=`<div class="calendar-day ${date===todayISO()?'today':''} ${capacityClass}"><div class="calendar-day-number">${dayLabel}</div>${shiftTag}${capacityLabel}${events}</div>`;

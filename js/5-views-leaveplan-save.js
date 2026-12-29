@@ -767,6 +767,7 @@ function openLeaveModal(id=null){
   document.getElementById('leaveStart').value=leave?.start||'';
   document.getElementById('leaveEnd').value=leave?.end||'';
   document.getElementById('leaveNote').value=leave?.note||'';
+  document.getElementById('leaveType').value=leave?.type==='sick'?'sick':'';
   document.getElementById('leaveModal').classList.add('show');
 }
 function openShiftModal(){refreshSelects();document.getElementById('shiftModal').classList.add('show')}
@@ -814,7 +815,7 @@ function checkLeaveCapacity(employeeId,start,end,excludeId=null){
   return {employeeConflict,blocked,full};
 }
 function leaveChargedDays(leave){
-  if(!leave)return 0;
+  if(!leave||leave.type==='sick')return 0; // المرضية لا تنخصم من الرصيد
   if(leave.pendingChargeYear)return Math.max(0,Number(leave.balanceDaysCharged)||0); // الجزء المخصوم فعلاً (لإجازة تعدّي السنة)
   const stored=Number(leave.balanceDaysCharged);
   if(Number.isFinite(stored)&&stored>0)return stored;
@@ -834,27 +835,27 @@ function saveLeave(){
     const more=check.blocked.length>5?`\nو${check.blocked.length-5} أيام أخرى`:'';
     if(!confirm(`تنبيه: سيتجاوز عدد المجازين الحد الأعلى وهو 6.\n\nالأيام المتعارضة:\n${dates}${more}\n\nهل تريد الإضافة رغم ذلك؟`))return;
   }else if(check.full.length&&!confirm(`تنبيه: سيصل عدد المجازين إلى الحد الأعلى 6 موظفين خلال ${check.full.length} يوم. هل تريد المتابعة والإضافة؟`))return;
-  const newDays=diffDays(end,start)+1;
-  const curYear=new Date().getFullYear(),futureYear=Number(start.slice(0,4))>curYear?Number(start.slice(0,4)):0;
+  const newDays=diffDays(end,start)+1,isSick=document.getElementById('leaveType').value==='sick';
+  const curYear=new Date().getFullYear(),futureYear=!isSick&&Number(start.slice(0,4))>curYear?Number(start.slice(0,4)):0;
   /* إجازة تبدأ هالسنة وتكمّل السنة الجاية: أيام هالسنة تنخصم الحين، والباقي ينخصم من رصيد السنة الجديدة (1 يناير) */
-  const splitNext=!futureYear&&Number(start.slice(0,4))===curYear&&Number(end.slice(0,4))>curYear?newDays-(diffDays(`${curYear}-12-31`,start)+1):0;
-  const chargeNow=futureYear?0:newDays-splitNext;
+  const splitNext=!isSick&&!futureYear&&Number(start.slice(0,4))===curYear&&Number(end.slice(0,4))>curYear?newDays-(diffDays(`${curYear}-12-31`,start)+1):0;
+  const chargeNow=isSick||futureYear?0:newDays-splitNext;
   const oldLeave=editingLeaveId?state.leaves.find(l=>l.id===editingLeaveId):null;
   const oldCharged=leaveChargedDays(oldLeave);
   const oldEmployee=oldLeave?state.employees.find(e=>e.id===oldLeave.employeeId):null;
   const employee=state.employees.find(e=>e.id===employeeId);
   const available=(Number(employee?.leaveBalance)||0)+(oldLeave?.employeeId===employeeId?oldCharged:0);
-  if(!futureYear&&chargeNow>available&&!confirm(`تنبيه: مدة الإجازة ${chargeNow} يوم${splitNext?` (من رصيد ${curYear}، و${splitNext} يوم من رصيد ${curYear+1})`:''} بينما الرصيد المتاح ${formatDays(available)} يوم.\nسيصبح الرصيد سالبًا. هل تريد المتابعة؟`))return;
+  if(!isSick&&!futureYear&&chargeNow>available&&!confirm(`تنبيه: مدة الإجازة ${chargeNow} يوم${splitNext?` (من رصيد ${curYear}، و${splitNext} يوم من رصيد ${curYear+1})`:''} بينما الرصيد المتاح ${formatDays(available)} يوم.\nسيصبح الرصيد سالبًا. هل تريد المتابعة؟`))return;
   if(oldLeave&&oldEmployee)oldEmployee.leaveBalance=(Number(oldEmployee.leaveBalance)||0)+oldCharged;
   if(employee&&chargeNow)employee.leaveBalance=(Number(employee.leaveBalance)||0)-chargeNow;
-  const leaveData={employeeId,start,end,note:document.getElementById('leaveNote').value.trim(),balanceDaysCharged:chargeNow,...(futureYear?{pendingChargeYear:futureYear,pendingChargeDays:newDays}:splitNext?{pendingChargeYear:curYear+1,pendingChargeDays:splitNext}:{pendingChargeYear:undefined,pendingChargeDays:undefined})};
+  const leaveData={employeeId,start,end,type:isSick?'sick':undefined,note:document.getElementById('leaveNote').value.trim(),balanceDaysCharged:chargeNow,...(futureYear?{pendingChargeYear:futureYear,pendingChargeDays:newDays}:splitNext?{pendingChargeYear:curYear+1,pendingChargeDays:splitNext}:{pendingChargeYear:undefined,pendingChargeDays:undefined})};
   if(editingLeaveId){
     const index=state.leaves.findIndex(l=>l.id===editingLeaveId);
     if(index>=0)state.leaves[index]={...state.leaves[index],...leaveData};
   }else{
     state.leaves.push({id:crypto.randomUUID(),...leaveData});
   }
-  document.getElementById('leaveStart').value='';document.getElementById('leaveEnd').value='';document.getElementById('leaveNote').value='';
+  document.getElementById('leaveStart').value='';document.getElementById('leaveEnd').value='';document.getElementById('leaveNote').value='';document.getElementById('leaveType').value='';
   editingLeaveId=null;
   closeModal('leaveModal'); save();
 }

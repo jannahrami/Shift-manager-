@@ -37,7 +37,7 @@ function renderLeaves(){
           <div><div class="name">${esc(e.name)}</div><div class="meta">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div></div>
         </div>
         <div style="display:flex;gap:6px;align-items:center">
-          <span class="badge ${statusClass}">${label}</span>
+          ${l.type==='sick'?'<span class="badge leave-sick">مرضية</span>':''}<span class="badge ${statusClass}">${label}</span>
           <button class="secondary" onclick="openLeaveModal('${l.id}')">تعديل</button>
           <button class="secondary danger" onclick="deleteLeave('${l.id}')">حذف</button>
         </div>
