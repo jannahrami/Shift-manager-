@@ -460,7 +460,17 @@ function todaySummaryItemsTyped(){
   if(shift)items.push({type:'shift',text:shift.title});
   personalNotesForToday().forEach(n=>items.push({type:'personal',text:n.text}));
   upcomingLeaveReminders().forEach(text=>items.push({type:'leave',text}));
+  lateCounselingAlerts().forEach(a=>items.push({type:'late',text:`${a.name}: تأخر ${a.n} مرات (${a.year}) — يحتاج Counseling Session`,emp:a.id}));
   return items;
+}
+/* 3 تأخيرات أو أكثر هالسنة بعد آخر Counseling Session ← تنبيه */
+function lateCounselingAlerts(){
+  const y=todayISO().slice(0,4),recs=(state.records||[]).filter(r=>String(r.date||'').slice(0,4)===y);
+  return state.employees.map(e=>{
+    const mine=recs.filter(r=>r.employeeId===e.id),lastC=mine.filter(r=>r.type==='Counseling Session').map(r=>r.date).sort().pop()||'';
+    const n=mine.filter(r=>r.type==='Late'&&r.date>lastC).length;
+    return n>=3?{id:e.id,name:e.nameAr||e.name,n,year:y}:null;
+  }).filter(Boolean).sort((a,b)=>b.n-a.n);
 }
 function renderLatestUpdatesCard(){
   const box=document.getElementById('latestUpdatesBox');if(!box)return;
@@ -471,8 +481,8 @@ function renderConditionalReminder(){
   const box=document.getElementById('conditionalShiftReminder');if(!box)return;
   const items=todaySummaryItemsTyped();
   box.style.display=items.length?'flex':'none';
-  const REMINDER_ICON={shift:'🛡️',personal:'📝',leave:'🧳'};
-  box.innerHTML=items.map(i=>`<span>${REMINDER_ICON[i.type]||'📋'} ${esc(i.text)}</span>`).join('');
+  const REMINDER_ICON={shift:'🛡️',personal:'📝',leave:'🧳',late:'⚠️'};
+  box.innerHTML=items.map(i=>i.emp?`<span class="late-alert" role="button" tabindex="0" onclick="openEmployeeProfile('${i.emp}')">${REMINDER_ICON[i.type]} ${esc(i.text)}</span>`:`<span>${REMINDER_ICON[i.type]||'📋'} ${esc(i.text)}</span>`).join('');
 }
 function reminderItemHtml(name,meta){return `<div class="reminder-item"><div class="rt-name">${esc(name)}</div><div class="rt-meta">${esc(meta)}</div></div>`}
 function reminderEmpty(){return '<div class="reminder-item rt-meta">لا يوجد</div>'}

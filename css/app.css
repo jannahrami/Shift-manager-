@@ -1567,3 +1567,5 @@
 .calendar-event.sick{background:#fecaca!important;box-shadow:inset -3px 0 #dc2626!important;color:#7f1d1d}
 .badge.leave-sick{background:#fee2e2;color:#b91c1c}
 .sick-dates{display:flex;flex-direction:column;gap:2px;margin-top:3px;font-size:12px;color:#b91c1c}
+.late-alert{cursor:pointer;color:#b91c1c!important;font-weight:700}
+.late-alert:hover{text-decoration:underline}
