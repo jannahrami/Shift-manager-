@@ -1581,3 +1581,6 @@
 .att-table .att-name{text-align:right}.att-table .att-name a{color:inherit;font-weight:700;text-decoration:none}.att-table .att-name a:hover{text-decoration:underline}
 .att-table tfoot td{font-weight:800;border-top:2px solid var(--line)}.att-table .att-warn{color:#b91c1c;font-weight:800}
 .profile-year{display:inline-flex;gap:4px;flex-wrap:wrap}.py-btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}.py-btn.on{background:var(--primary,#0f5a5f);color:#fff;border-color:transparent}
+.top-alerts{background:#fef2f2;border:1px solid #fecaca;border-right:5px solid #dc2626;border-radius:14px;padding:10px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:6px}
+.top-alerts .ta-head{font-weight:800;color:#991b1b;font-size:14px}
+.top-alerts .ta-item{all:unset;cursor:pointer;color:#b91c1c;font-weight:700;font-size:14px;line-height:1.6}.top-alerts .ta-item:hover{text-decoration:underline}

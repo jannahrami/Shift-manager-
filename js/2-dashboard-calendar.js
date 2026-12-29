@@ -460,7 +460,6 @@ function todaySummaryItemsTyped(){
   if(shift)items.push({type:'shift',text:shift.title});
   personalNotesForToday().forEach(n=>items.push({type:'personal',text:n.text}));
   upcomingLeaveReminders().forEach(text=>items.push({type:'leave',text}));
-  lateCounselingAlerts().forEach(a=>items.push({type:'late',text:`${a.name}: تأخر ${a.n} مرات (${a.year}) — يحتاج Counseling Session`,emp:a.id}));
   return items;
 }
 /* 3 تأخيرات أو أكثر هالسنة بعد آخر Counseling Session ← تنبيه */
@@ -477,7 +476,14 @@ function renderLatestUpdatesCard(){
   const latest=[...state.updates].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,3);
   box.innerHTML=latest.length?latest.map(u=>reminderItemHtml(u.text,fmtDate(String(u.createdAt).slice(0,10)))).join(''):reminderEmpty();
 }
+function renderTopAlerts(){
+  const box=document.getElementById('topAlerts');if(!box)return;
+  const list=typeof isAdmin==='function'&&!isAdmin()?[]:[...lateCounselingAlerts().map(a=>({id:a.id,t:`${a.name}: تأخر ${a.n} مرات (${a.year}) — يحتاج Counseling Session`})),...(typeof excuseHoursAlerts==='function'?excuseHoursAlerts():[]).map(a=>({id:a.id,t:`${a.name}: استئذان ${fmtMins(a.m)} هذا الشهر — تعدّى 8 ساعات`}))];
+  box.style.display=list.length?'':'none';
+  box.innerHTML=list.length?`<div class="ta-head">⚠️ تنبيهات (${list.length})</div>${list.map(a=>`<button type="button" class="ta-item" onclick="openEmployeeProfile('${a.id}')">${esc(a.t)}</button>`).join('')}`:'';
+}
 function renderConditionalReminder(){
+  renderTopAlerts();
   const box=document.getElementById('conditionalShiftReminder');if(!box)return;
   const items=todaySummaryItemsTyped();
   box.style.display=items.length?'flex':'none';

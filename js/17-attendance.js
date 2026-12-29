@@ -5,8 +5,6 @@ function excuseHoursAlerts(){
   (state.records||[]).filter(r=>r.type==='Excuse'&&String(r.date||'').slice(0,7)===mo).forEach(r=>by.set(r.employeeId,(by.get(r.employeeId)||0)+(Number(r.minutes)||0)));
   return [...by].filter(([,m])=>m>EXCUSE_MONTH_LIMIT).map(([id,m])=>{const e=state.employees.find(x=>x.id===id);return e?{id,name:e.nameAr||e.name,m}:null}).filter(Boolean).sort((a,b)=>b.m-a.m);
 }
-/* نضيف التنبيه لشريط تذكير اليوم */
-{const _t=window.todaySummaryItemsTyped;if(typeof _t==='function')window.todaySummaryItemsTyped=function(){const items=_t();excuseHoursAlerts().forEach(a=>items.push({type:'late',text:`${a.name}: استئذان ${fmtMins(a.m)} هذا الشهر — تعدّى 8 ساعات`,emp:a.id}));return items}}
 
 /* تقرير الحضور الشهري */
 function attendanceRange(){
