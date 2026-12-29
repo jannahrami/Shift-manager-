@@ -38,11 +38,11 @@ function exportAttendanceReport(){
   const fd=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`},title=`${fd(from)} – ${fd(to)}`;
   const out=[{height:30,cells:[E('Group A — Attendance Report','title'),...blank('title')]},
     {height:20,cells:[E(title,'sub'),...blank('sub')]},{cells:[]},
-    {height:30,cells:['#','Employee Name','Badge','Late (times)','Late (time)','Excuse (times)','Excuse (time)','M time (days)','Counseling'].map(v=>E(v,'head'))}];
+    {height:36,cells:['#','Employee Name','Badge','Late\nNo. of Times','Late\nTotal Hours','Excuse\nNo. of Times','Excuse\nTotal Hours','M time\nNo. of Days','Counseling\nNo. of Times'].map(v=>E(v,'head'))}];
   rows.forEach((r,i)=>{const z=i%2?'zebraC':'bodyC',v=n=>n||'';out.push({height:20,cells:[E(i+1,z),E(r.e.name,i%2?'zebra':'body'),E(String(r.e.empId||''),z),E(v(r.ln),z),E(r.lm?hm(r.lm):'',z),E(v(r.xn),z),E(r.xm?hm(r.xm):'',z),E(v(r.mt),z),E(v(r.cs),z)]})});
   const S=k=>rows.reduce((n,r)=>n+r[k],0);
   out.push({height:22,cells:[E('Total','num'),E('','num'),E('','num'),E(S('ln'),'num'),E(hm(S('lm')),'num'),E(S('xn'),'num'),E(hm(S('xm')),'num'),E(S('mt'),'num'),E(S('cs'),'num')]});
-  lpxDownload(lpxWorkbook([{name:'Attendance',ltr:true,cols:[5,30,10,11,11,12,12,13,11],rows:out,merges:['A1:I1','A2:I2',`A${out.length}:C${out.length}`],freeze:4}]),`Group_A_Attendance_${from}_to_${to}.xlsx`);
+  lpxDownload(lpxWorkbook([{name:'Attendance',ltr:true,cols:[5,30,10,13,13,13,13,13,13],rows:out,merges:['A1:I1','A2:I2',`A${out.length}:C${out.length}`],freeze:4}]),`Group_A_Attendance_${from}_to_${to}.xlsx`);
 }
 {const _s=window.selectReportType;window.selectReportType=function(type,btn){_s(type,btn);if(type==='attendance'){const f=document.getElementById('attFrom'),t=document.getElementById('attTo');if(!f.value)f.value=todayISO().slice(0,8)+'01';if(!t.value)t.value=todayISO();renderAttendanceReport()}}}
 
