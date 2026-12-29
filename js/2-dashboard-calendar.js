@@ -463,13 +463,39 @@ function todaySummaryItemsTyped(){
   return items;
 }
 /* 3 تأخيرات أو أكثر هالسنة بعد آخر Counseling Session ← تنبيه */
+/* ===== سلّم الانضباط للتأخير (يصفر كل سنة) =====
+   3 تأخيرات ← Counseling. بعدها كل ما يوصل مجموع دقايق التأخير من بعد آخر إجراء 30 د أو أكثر ← الخطوة اللي بعدها:
+   Memo ← Memo ← Memo ← Warning Notice ← Dismissal Warning.
+   الـ Memo ينتهي لو مرت 3 شهور من آخر Memo بدون أي تأخير: يبقى في السجل بس ما ينحسب، ويرجع الموظف لبعد الـ Counseling. */
+const LADDER_MIN=30,LADDER_ACTIONS=['Counseling Session','Memo to File','Warning Notice','Dismissal Warning'];
+function addMonthsISO(d,n){const [y,m,dd]=d.split('-').map(Number),t=new Date(Date.UTC(y,m-1+n,1)),last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();t.setUTCDate(Math.min(dd,last));return t.toISOString().slice(0,10)}
+function lateLadder(empId,asOf){
+  asOf=asOf||todayISO();const y=asOf.slice(0,4);
+  const rs=(state.records||[]).filter(r=>r.employeeId===empId&&String(r.date||'').slice(0,4)===y&&r.date<=asOf);
+  const lates=rs.filter(r=>r.type==='Late').sort((a,b)=>a.date.localeCompare(b.date)),acts=rs.filter(r=>LADDER_ACTIONS.includes(r.type)).sort((a,b)=>a.date.localeCompare(b.date));
+  const lateIn=(a,b)=>lates.some(l=>l.date>a&&l.date<=b);
+  let C=null,memos=[],W=null,D=null,expired=0,lastAct='';
+  const expireCheck=until=>{if(W||!memos.length)return;const lm=memos[memos.length-1].date,end=addMonthsISO(lm,3);if(end<=until&&!lateIn(lm,end)){expired+=memos.length;memos=[]}};
+  acts.forEach(a=>{expireCheck(a.date);if(a.type==='Counseling Session')C=C||a;else if(a.type==='Memo to File')memos.push(a);else if(a.type==='Warning Notice')W=W||a;else D=D||a;lastAct=a.date});
+  expireCheck(asOf);
+  const since=lates.filter(l=>l.date>lastAct),mins=since.reduce((n,l)=>n+(Number(l.minutes)||0),0);
+  let need=null,label='';
+  if(!C&&!memos.length&&!W&&!D){if(lates.length>=3){need='Counseling Session';label='Counseling Session'}}
+  else if(mins>=LADDER_MIN&&!D){
+    if(!W&&memos.length<3){need='Memo to File';label=`Memo to File (${['الأول','الثاني','الثالث'][memos.length]})`}
+    else if(!W){need='Warning Notice';label='Warning Notice'}
+    else{need='Dismissal Warning';label='Dismissal Warning'}
+  }
+  const stage=D?'Dismissal Warning':W?'Warning Notice':memos.length?`Memo ${memos.length}/3`:C?'Counseling':'—';
+  const memoEnds=!W&&memos.length?addMonthsISO(memos[memos.length-1].date,3):'';
+  return {year:y,lates:lates.length,C:!!C,memos:memos.length,W:!!W,D:!!D,expired,stage,since:since.length,mins,need,label,memoEnds,afterD:!!D&&mins>=LADDER_MIN};
+}
 function lateCounselingAlerts(){
-  const y=todayISO().slice(0,4),recs=(state.records||[]).filter(r=>String(r.date||'').slice(0,4)===y);
-  return state.employees.map(e=>{
-    const mine=recs.filter(r=>r.employeeId===e.id),lastC=mine.filter(r=>r.type==='Counseling Session').map(r=>r.date).sort().pop()||'';
-    const n=mine.filter(r=>r.type==='Late'&&r.date>lastC).length;
-    return n>=3?{id:e.id,name:e.nameAr||e.name,n,year:y}:null;
-  }).filter(Boolean).sort((a,b)=>b.n-a.n);
+  return state.employees.map(e=>{const L=lateLadder(e.id),name=e.nameAr||e.name;
+    if(L.need==='Counseling Session')return {id:e.id,name,n:L.lates,year:L.year,need:L.need,text:`${name}: تأخر ${L.lates} مرات (${L.year}) — يحتاج Counseling Session`};
+    if(L.need)return {id:e.id,name,n:L.since,year:L.year,need:L.need,text:`${name}: تأخير ${fmtMins(L.mins)} بعد ${L.stage==='Counseling'?'الـ Counseling':L.stage} — يحتاج ${L.label}`};
+    if(L.afterD)return {id:e.id,name,n:L.since,year:L.year,need:'',text:`${name}: تأخير ${fmtMins(L.mins)} بعد Dismissal Warning — راجع الإدارة`};
+    return null}).filter(Boolean);
 }
 function renderLatestUpdatesCard(){
   const box=document.getElementById('latestUpdatesBox');if(!box)return;
@@ -478,7 +504,7 @@ function renderLatestUpdatesCard(){
 }
 function renderTopAlerts(){
   const box=document.getElementById('topAlerts');if(!box)return;
-  const list=typeof isAdmin==='function'&&!isAdmin()?[]:[...lateCounselingAlerts().map(a=>({id:a.id,t:`${a.name}: تأخر ${a.n} مرات (${a.year}) — يحتاج Counseling Session`})),...(typeof excuseHoursAlerts==='function'?excuseHoursAlerts():[]).map(a=>({id:a.id,t:`${a.name}: استئذان ${fmtMins(a.m)} هذا الشهر — تعدّى 8 ساعات`}))];
+  const list=typeof isAdmin==='function'&&!isAdmin()?[]:[...lateCounselingAlerts().map(a=>({id:a.id,t:a.text})),...(typeof excuseHoursAlerts==='function'?excuseHoursAlerts():[]).map(a=>({id:a.id,t:`${a.name}: استئذان ${fmtMins(a.m)} هذا الشهر — تعدّى 8 ساعات`}))];
   box.style.display=list.length?'':'none';
   box.innerHTML=list.length?`<div class="ta-head">⚠️ تنبيهات (${list.length})</div>${list.map(a=>`<button type="button" class="ta-item" onclick="openEmployeeProfile('${a.id}')">${esc(a.t)}</button>`).join('')}`:'';
 }
