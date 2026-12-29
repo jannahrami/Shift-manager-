@@ -711,6 +711,12 @@ function rosterInheritRequirements(req){
 
 /* ===== الإجازات المرضية: أيام داخل فترة + تقرير Excel ===== */
 function sickDaysIn(l,from,to){const a=l.start>from?l.start:from,b=l.end<to?l.end:to;return b>=a?diffDays(b,a)+1:0}
+/* كل عناصر المرضية في فترة: إجازات مرضية + سجلات M time (كل سجل = يوم) */
+function sickItems(empId,from,to){
+  const lv=state.leaves.filter(l=>l.type==='sick'&&(!empId||l.employeeId===empId)&&l.start<=to&&l.end>=from).map(l=>({kind:'leave',employeeId:l.employeeId,start:l.start,end:l.end,days:sickDaysIn(l,from,to),full:diffDays(l.end,l.start)+1,note:l.note||''}));
+  const mt=(state.records||[]).filter(r=>r.type==='M time'&&(!empId||r.employeeId===empId)&&r.date>=from&&r.date<=to).map(r=>({kind:'mtime',employeeId:r.employeeId,start:r.date,end:r.date,days:1,full:1,note:r.note||''}));
+  return [...lv,...mt].sort((a,b)=>a.start.localeCompare(b.start));
+}
 function openSickReport(){
   const m=document.getElementById('leaveMonthFilter')?.value||todayISO().slice(0,7);
   document.getElementById('sickMonth').value=m;document.getElementById('sickYear').value=m.slice(0,4);
@@ -723,22 +729,23 @@ function exportSickReport(){
   let from,to,title,file;
   if(isYear){const y=String(document.getElementById('sickYear').value||'').trim();if(!/^\d{4}$/.test(y)){alert('اكتب السنة');return}from=y+'-01-01';to=y+'-12-31';title=`Year ${y}`;file=y}
   else{const m=document.getElementById('sickMonth').value;if(!m){alert('اختر الشهر');return}const [yy,mm]=m.split('-').map(Number);from=m+'-01';to=m+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');title=new Date(yy,mm-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});file=m}
-  const rows=state.leaves.filter(l=>l.type==='sick'&&l.start<=to&&l.end>=from).map(l=>({l,e:state.employees.find(x=>x.id===l.employeeId)})).filter(x=>x.e).sort((a,b)=>a.l.start.localeCompare(b.l.start)||String(a.e.name).localeCompare(String(b.e.name)));
-  if(!rows.length){alert('لا توجد إجازات مرضية في الفترة المحددة');return}
+  const rows=sickItems('',from,to).map(l=>({l,e:state.employees.find(x=>x.id===l.employeeId)})).filter(x=>x.e).sort((a,b)=>a.l.start.localeCompare(b.l.start)||String(a.e.name).localeCompare(String(b.e.name)));
+  if(!rows.length){alert('لا توجد مرضيات أو M time في الفترة المحددة');return}
   const E=(v,s)=>({v,s}),fd=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`};
-  const out=[{height:30,cells:[E('Group A — Sick Leave Report','title'),E('','title'),E('','title'),E('','title'),E('','title'),E('','title'),E('','title')]},
-    {height:20,cells:[E(`${title}  ·  ${fd(from)} – ${fd(to)}`,'sub'),E('','sub'),E('','sub'),E('','sub'),E('','sub'),E('','sub'),E('','sub')]},
+  const N=8,blank=s=>Array.from({length:N-1},()=>E('',s));
+  const out=[{height:30,cells:[E('Group A — Sick Leave Report','title'),...blank('title')]},
+    {height:20,cells:[E(`${title}  ·  ${fd(from)} – ${fd(to)}`,'sub'),...blank('sub')]},
     {cells:[]},
-    {height:24,cells:['#','Employee Name','Badge','From','To','Days in Period','Note'].map(v=>E(v,'head'))}];
-  rows.forEach(({l,e},i)=>{const z=i%2?'zebraC':'bodyC';out.push({height:20,cells:[E(i+1,z),E(e.name,i%2?'zebra':'body'),E(String(e.empId||''),z),E(fd(l.start),z),E(fd(l.end),z),E(sickDaysIn(l,from,to),z),E(l.note||'',i%2?'zebraWrap':'wrap')]})});
+    {height:24,cells:['#','Employee Name','Badge','Type','From','To','Days in Period','Note'].map(v=>E(v,'head'))}];
+  rows.forEach(({l,e},i)=>{const z=i%2?'zebraC':'bodyC';out.push({height:20,cells:[E(i+1,z),E(e.name,i%2?'zebra':'body'),E(String(e.empId||''),z),E(l.kind==='mtime'?'M time':'Sick Leave',z),E(fd(l.start),z),E(fd(l.end),z),E(l.days,z),E(l.note||'',i%2?'zebraWrap':'wrap')]})});
   const sumStart=out.length;
-  out.push({cells:[]},{height:24,cells:[E('Summary per Employee','head'),E('','head'),E('','head'),E('','head'),E('','head'),E('','head'),E('','head')]},
-    {height:22,cells:['#','Employee Name','Badge','Times','Total Days','',''].map(v=>E(v,'head'))});
-  const by=new Map();rows.forEach(({l,e})=>{const k=e.id,c=by.get(k)||{e,n:0,d:0};c.n++;c.d+=sickDaysIn(l,from,to);by.set(k,c)});
-  [...by.values()].sort((a,b)=>b.d-a.d).forEach((c,i)=>{const z=i%2?'zebraC':'bodyC';out.push({height:20,cells:[E(i+1,z),E(c.e.name,i%2?'zebra':'body'),E(String(c.e.empId||''),z),E(c.n,z),E(c.d,z),E('',z),E('',z)]})});
-  const total=[...by.values()].reduce((n,c)=>n+c.d,0);
-  out.push({height:22,cells:[E('Total','num'),E('','num'),E('','num'),E(rows.length,'num'),E(total,'num'),E('','num'),E('','num')]});
-  const sr=sumStart+2,merges=['A1:G1','A2:G2',`A${sr}:G${sr}`,`E${sr+1}:G${sr+1}`,`A${out.length}:C${out.length}`];
-  lpxDownload(lpxWorkbook([{name:'Sick Leave',ltr:true,portrait:true,cols:[6,32,12,14,14,15,30],rows:out,merges,freeze:4}]),`Group_A_Sick_Leave_${file}.xlsx`);
+  out.push({cells:[]},{height:24,cells:[E('Summary per Employee','head'),...blank('head')]},
+    {height:22,cells:['#','Employee Name','Badge','Sick Leaves','M time','Total Days','',''].map(v=>E(v,'head'))});
+  const by=new Map();rows.forEach(({l,e})=>{const k=e.id,c=by.get(k)||{e,n:0,m:0,d:0};if(l.kind==='mtime')c.m++;else c.n++;c.d+=l.days;by.set(k,c)});
+  [...by.values()].sort((a,b)=>b.d-a.d).forEach((c,i)=>{const z=i%2?'zebraC':'bodyC';out.push({height:20,cells:[E(i+1,z),E(c.e.name,i%2?'zebra':'body'),E(String(c.e.empId||''),z),E(c.n,z),E(c.m,z),E(c.d,z),E('',z),E('',z)]})});
+  const V=[...by.values()],sum=f=>V.reduce((n,c)=>n+c[f],0);
+  out.push({height:22,cells:[E('Total','num'),E('','num'),E('','num'),E(sum('n'),'num'),E(sum('m'),'num'),E(sum('d'),'num'),E('','num'),E('','num')]});
+  const sr=sumStart+2,merges=['A1:H1','A2:H2',`A${sr}:H${sr}`,`F${sr+1}:H${sr+1}`,`A${out.length}:C${out.length}`];
+  lpxDownload(lpxWorkbook([{name:'Sick Leave',ltr:true,portrait:true,cols:[6,30,11,12,13,13,14,28],rows:out,merges,freeze:4}]),`Group_A_Sick_Leave_${file}.xlsx`);
   closeModal('sickReportModal');
 }
