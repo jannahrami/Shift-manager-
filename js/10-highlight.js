@@ -12,13 +12,15 @@ function hlData(emp,year){
   const count=m=>recs.filter(x=>(m.r||[]).includes(x.type)).length+achs.filter(x=>(m.a||[]).includes(x.type)).length;
   const blocks=HL_BLOCKS.map(([label,cols])=>({label,cols:cols.map(([h,m])=>({h,n:count(m)}))}));
   // كل الملاحظات والإنجازات بالتاريخ والتفاصيل (حتى اللي ما لها خانة في الأعلى)
-  const rows=[...recs.map(x=>({date:x.date,type:x.type,note:x.note,kind:'r'})),...achs.map(x=>({date:x.date,type:x.type,note:x.note,kind:'a'}))].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  return {name:emp.name||emp.nameAr||'',badge:emp.empId||'',blocks,rows};
+  const rows=[...recs.map(x=>({date:x.date,type:x.type,note:x.note,minutes:x.minutes,kind:'r'})),...achs.map(x=>({date:x.date,type:x.type,note:x.note,kind:'a'}))].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const tm=t=>recs.filter(x=>x.type===t).reduce((n,x)=>n+(Number(x.minutes)||0),0),hm=m=>m?`${Math.floor(m/60)}h ${m%60}m`:'—';
+  const time=`Late: ${hm(tm('Late'))}   ·   Excuse: ${hm(tm('Excuse'))}`;
+  return {name:emp.name||emp.nameAr||'',badge:emp.empId||'',blocks,rows,time};
 }
 function hlDate(d){const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[2]}.${m[3]}.${m[1]}`:String(d||'')}
 function hlSelected(){const id=document.getElementById('annualReportEmployee')?.value,year=Number(document.getElementById('annualReportYear')?.value);return {emp:state.employees.find(e=>e.id===id),year}}
 /* Remarks = نوع السجل (Late, Excuse...). النوع العام «Performance» ما يعني شي، فيطلع فاضي */
-function hlRemark(r){return /^performance$/i.test(String(r?.type||'').trim())?'':(r?.type||'')}
+function hlRemark(r){if(/^performance$/i.test(String(r?.type||'').trim()))return '';const m=Math.round(Number(r?.minutes)||0);return (r?.type||'')+(m?` (${Math.floor(m/60)?Math.floor(m/60)+'h ':''}${m%60?m%60+'m':''})`.replace(' )',')'):'')}
 /* داخل البرنامج */
 function renderAnnualEmployeeReport(){
   const {emp,year}=hlSelected(),box=document.getElementById('annualReportBox');if(!box)return;
@@ -29,6 +31,7 @@ function renderAnnualEmployeeReport(){
     <table class="hl-table"><colgroup><col style="width:19%">${'<col>'.repeat(7)}</colgroup>
       <tr><th class="hl-lab">Employee Name:</th><td class="hl-val" colspan="4">${esc(d.name)}</td><th class="hl-lab">Badge No.:</th><td class="hl-val" colspan="2">${esc(d.badge)}</td></tr>
       ${d.blocks.map(b=>`<tr><th class="hl-lab" rowspan="2">${esc(b.label)}</th>${b.cols.map(c=>`<th class="hl-cat">${esc(c.h)}</th>`).join('')}</tr><tr>${b.cols.map(c=>`<td class="hl-num">${n(c.n)}</td>`).join('')}</tr>`).join('')}
+      <tr><th class="hl-lab">Total Time</th><td class="hl-val" colspan="7">${esc(d.time)}</td></tr>
     </table>
     <table class="hl-table hl-perf"><colgroup><col style="width:19%"><col><col style="width:22%"></colgroup>
       <tr><th class="hl-lab">Date</th><th class="hl-lab">Performance ( Good , Bad )</th><th class="hl-lab">Remarks</th></tr>
@@ -36,6 +39,7 @@ function renderAnnualEmployeeReport(){
     </table></div>
     <div class="hl-mobile">
       <div class="hlm-head"><b>${esc(d.name)}</b><span>Badge #${esc(d.badge)} · ${year}</span></div>
+      <div class="hlm-block"><div class="hlm-title">Total Time</div><div class="hlm-row on"><span dir="ltr">${esc(d.time)}</span></div></div>
       ${d.blocks.map(b=>`<div class="hlm-block"><div class="hlm-title">${esc(b.label)}</div>${b.cols.map(c=>`<div class="hlm-row ${c.n?'on':''}"><span>${esc(c.h)}</span><b>${c.n||0}</b></div>`).join('')}</div>`).join('')}
       <div class="hlm-block"><div class="hlm-title">Performance ( Good , Bad )</div>
         ${d.rows.length?d.rows.map(r=>`<div class="hlm-card"><div class="hlm-date">${esc(hlDate(r.date))}</div><div class="hlm-text" dir="auto">${esc(r.note||r.type)}</div>${hlRemark(r)?`<div class="hlm-rem">${esc(hlRemark(r))}</div>`:''}</div>`).join(''):`<div class="hlm-empty">لا توجد ملاحظات أو إنجازات مسجلة في ${year}</div>`}
@@ -62,6 +66,7 @@ function hlSheet(emp,year){
   let r=row([E(`Security & Government Affairs Department\nSecurity Operation Section\nEmployee Highlight ${year}\nGroup-A`,'hl_title'),...blank8('hl_title').slice(1)],78);merges.push(`A${r}:H${r}`);
   r=row([E('Employee Name:','hl_lab'),E(d.name,'hl_val'),E('','hl_val'),E('','hl_val'),E('','hl_val'),E('Badge No.:','hl_lab'),E(d.badge===''?'':Number(d.badge)||d.badge,'hl_val'),E('','hl_val')],22);merges.push(`B${r}:E${r}`,`G${r}:H${r}`);
   d.blocks.forEach(b=>{const r1=row([E(b.label,'hl_lab'),...b.cols.map(c=>E(c.h,'hl_cat'))],32);row([E('','hl_lab'),...b.cols.map(c=>E(c.n||'','hl_num'))],22);merges.push(`A${r1}:A${r1+1}`)});
+  r=row([E('Total Time','hl_lab'),E(d.time,'hl_val'),...Array.from({length:6},()=>E('','hl_val'))],22);merges.push(`B${r}:H${r}`);
   row(Array.from({length:8},()=>E('','default')),8);
   r=row([E('Date','hl_lab'),E('Performance ( Good , Bad )','hl_lab'),...Array.from({length:5},()=>E('','hl_lab')),E('Remarks','hl_lab')],24);merges.push(`B${r}:G${r}`);
   const list=d.rows.length?d.rows:[];

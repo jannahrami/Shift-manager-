@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261229c">
+  <link rel="stylesheet" href="css/app.css?v=20261229d">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -181,7 +181,7 @@
       <div class="section">
         <div class="section-head"><h2>إضافة ملاحظة</h2></div>
         <div class="form">
-          <select id="recordType">
+          <select id="recordType" onchange="recordMinutesToggle()">
             <option value="Note">Note</option>
             <option value="Late">Late</option>
             <option value="Excuse">Excuse</option>
@@ -198,6 +198,7 @@
             <option value="Violation">Violation</option>
           </select>
           <input type="date" id="recordDate">
+          <input type="number" id="recordMinutes" min="1" step="1" inputmode="numeric" placeholder="المدة بالدقائق (مثال: 20 أو 120)" style="display:none" aria-label="المدة بالدقائق">
           <textarea id="recordNote" placeholder="تفاصيل / ملاحظة اختيارية"></textarea>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="recordSaveBtn" onclick="saveEmployeeRecord()">حفظ الملاحظة</button><button class="secondary" id="recordCancelBtn" style="display:none" onclick="cancelEditRecord()">إلغاء</button></div>
         </div>
@@ -873,13 +874,13 @@
 
 <script src="js/1-core.js?v=20261221a"></script>
 <script src="js/2-dashboard-calendar.js?v=20261229b"></script>
-<script src="js/3-employees-reports.js?v=20261229d"></script>
+<script src="js/3-employees-reports.js?v=20261229e"></script>
 <script src="js/4-leaves-roster.js?v=20261229c"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261229a"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
 <script src="js/9-gate-supplies.js?v=20261203i"></script>
-<script src="js/10-highlight.js?v=20261229a"></script>
+<script src="js/10-highlight.js?v=20261229b"></script>
 <script src="js/11-access-edit.js?v=20261204d"></script>
 <script src="js/12-fixed-posts.js?v=20261205b"></script>
 <script src="js/13-reference.js?v=20261207a"></script>
