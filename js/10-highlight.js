@@ -13,7 +13,7 @@ function hlData(emp,year){
   const blocks=HL_BLOCKS.map(([label,cols])=>({label,cols:cols.map(([h,m])=>({h,n:count(m)}))}));
   // كل الملاحظات والإنجازات بالتاريخ والتفاصيل (حتى اللي ما لها خانة في الأعلى)
   const rows=[...recs.map(x=>({date:x.date,type:x.type,note:x.note,minutes:x.minutes,kind:'r'})),...achs.map(x=>({date:x.date,type:x.type,note:x.note,kind:'a'}))].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  const tm=t=>recs.filter(x=>x.type===t).reduce((n,x)=>n+(Number(x.minutes)||0),0),hm=m=>m?`${Math.floor(m/60)}h ${m%60}m`:'—';
+  const tm=t=>recs.filter(x=>x.type===t).reduce((n,x)=>n+(Number(x.minutes)||0),0),hm=m=>!m?'—':m<60?`${m}m`:`${Math.floor(m/60)}h${m%60?` ${m%60}m`:''}`;
   const time=`Late: ${hm(tm('Late'))}   ·   Excuse: ${hm(tm('Excuse'))}`;
   return {name:emp.name||emp.nameAr||'',badge:emp.empId||'',blocks,rows,time};
 }
