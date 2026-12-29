@@ -160,7 +160,7 @@ function openEmployeeProfile(id){
   if(dateInput && !dateInput.value) dateInput.value=todayISO();
   const achievementDate=document.getElementById('achievementDate');
   if(achievementDate && !achievementDate.value) achievementDate.value=todayISO();
-  renderEmployeeProfile();
+  renderEmployeeProfile();if(typeof recordMinutesToggle==='function')recordMinutesToggle();
   showView('employeeProfileView');
 }
 
@@ -236,7 +236,7 @@ function renderEmployeeProfile(){
       <div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <span class="badge ${recordBadgeClass(r.type)}">${esc(r.type)}</span>
-          <span class="meta">${fmtDate(r.date)}</span>${r.minutes?`<span class="badge rec-mins">⏱️ ${fmtMins(r.minutes)}</span>`:''}
+          <span class="meta">${fmtDate(r.date)}</span>${r.minutes?`<span class="badge rec-mins">⏱️ ${fmtMins(r.minutes)}${r.arrivedAt?` · وصل <span dir="ltr">${esc(r.arrivedAt)}</span>`:r.fromTime?` · <span dir="ltr">${esc(r.fromTime)}–${esc(r.toTime)}</span>`:''}</span>`:''}
         </div>
         ${r.note?`<div class="meta" style="margin-top:8px;color:var(--text)">${esc(r.note)}</div>`:''}
       </div>
@@ -246,7 +246,29 @@ function renderEmployeeProfile(){
 
 /* مدة التأخير/الاستئذان بالدقائق */
 const MIN_TYPES=['Late','Excuse'];
-function recordMinutesToggle(){const t=document.getElementById('recordType')?.value,m=document.getElementById('recordMinutes');if(m)m.style.display=MIN_TYPES.includes(t)?'':'none'}
+function recordMinutesToggle(){const t=document.getElementById('recordType')?.value,m=document.getElementById('recordMinutes');if(m)m.style.display=MIN_TYPES.includes(t)?'':'none';recordTimeRefresh()}
+/* أوقات الشفتات: نعرف دوام اليوم ونحسب المدة من الوقت */
+const SHIFT_HOURS={M:['06:00','14:00'],A:['14:00','22:00'],N:['22:00','06:00']};
+const toMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?Number(m[1])*60+Number(m[2]):null};
+function recordShiftFor(date){const g=groupShiftForDate(date||todayISO());return {g,h:SHIFT_HOURS[g.code]||null}}
+function recordTimeRefresh(keep){
+  const t=document.getElementById('recordType')?.value,box=document.getElementById('recordTimeBox');if(!box)return;
+  if(!MIN_TYPES.includes(t)){box.style.display='none';return}
+  box.style.display='';const {g,h}=recordShiftFor(document.getElementById('recordDate').value);
+  document.getElementById('recordShiftInfo').innerHTML=h?`دوام هذا اليوم: <b>${g.code} · ${g.arabic}</b> <span dir="ltr">${h[0]}–${h[1]}</span>`:`<span style="color:#b45309">⚠ هذا اليوم ${g.arabic||'OFF'} — اكتب المدة يدوي أو الأوقات</span>`;
+  document.getElementById('recordLateRow').style.display=t==='Late'?'':'none';
+  document.getElementById('recordExcuseRow').style.display=t==='Excuse'?'':'none';
+  const to=document.getElementById('recordTo');if(t==='Excuse'&&!keep&&(!to.value||to.dataset.auto==='1')){to.value=h?h[1]:'';to.dataset.auto=h?'1':''}
+  recordTimeCalc();
+}
+function recordTimesClear(){['recordArrive','recordFrom','recordTo'].forEach(i=>{const x=document.getElementById(i);if(x)x.value=''});const c=document.getElementById('recordCalc');if(c)c.textContent='';recordTimeRefresh()}
+function recordTimeCalc(){
+  const t=document.getElementById('recordType').value,{h}=recordShiftFor(document.getElementById('recordDate').value),out=document.getElementById('recordCalc'),mins=document.getElementById('recordMinutes');
+  let m=null;
+  if(t==='Late'){const a=toMin(document.getElementById('recordArrive').value);if(a!=null&&h){let d=(a-toMin(h[0])+1440)%1440;m=d>720?0:d}}
+  if(t==='Excuse'){const f=toMin(document.getElementById('recordFrom').value),e=toMin(document.getElementById('recordTo').value);if(f!=null&&e!=null)m=(e-f+1440)%1440}
+  if(m!=null){mins.value=m||'';out.textContent=m?`المدة المحسوبة: ${fmtMins(m)}`:(t==='Late'?'وصل قبل أو مع بداية الشفت — ما فيه تأخير':'')}else out.textContent='';
+}
 function fmtMins(n){n=Math.round(Number(n)||0);const h=Math.floor(n/60),m=n%60;return h&&m?`${h} س ${m} د`:h?`${h} س`:`${m} د`}
 /* تعديل ملاحظة: تنحمّل في نموذج الإضافة فوق، والحفظ يغيّر نفس الملاحظة */
 let editingRecordId=null;
@@ -260,11 +282,12 @@ function editEmployeeRecord(id){
   const sel=document.getElementById('recordType');
   if(![...sel.options].some(o=>o.value===r.type))sel.add(new Option(r.type,r.type));
   sel.value=r.type;document.getElementById('recordDate').value=r.date||todayISO();document.getElementById('recordNote').value=r.note||'';
-  document.getElementById('recordMinutes').value=r.minutes||'';recordMinutesToggle();
+  document.getElementById('recordMinutes').value=r.minutes||'';document.getElementById('recordArrive').value=r.arrivedAt||'';document.getElementById('recordFrom').value=r.fromTime||'';document.getElementById('recordTo').value=r.toTime||'';
+  {const t=document.getElementById('recordType').value,m=document.getElementById('recordMinutes');m.style.display=MIN_TYPES.includes(t)?'':'none';recordTimeRefresh(true);if(!r.arrivedAt&&!r.fromTime)m.value=r.minutes||''}
   setRecordEditMode(id);sel.closest('.section')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function cancelEditRecord(){
-  setRecordEditMode(null);document.getElementById('recordNote').value='';document.getElementById('recordDate').value=todayISO();document.getElementById('recordMinutes').value='';
+  setRecordEditMode(null);document.getElementById('recordNote').value='';document.getElementById('recordDate').value=todayISO();document.getElementById('recordMinutes').value='';recordTimesClear();
 }
 function saveEmployeeRecord(){
   if(!selectedEmployeeId){alert('اختر موظفًا أولًا');return}
@@ -273,9 +296,10 @@ function saveEmployeeRecord(){
   const note=document.getElementById('recordNote').value.trim();
   const minRaw=document.getElementById('recordMinutes').value.trim(),minutes=MIN_TYPES.includes(type)&&minRaw?Math.round(Number(minRaw)):0;
   if(minRaw&&MIN_TYPES.includes(type)&&!(minutes>0)){alert('اكتب المدة بالدقائق رقم صحيح');return}
+  const tv=i=>document.getElementById(i).value||'',times=type==='Late'&&tv('recordArrive')?{arrivedAt:tv('recordArrive')}:type==='Excuse'&&tv('recordFrom')&&tv('recordTo')?{fromTime:tv('recordFrom'),toTime:tv('recordTo')}:{};
   if(editingRecordId){
     const r=state.records.find(x=>x.id===editingRecordId);
-    if(r){r.type=type;r.date=date;r.note=note;if(minutes)r.minutes=minutes;else delete r.minutes;r.updatedAt=new Date().toISOString()}
+    if(r){r.type=type;r.date=date;r.note=note;if(minutes)r.minutes=minutes;else delete r.minutes;delete r.arrivedAt;delete r.fromTime;delete r.toTime;Object.assign(r,times);r.updatedAt=new Date().toISOString()}
     cancelEditRecord();save();renderEmployeeProfile();return;
   }
   /* تنبيه التكرار: نفس الموظف ونفس النوع ونفس اليوم */
@@ -283,11 +307,11 @@ function saveEmployeeRecord(){
   state.records.push({
     id:(crypto.randomUUID?crypto.randomUUID():('rec-'+Date.now())),
     employeeId:selectedEmployeeId,
-    type,date,note,...(minutes?{minutes}:{}),
+    type,date,note,...(minutes?{minutes}:{}),...times,
     createdAt:new Date().toISOString()
   });
   document.getElementById('recordNote').value='';document.getElementById('recordMinutes').value='';
-  document.getElementById('recordDate').value=todayISO();
+  document.getElementById('recordDate').value=todayISO();recordTimesClear();
   save();
   renderEmployeeProfile();
 }
