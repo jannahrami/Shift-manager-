@@ -423,3 +423,30 @@ body.v2 .pf-st+.pf-st::before{content:"";position:absolute;top:12px;inset-inline
 body.v2 .pf-st.ok+.pf-st.ok::before{background:var(--t1)}
 body.v2 .pf-st .pf-n{position:relative;z-index:1}
 body.v2 .pf-st em{font-style:normal;font-size:10px;color:var(--t3);white-space:nowrap}
+
+/* ===================== التحضير اليومي ===================== */
+body.v2 .th-acts{display:flex;gap:8px}
+body.v2 .th-acts .primary{background:var(--acc)!important;border:1px solid var(--acc)!important;color:#fff!important}
+body.v2 .th-acts .primary.th-dirty{box-shadow:0 0 0 3px rgba(166,104,12,.25)!important}
+body.v2 .th-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}
+body.v2 .th-bar input[type=date]{width:170px!important}
+body.v2 .th-status{font-size:13px;color:var(--t3);margin-inline-start:8px}
+body.v2 .th-status.ok{color:var(--gr)}body.v2 .th-status.warn{color:var(--am)}body.v2 .th-status.bad{color:var(--rd)}
+body.v2 .th-hint{color:var(--t3);font-size:12px;margin:0 0 12px}
+body.v2 .th-box{overflow-x:auto}
+body.v2 .th-box table td{border-color:#555!important}
+body.v2 .th-cell{cursor:pointer}
+body.v2 .th-cell:hover{outline:2px solid var(--acc);outline-offset:-2px}
+body.v2 .th-ed{max-width:520px;width:100%}
+body.v2 .th-ed-list{display:grid;gap:8px;margin:12px 0}
+body.v2 .th-ed-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center}
+body.v2 .th-lead{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--rd);white-space:nowrap}
+body.v2 .th-ed-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding-top:12px;border-top:1px solid var(--ln)}
+body.v2 .th-x{display:grid;gap:4px;margin-top:12px}
+body.v2 .th-empty{color:var(--t3);font-size:13px}
+body.v2 .th-ed-foot{display:flex;justify-content:flex-end;margin-top:16px}
+body.v2 .th-ed-foot .primary,body.v2 .th-ed-add .primary{background:var(--acc)!important;border:1px solid var(--acc)!important;color:#fff!important}
+.th-toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:#0f1c1c;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999}
+.th-toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){body.v2 .th-ed-row{grid-template-columns:minmax(0,1fr) auto auto}body.v2 .th-ed-row [title]{display:none}}
+body.v2 .th-box table{margin-left:auto!important}

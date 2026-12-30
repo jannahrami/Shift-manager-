@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=20261229l">
-  <link rel="stylesheet" href="css/v2.css?v=20261230f">
+  <link rel="stylesheet" href="css/v2.css?v=20261230h">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -276,6 +276,15 @@
         <div class="list" id="leaveList"></div>
       </div>
 
+    </section>
+
+    <section id="tahdeerView" class="view">
+      <div class="section">
+        <div class="section-head"><h2>التحضير اليومي</h2><div class="th-acts"><button type="button" class="secondary" onclick="thCopy()">نسخ الجدول</button><button type="button" class="primary" id="thSaveBtn" onclick="thSave()">حفظ</button></div></div>
+        <div class="th-bar"><button type="button" class="secondary" onclick="thShift(-1)" aria-label="اليوم السابق">‹</button><input type="date" id="thDay" onchange="thLoad(this.value)"><button type="button" class="secondary" onclick="thShift(1)" aria-label="اليوم التالي">›</button><button type="button" class="secondary" onclick="thLoad(todayISO())">اليوم</button><span class="th-status" id="thStatus"></span></div>
+        <p class="th-hint">اضغط على أي خانة أسماء لتعديلها. الاسم الأحمر = ليدر. «نسخ الجدول» ثم الصق في إيميل جديد من Outlook.</p>
+        <div id="thBox" class="th-box"></div>
+      </div>
     </section>
 
     <section id="gateCoverageView" class="view">
@@ -945,7 +954,7 @@
 <script src="js/2-dashboard-calendar.js?v=20261230a"></script>
 <script src="js/3-employees-reports.js?v=20261230c"></script>
 <script src="js/4-leaves-roster.js?v=20261229e"></script>
-<script src="js/5-views-leaveplan-save.js?v=20261229a"></script>
+<script src="js/5-views-leaveplan-save.js?v=20261230a"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
 <script src="js/8-contacts.js?v=20261203h"></script>
 <script src="js/9-gate-supplies.js?v=20261203i"></script>
@@ -961,6 +970,7 @@
 <script src="js/counsel-form.js?v=20261229a"></script>
 <script src="js/18-counsel.js?v=20261230a"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
-<script src="js/19-shell.js?v=20261230a"></script>
+<script src="js/20-tahdeer.js?v=20261230a"></script>
+  <script src="js/19-shell.js?v=20261230a"></script>
 </body>
 </html>

@@ -699,7 +699,7 @@ function toggleNavMore(open){
   if(on)buildNavMore();sh.classList.toggle('open',on);
 }
 /* بطاقات تجمع أكثر من صفحة: تنظيم الإجازات والتوزيع (تبويبات فوق الصفحة) */
-const NAV_GROUPS={leaves:[['leaveView','الإجازات'],['leavePlanView','خطة الإجازة'],['calendarView','التقويم']],dist:[['shiftView','الشفت'],['gateCoverageView','التغطية']]};
+const NAV_GROUPS={leaves:[['leaveView','الإجازات'],['leavePlanView','خطة الإجازة'],['calendarView','التقويم']],dist:[['shiftView','الشفت'],['gateCoverageView','التغطية'],['tahdeerView','التحضير',true]]};
 const navGroupLastView={};
 function navGroupOf(id){return Object.keys(NAV_GROUPS).find(g=>NAV_GROUPS[g].some(t=>t[0]===id))||''}
 function navGroupLast(g){const v=navGroupLastView[g];return v&&(v!=='leavePlanView'||isAdmin())?v:NAV_GROUPS[g][0][0]}
