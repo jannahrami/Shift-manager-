@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=20261229l">
-  <link rel="stylesheet" href="css/v2.css?v=20261230b">
+  <link rel="stylesheet" href="css/v2.css?v=20261230f">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -177,16 +177,18 @@
 
 
     <section id="employeeProfileView" class="view">
-      <div class="section">
-        <div class="section-head">
-          <h2>ملف الموظف</h2>
-          <button class="secondary" onclick="showView('employeesView')">رجوع</button>
-        </div>
-        <div id="employeeProfileHeader"></div>
-      </div>
-
-      <div class="section">
-        <div class="section-head"><h2>إضافة ملاحظة</h2></div>
+      <div class="section pf-hero" id="employeeProfileHeader"></div>
+      <div class="pf-split">
+        <div class="section pf-main">
+          <div class="pf-tabs" role="tablist">
+            <button type="button" class="pf-tab on" data-pf="rec" onclick="pfTab('rec')">السجل <span class="pf-c" id="recordCount">0</span></button>
+            <button type="button" class="pf-tab" data-pf="leave" onclick="pfTab('leave')">الإجازات <span class="pf-c" id="profileLeaveCount">0</span></button>
+            <button type="button" class="pf-tab" data-pf="disc" onclick="pfTab('disc')">الانضباط <span class="pf-c" id="pfDiscCount">0</span></button>
+            <button type="button" class="pf-tab" data-pf="ach" onclick="pfTab('ach')">الإنجازات <span class="pf-c" id="achievementCount">0</span></button>
+          </div>
+          <div class="pf-panel" data-pf="rec">
+            <div class="pf-tbar"><span class="profile-year" id="recYearBar"></span><div class="pf-r pf-add"><button type="button" class="secondary" onclick="pfForm('rec',true,'Late')">تأخير / استئذان</button><button type="button" class="primary" onclick="pfForm('rec',true)">+ إضافة ملاحظة</button></div></div>
+            <div class="pf-form" id="pfRecForm" hidden><div class="pf-form-h"><b>إضافة ملاحظة</b><button type="button" class="secondary" onclick="pfForm('rec',false)">إغلاق</button></div>
         <div class="form">
           <select id="recordType" onchange="recordMinutesToggle()">
             <option value="Note">Note</option>
@@ -214,12 +216,16 @@
           </div>
           <input type="number" id="recordMinutes" min="1" step="1" inputmode="numeric" placeholder="المدة بالدقائق (مثال: 20 أو 120)" style="display:none" aria-label="المدة بالدقائق">
           <textarea id="recordNote" placeholder="تفاصيل / ملاحظة اختيارية"></textarea>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="recordSaveBtn" onclick="saveEmployeeRecord()">حفظ الملاحظة</button><button class="secondary" id="recordCancelBtn" style="display:none" onclick="cancelEditRecord()">إلغاء</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="recordSaveBtn" onclick="saveEmployeeRecord()">حفظ الملاحظة</button><button class="secondary" id="recordCancelBtn" style="display:none" onclick="cancelEditRecord();pfForm('rec',false)">إلغاء</button></div>
         </div>
-      </div>
-
-      <div class="section achievement-section">
-        <div class="section-head"><div><span class="section-kicker">السجل الإيجابي</span><h2>إنجازات الموظف</h2></div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="profile-year" id="achYearBar"></span><span class="chip" id="achievementCount">0</span><button class="secondary" onclick="printEmployeeAchievements()">طباعة الإنجازات</button><button class="secondary" onclick="openAllAchievementsReport()">تقرير الجميع</button></div></div>
+            </div>
+            <div class="list pf-list" id="employeeRecordsList"></div>
+          </div>
+          <div class="pf-panel" data-pf="leave" hidden><div class="list pf-list" id="employeeLeavesList"></div></div>
+          <div class="pf-panel" data-pf="disc" hidden><div id="pfDisc"></div></div>
+          <div class="pf-panel achievement-section" data-pf="ach" hidden>
+            <div class="pf-tbar"><span class="profile-year" id="achYearBar"></span><div class="pf-r pf-add"><button type="button" class="primary" onclick="pfForm('ach',true)">+ إضافة إنجاز</button></div></div>
+            <div class="pf-form" id="pfAchForm" hidden><div class="pf-form-h"><b>إضافة إنجاز</b><button type="button" class="secondary" onclick="pfForm('ach',false)">إغلاق</button></div>
         <div class="form achievement-form">
           <select id="achievementType">
             <option value="بلاغ عن مشكلة">بلاغ عن مشكلة</option>
@@ -239,17 +245,11 @@
           <textarea id="achievementNote" placeholder="اكتب تفاصيل الإنجاز، مثل: أبلغ عن مشكلة وساهم في معالجتها"></textarea>
           <div style="display:flex;gap:8px"><button class="primary" id="achievementSaveBtn" style="flex:1" onclick="saveEmployeeAchievement()">حفظ الإنجاز</button><button class="secondary" id="achievementCancelBtn" style="display:none" onclick="cancelAchievementEdit()">إلغاء التعديل</button></div>
         </div>
-        <div class="list achievement-list" id="employeeAchievementsList"></div>
-      </div>
-
-      <div class="section">
-        <div class="section-head"><h2>الإجازات</h2><span class="chip" id="profileLeaveCount">0</span></div>
-        <div class="list" id="employeeLeavesList"></div>
-      </div>
-
-      <div class="section">
-        <div class="section-head"><h2>سجل الملاحظات</h2><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="profile-year" id="recYearBar"></span><span class="chip" id="recordCount">0</span></div></div>
-        <div class="list" id="employeeRecordsList"></div>
+            </div>
+            <div class="list achievement-list pf-list" id="employeeAchievementsList"></div>
+          </div>
+        </div>
+        <aside class="pf-side"><div class="section" id="pfSideLadder"></div><div class="section" id="pfSideLeaves"></div></aside>
       </div>
     </section>
 
@@ -943,7 +943,7 @@
 
 <script src="js/1-core.js?v=20261229c"></script>
 <script src="js/2-dashboard-calendar.js?v=20261230a"></script>
-<script src="js/3-employees-reports.js?v=20261230a"></script>
+<script src="js/3-employees-reports.js?v=20261230c"></script>
 <script src="js/4-leaves-roster.js?v=20261229e"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261229a"></script>
 <script src="js/6-assistant-boot.js?v=20261203d"></script>
@@ -951,7 +951,7 @@
 <script src="js/9-gate-supplies.js?v=20261203i"></script>
 <script src="js/10-highlight.js?v=20261229d"></script>
 <script src="js/11-access-edit.js?v=20261204d"></script>
-<script src="js/12-fixed-posts.js?v=20261205b"></script>
+<script src="js/12-fixed-posts.js?v=20261230a"></script>
 <script src="js/13-reference.js?v=20261207a"></script>
 <script src="js/xtime-form.js?v=20261212a"></script>
 <script src="js/14-xtime.js?v=20261216a"></script>

@@ -162,96 +162,117 @@ function openEmployeeProfile(id){
   if(dateInput && !dateInput.value) dateInput.value=todayISO();
   const achievementDate=document.getElementById('achievementDate');
   if(achievementDate && !achievementDate.value) achievementDate.value=todayISO();
+  pfCur='rec';pfForm('rec',false);pfForm('ach',false);
   renderEmployeeProfile();if(typeof recordMinutesToggle==='function')recordMinutesToggle();
   showView('employeeProfileView');
 }
 
+/* ملف الموظف: كرت فوق + تبويبات */
+let pfCur='rec';
+function pfTab(k){pfCur=k;document.querySelectorAll('#employeeProfileView .pf-tab').forEach(b=>b.classList.toggle('on',b.dataset.pf===k));document.querySelectorAll('#employeeProfileView .pf-panel').forEach(p=>p.hidden=p.dataset.pf!==k)}
+function pfForm(k,open,type){const f=document.getElementById(k==='ach'?'pfAchForm':'pfRecForm');if(!f)return;f.hidden=!open;
+  if(open&&type&&k==='rec'){const sel=document.getElementById('recordType');if(sel){sel.value=type;if(typeof recordMinutesToggle==='function')recordMinutesToggle()}}
+  if(open)f.scrollIntoView({behavior:'smooth',block:'nearest'})}
+const PF_DISC=['Counseling Session','Memo to File','Warning Notice','Dismissal Warning'];
+function pfDot(t){if(t==='Late')return 'var(--rd)';if(t==='Excuse')return 'var(--am)';if(t==='M time'||t==='Medical release')return 'var(--acc)';if(PF_DISC.includes(t))return 'var(--t1)';if(t==='X-Time'||t==='Z-Time')return '#6f8fb3';return 'var(--t3)'}
+function pfChain(L){const done=[L.C,L.memos>=1,L.memos>=2,L.memos>=3,L.W,L.D],names=['Counseling','Memo 1','Memo 2','Memo 3','Warning','Dismissal'];
+  const needAt=L.need?done.indexOf(false):-1;
+  return `<div class="pf-chain">${done.map((d,i)=>`<span class="pf-st ${d?'ok':''}"><span class="pf-n ${d?'ok':i===needAt?'need':''}">${i+1}</span><em>${names[i]}</em></span>`).join('')}</div>
+  ${L.stage==='—'?`<div class="pf-prog"><span>تأخير للـ Counseling</span><span class="pf-pb"><i style="width:${Math.min(100,L.lates/3*100)}%"></i></span><span class="pf-mono">${L.lates}/3</span></div>`
+   :`<div class="pf-prog"><span>بعد آخر إجراء</span><span class="pf-pb"><i style="width:${Math.min(100,L.mins/LADDER_MIN*100)}%"></i></span><span class="pf-mono">${L.mins}/${LADDER_MIN} د</span></div>`}
+  ${L.need?`<div class="pf-li"><span>المطلوب</span><b class="pf-bad">${esc(L.label)}</b></div>`:''}
+  ${L.memoEnds?`<div class="pf-li"><span>الـ Memo ينتهي لو ما تأخر</span><b class="pf-mono">${fmtDate(L.memoEnds)}</b></div>`:''}
+  ${L.expired?`<div class="pf-li"><span>Memo منتهي (في السجل بس)</span><b class="pf-mono">${L.expired}</b></div>`:''}`}
+function pfRecRow(r){return `<div class="pf-rec">
+      <span class="pf-dt">${fmtDate(r.date)}</span>
+      <div class="pf-ty"><span class="pf-dot" style="background:${pfDot(r.type)}"></span><b>${esc(r.type)}</b>${r.minutes?`<span class="pf-min">${fmtMins(r.minutes)}${r.arrivedAt?` · وصل <span dir="ltr">${esc(r.arrivedAt)}</span>`:r.fromTime?` · <span dir="ltr">${esc(r.fromTime)}–${esc(r.toTime)}</span>`:''}</span>`:''}${r.note?`<small>${esc(r.note)}</small>`:''}</div>
+      <div class="pf-ops"><button class="secondary" onclick="editEmployeeRecord('${r.id}')">تعديل</button><button class="secondary danger" onclick="deleteEmployeeRecord('${r.id}')">حذف</button></div>
+    </div>`}
 function renderEmployeeProfile(){
   const head=document.getElementById('employeeProfileHeader');
   const list=document.getElementById('employeeRecordsList');
   const leaveList=document.getElementById('employeeLeavesList');
   const achievementList=document.getElementById('employeeAchievementsList');
+  const disc=document.getElementById('pfDisc'),sideL=document.getElementById('pfSideLadder'),sideV=document.getElementById('pfSideLeaves');
   if(!head||!list)return;
   const e=state.employees.find(x=>x.id===selectedEmployeeId);
   if(!e){
     head.innerHTML='<div class="empty">اختر موظفًا من قائمة الموظفين</div>';
-    list.innerHTML='';if(leaveList)leaveList.innerHTML='';if(achievementList)achievementList.innerHTML='';
+    list.innerHTML='';if(leaveList)leaveList.innerHTML='';if(achievementList)achievementList.innerHTML='';if(disc)disc.innerHTML='';if(sideL)sideL.innerHTML='';if(sideV)sideV.innerHTML='';
     return;
   }
-  const st=employeeStatus(e);
+  const st=employeeStatus(e),t=todayISO(),cy=t.slice(0,4),L=lateLadder(e.id);
+  const yrRecs=(state.records||[]).filter(r=>r.employeeId===e.id&&String(r.date||'').slice(0,4)===cy);
+  const lates=yrRecs.filter(r=>r.type==='Late'),exc=yrRecs.filter(r=>r.type==='Excuse'),lateMin=lates.reduce((n,r)=>n+(Number(r.minutes)||0),0);
+  const sick=sickItems(e.id,cy+'-01-01',cy+'-12-31'),sickDays=sick.reduce((n,x)=>n+x.days,0);
+  const phone=normalizeSaudiPhone(e.phone),acc=employeeAccessGroups(e);
+  const discVal=L.D?'Dismissal':L.W?'Warning':L.memos?`Memo ${L.memos}<small>/3</small>`:L.C?'Counseling':'لا يوجد';
+  const discSub=L.need?`<span class="pf-bad">يحتاج ${esc(L.label)}</span>`:L.stage==='—'?`${L.lates}/3 تأخير للـ Counseling`:`${L.mins}/${LADDER_MIN} د بعد آخر إجراء`;
+  const nextLeave=state.leaves.filter(l=>l.employeeId===e.id&&l.end>=t).sort((a,b)=>a.start.localeCompare(b.start))[0];
   head.innerHTML=`
-    <div class="row">
-      <div class="row-main">
-        <div class="avatar">${esc(initials(e.name))}</div>
-        <div>
-          <div class="name">${esc(e.nameAr||e.name)}</div>
-          ${e.nameAr?`<div class="meta">${esc(e.name)}</div>`:''}
-          <div class="meta">Badge #${esc(e.empId)} · GC ${esc(e.gc||'-')}</div>
-          <div class="meta">الجوال: ${esc(localPhone(e.phone)||'غير مسجل')}</div>
-          <div class="meta">Marine ID: ${marineExpiryFor(e)?`${fmtDate(marineExpiryFor(e))} · ${esc(marineStatus(e).label)}`:'غير مسجل'}</div>
-          <div class="meta">Access: ${employeeAccessGroups(e).length?employeeAccessGroups(e).map(g=>esc(g.title)).join(' · '):'لا توجد صلاحية مسجلة'}</div>
-          <div class="meta">${esc(e.position||e.shift||'-')}</div>
-          <div class="meta" style="margin-top:6px">رصيد الإجازة المتبقي: <strong>${formatDays(e.leaveBalance)}</strong> يوم <button class="secondary" style="padding:4px 9px;margin-right:6px" onclick="editLeaveBalance('${e.id}')">تعديل الرصيد</button></div>
-          ${(()=>{const y=todayISO().slice(0,4),it=sickItems(e.id,y+'-01-01',y+'-12-31'),days=it.reduce((n,x)=>n+x.days,0);return `<div class="meta sick-summary" style="margin-top:6px">M time ${y}: ${it.length?`<strong>${days}</strong> يوم · <strong>${it.length}</strong> ${it.length===1?'مرة':'مرات'}`:'لا يوجد'}</div>`})()}
-          ${(()=>{const L=lateLadder(e.id);if(!L.lates&&L.stage==='—')return '';const step=(ok,t)=>`<span style="${ok?'color:#047857;font-weight:700':'opacity:.55'}">${t}${ok?' ✓':''}</span>`;
-            const chain=[step(L.C,'Counseling'),step(L.memos>=1,'Memo'),step(L.memos>=2,'Memo'),step(L.memos>=3,'Memo'),step(L.W,'Warning'),step(L.D,'Dismissal')].join(' ← ');
-            const tail=L.need?`<strong style="color:#b91c1c">يحتاج ${esc(L.label)}</strong>`:L.stage==='—'?`${L.lates}/3 تأخير للـ Counseling`:`بعد آخر إجراء: <strong>${L.mins}</strong>/${LADDER_MIN} د`;
-            return `<div class="meta" style="margin-top:6px">الانضباط ${L.year}: ${chain} · ${tail}${L.memoEnds?` · الـ Memo ينتهي ${fmtDate(L.memoEnds)} لو ما تأخر`:''}${L.expired?` · ${L.expired} Memo منتهي (في السجل بس)`:''}</div>`})()}
-          ${(()=>{const y=todayISO().slice(0,4),rs=(state.records||[]).filter(r=>r.employeeId===e.id&&String(r.date||'').slice(0,4)===y),part=(t,l)=>{const L=rs.filter(r=>r.type===t);if(!L.length)return '';const m=L.reduce((n,r)=>n+(Number(r.minutes)||0),0),miss=L.filter(r=>!r.minutes).length;return `${l} ${m?`<strong>${fmtMins(m)}</strong>`:'—'} (${L.length} ${L.length===1?'مرة':'مرات'}${miss?`، ${miss} بدون مدة`:''})`},a=[part('Late','تأخير'),part('Excuse','استئذان')].filter(Boolean);return `<div class="meta" style="margin-top:6px">${y}: ${a.length?a.join(' · '):'لا يوجد تأخير أو استئذان'}</div>`})()}
-          <div class="meta" style="margin-top:7px">المهمة: <span class="badge role-badge">${employeeDutyRoleLabel(e.dutyRole)}</span> <button class="secondary" style="padding:4px 9px;margin-right:6px" onclick="editEmployeeDutyRole('${e.id}')">تعديل المهمة</button></div>
-        </div>
+    <div class="pf-who">
+      <span class="pf-av">${esc(initials(e.nameAr||e.name))}</span>
+      <div class="pf-id">
+        <h1>${esc(e.nameAr||e.name)}</h1>
+        <div class="pf-en">${e.nameAr?esc(e.name)+' · ':''}<span class="pf-mono">#${esc(e.empId)}</span></div>
+        <div class="pf-tags"><span class="badge ${st.cls}">${st.text}</span><span class="badge role-badge">${employeeDutyRoleLabel(e.dutyRole)}</span><span class="badge b-neutral">${esc(e.position||e.shift||'-')}${e.location?' · '+esc(e.location):''}</span></div>
       </div>
-      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span class="badge ${st.cls}">${st.text}</span><button class="secondary" onclick="openEmployeeModal('${e.id}')">تعديل البيانات</button><button class="secondary" onclick="openEmployeeAnnualReport('${e.id}')">التقرير السنوي</button><button class="secondary" onclick="openEmployeeHistory('${e.id}')">History</button><button class="secondary" onclick="csOpen('${e.id}')">Counseling</button></div>
+      <div class="pf-acts">
+        <button class="secondary pf-back" onclick="showView('employeesView')">رجوع</button>
+        ${phone?`<a class="secondary pf-wa" target="_blank" rel="noopener" href="https://wa.me/${phone}">واتساب</a>`:''}
+        <button class="secondary" onclick="openEmployeeHistory('${e.id}')">History</button>
+        <button class="secondary" onclick="openEmployeeAnnualReport('${e.id}')">التقرير السنوي</button>
+        <button class="secondary" onclick="csOpen('${e.id}')">Counseling</button>
+        <button class="primary" onclick="openEmployeeModal('${e.id}')">تعديل البيانات</button>
+      </div>
+    </div>
+    <div class="pf-kpis">
+      <div class="pf-k"><span class="pf-l">رصيد الإجازة</span><span class="pf-v">${formatDays(e.leaveBalance)}<small> يوم</small></span><span class="pf-d">${nextLeave?`${nextLeave.start<=t?'في إجازة حتى':'إجازة قادمة'} <span class="pf-mono">${fmtDate(nextLeave.start<=t?nextLeave.end:nextLeave.start)}</span>`:'لا توجد إجازة قادمة'} · <button class="pf-link" onclick="editLeaveBalance('${e.id}')">تعديل الرصيد</button></span></div>
+      <div class="pf-k"><span class="pf-l">الانضباط ${L.year}</span><span class="pf-v">${discVal}</span><span class="pf-d">${discSub}</span></div>
+      <div class="pf-k"><span class="pf-l">التأخير ${cy}</span><span class="pf-v">${lates.length}<small> ${lates.length===1?'مرة':'مرات'}</small></span><span class="pf-d">${lateMin?fmtMins(lateMin)+' في المجموع':'—'}${exc.length?` · استئذان ${exc.length}`:''}</span></div>
+      <div class="pf-k"><span class="pf-l">M time ${cy}</span><span class="pf-v">${sickDays}<small> يوم</small></span><span class="pf-d">${sick.length?`${sick.length} ${sick.length===1?'مرة':'مرات'}`:'لا يوجد'}</span></div>
+    </div>
+    <div class="pf-facts">
+      <span>الجوال <b class="pf-mono">${esc(localPhone(e.phone)||'غير مسجل')}</b></span>
+      <span>Marine ID <b>${marineExpiryFor(e)?`${fmtDate(marineExpiryFor(e))} · ${esc(marineStatus(e).label)}`:'غير مسجل'}</b></span>
+      <span>الصلاحيات <b>${acc.length?acc.map(g=>esc(g.title)).join(' · '):'لا يوجد'}</b></span>
+      <span>Badge <b class="pf-mono">${esc(e.empId)}</b> · GC <b>${esc(e.gc||'-')}</b></span>
+      <span>المهمة <b>${employeeDutyRoleLabel(e.dutyRole)}</b> <button class="pf-link" onclick="editEmployeeDutyRole('${e.id}')">تعديل</button></span>
     </div>`;
 
   const employeeLeaves=state.leaves.filter(l=>l.employeeId===e.id).sort((a,b)=>b.start.localeCompare(a.start));
   document.getElementById('profileLeaveCount').textContent=employeeLeaves.length;
-  leaveList.innerHTML=employeeLeaves.length?employeeLeaves.map(l=>{
-    const t=todayISO();let label='قادمة',statusClass='leave-upcoming';
+  const leaveRow=l=>{let label='قادمة',statusClass='leave-upcoming';
     if(l.start<=t&&l.end>=t){label='في إجازة';statusClass='leave-active'}else if(l.end<t){label='منتهية';statusClass='leave-ended'}
-    return `<div class="row ${statusClass}"><div><div class="name">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div><div class="meta">${diffDays(l.end,l.start)+1} يوم · ${esc(l.note||'بدون ملاحظة')}</div></div><div style="display:flex;gap:6px">${l.type==='sick'?'<span class="badge leave-sick">M time</span>':''}<span class="badge ${statusClass}">${label}</span></div></div>`;
-  }).join(''):'<div class="empty">لا توجد إجازات مسجلة لهذا الموظف</div>';
+    return `<div class="row ${statusClass}"><div><div class="name">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div><div class="meta">${diffDays(l.end,l.start)+1} يوم · ${esc(l.note||'بدون ملاحظة')}</div></div><div style="display:flex;gap:6px">${l.type==='sick'?'<span class="badge leave-sick">M time</span>':''}<span class="badge ${statusClass}">${label}</span></div></div>`};
+  leaveList.innerHTML=employeeLeaves.length?employeeLeaves.map(leaveRow).join(''):'<div class="empty">لا توجد إجازات مسجلة لهذا الموظف</div>';
+  if(sideL)sideL.innerHTML=`<div class="pf-ph"><h3>سلّم الانضباط</h3><span>${L.year}</span></div>${pfChain(L)}`;
+  if(sideV){const up=employeeLeaves.filter(l=>l.end>=t).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,3);
+    sideV.innerHTML=`<div class="pf-ph"><h3>الإجازات القادمة</h3></div>${up.length?up.map(l=>`<div class="pf-li"><span>${l.type==='sick'?'M time':l.start<=t?'في إجازة الحين':'إجازة'}</span><b class="pf-mono"><bdi dir="ltr">${fmtDate(l.start)} – ${fmtDate(l.end)}</bdi></b></div><div class="pf-li"><span>يرجع</span><b class="pf-mono">${fmtDate(addDaysISO(l.end,1))}</b></div>`).join(''):'<div class="pf-li"><span>لا توجد إجازة قادمة</span></div>'}`}
 
   const allAch=state.achievements.filter(a=>a.employeeId===e.id),allRec=state.records.filter(r=>r.employeeId===e.id);
-  const cy=todayISO().slice(0,4),years=[...new Set([cy,...allAch,...allRec].map(x=>typeof x==='string'?x:String(x.date||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+  const years=[...new Set([cy,...allAch,...allRec].map(x=>typeof x==='string'?x:String(x.date||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
   if(!profileYear||(profileYear!=='all'&&!years.includes(profileYear)))profileYear=cy;
   const inY=x=>profileYear==='all'||String(x.date||'').slice(0,4)===profileYear;
   const yBar=[...years,'all'].map(y=>`<button type="button" class="py-btn ${y===profileYear?'on':''}" onclick="setProfileYear('${y}')">${y==='all'?'الكل':y}</button>`).join('');
   ['achYearBar','recYearBar'].forEach(id=>{const b=document.getElementById(id);if(b)b.innerHTML=yBar});
-  const achievements=allAch.filter(inY)
-    .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const achievements=allAch.filter(inY).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   document.getElementById('achievementCount').textContent=achievements.length;
   achievementList.innerHTML=achievements.length?achievements.map(a=>`
-    <div class="row">
-      <div class="row-main">
-        <div class="achievement-icon">🏆</div>
-        <div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="badge achievement-type">${esc(a.type)}</span><span class="meta">${fmtDate(a.date)}</span></div>
-          <div class="meta" style="margin-top:8px;color:var(--text);line-height:1.7">${esc(a.note)}</div>
-        </div>
-      </div>
-      <div class="achievement-actions"><button class="secondary" onclick="editEmployeeAchievement('${a.id}')">تعديل</button><button class="secondary danger" onclick="deleteEmployeeAchievement('${a.id}')">حذف</button></div>
+    <div class="pf-rec">
+      <span class="pf-dt">${fmtDate(a.date)}</span>
+      <div class="pf-ty"><span class="pf-dot" style="background:var(--gr)"></span><b>${esc(a.type)}</b>${a.note?`<small>${esc(a.note)}</small>`:''}</div>
+      <div class="pf-ops"><button class="secondary" onclick="editEmployeeAchievement('${a.id}')">تعديل</button><button class="secondary danger" onclick="deleteEmployeeAchievement('${a.id}')">حذف</button></div>
     </div>`).join(''):`<div class="empty">لا توجد إنجازات مسجلة ${profileYear==='all'?'لهذا الموظف':'في '+profileYear}</div>`;
 
-  const records=allRec.filter(inY)
-    .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  document.getElementById('recordCount').textContent=records.length;
+  const discRecs=allRec.filter(r=>PF_DISC.includes(r.type)&&String(r.date||'').slice(0,4)===String(L.year)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const dc=document.getElementById('pfDiscCount');if(dc)dc.textContent=discRecs.length;
+  if(disc)disc.innerHTML=`<div class="pf-disc-box">${pfChain(L)}</div>${discRecs.length?discRecs.map(pfRecRow).join(''):`<div class="empty">لا توجد إجراءات انضباط في ${L.year}</div>`}`;
 
-  if(!records.length){
-    list.innerHTML=`<div class="empty">لا توجد ملاحظات مسجلة ${profileYear==='all'?'لهذا الموظف':'في '+profileYear}</div>`;
-    return;
-  }
-  list.innerHTML=records.map(r=>`
-    <div class="row">
-      <div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <span class="badge ${recordBadgeClass(r.type)}">${esc(r.type)}</span>
-          <span class="meta">${fmtDate(r.date)}</span>${r.minutes?`<span class="badge rec-mins">${fmtMins(r.minutes)}${r.arrivedAt?` · وصل <span dir="ltr">${esc(r.arrivedAt)}</span>`:r.fromTime?` · <span dir="ltr">${esc(r.fromTime)}–${esc(r.toTime)}</span>`:''}</span>`:''}
-        </div>
-        ${r.note?`<div class="meta" style="margin-top:8px;color:var(--text)">${esc(r.note)}</div>`:''}
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="secondary" onclick="editEmployeeRecord('${r.id}')">تعديل</button><button class="secondary danger" onclick="deleteEmployeeRecord('${r.id}')">حذف</button></div>
-    </div>`).join('');
+  const records=allRec.filter(inY).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  document.getElementById('recordCount').textContent=records.length;
+  list.innerHTML=records.length?records.map(pfRecRow).join(''):`<div class="empty">لا توجد ملاحظات مسجلة ${profileYear==='all'?'لهذا الموظف':'في '+profileYear}</div>`;
+  pfTab(pfCur);
 }
 
 /* مدة التأخير/الاستئذان بالدقائق */
@@ -288,13 +309,13 @@ function setRecordEditMode(id){
   if(b)b.textContent=id?'حفظ التعديل':'حفظ الملاحظة';if(c)c.style.display=id?'':'none';
 }
 function editEmployeeRecord(id){
-  const r=state.records.find(x=>x.id===id);if(!r)return;
+  const r=state.records.find(x=>x.id===id);if(!r)return;if(document.getElementById('pfRecForm')){pfTab('rec');pfForm('rec',true)}
   const sel=document.getElementById('recordType');
   if(![...sel.options].some(o=>o.value===r.type))sel.add(new Option(r.type,r.type));
   sel.value=r.type;document.getElementById('recordDate').value=r.date||todayISO();document.getElementById('recordNote').value=r.note||'';
   document.getElementById('recordMinutes').value=r.minutes||'';document.getElementById('recordArrive').value=r.arrivedAt||'';document.getElementById('recordFrom').value=r.fromTime||'';document.getElementById('recordTo').value=r.toTime||'';
   {const t=document.getElementById('recordType').value,m=document.getElementById('recordMinutes');m.style.display=MIN_TYPES.includes(t)?'':'none';recordTimeRefresh(true);if(!r.arrivedAt&&!r.fromTime)m.value=r.minutes||''}
-  setRecordEditMode(id);sel.closest('.section')?.scrollIntoView({behavior:'smooth',block:'start'});
+  setRecordEditMode(id);(document.getElementById('pfRecForm')||sel.closest('.section'))?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function cancelEditRecord(){
   setRecordEditMode(null);document.getElementById('recordNote').value='';document.getElementById('recordDate').value=todayISO();document.getElementById('recordMinutes').value='';recordTimesClear();
@@ -359,7 +380,7 @@ function saveEmployeeAchievement(){
 }
 
 function editEmployeeAchievement(id){
-  const achievement=state.achievements.find(a=>a.id===id);if(!achievement)return;
+  const achievement=state.achievements.find(a=>a.id===id);if(!achievement)return;if(document.getElementById('pfAchForm')){pfTab('ach');pfForm('ach',true)}
   editingAchievementId=id;
   document.getElementById('achievementType').value=achievement.type;
   document.getElementById('achievementDate').value=achievement.date||todayISO();

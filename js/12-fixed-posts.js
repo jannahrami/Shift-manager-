@@ -10,7 +10,9 @@
     const cur=(state.rosterSecurityConfig?.fixedPosts||{})[e.id]||'';
     const opts=MONTHLY_ROSTER_GROUPS.map(g=>`<optgroup label="${esc(g.name==='Monthly Schedule'?'القيادة والمهام':g.name)}">${g.posts.map(p=>{const k=rosterPostKey(g.key,p);return `<option value="${esc(k)}" ${k===cur?'selected':''}>${esc(rosterPostLabel(p))}</option>`}).join('')}</optgroup>`).join('');
     const box=document.createElement('div');box.className='fx-row';
-    box.innerHTML=`<label>📌 الموقع الثابت في الجدول</label><select onchange="setEmployeeFixedPost('${esc(e.id)}',this.value)"><option value="">بدون (مو ثابت)</option>${opts}</select><small>${cur?'التوزيع التلقائي يحطه في هذا الموقع بكل جدول. تقدر تنقله يدوياً في جدول معيّن.':'التوزيع التلقائي يوزّعه عادي.'}</small>`;
+    box.innerHTML=`<label>الموقع الثابت في الجدول</label><select onchange="setEmployeeFixedPost('${esc(e.id)}',this.value)"><option value="">بدون (مو ثابت)</option>${opts}</select><small>${cur?'التوزيع التلقائي يحطه في هذا الموقع بكل جدول. تقدر تنقله يدوياً في جدول معيّن.':'التوزيع التلقائي يوزّعه عادي.'}</small>`;
+    const facts=head.querySelector('.pf-facts');
+    if(facts){const sp=document.createElement('span');sp.className='pf-fx';sp.title=box.querySelector('small')?.textContent||'';sp.innerHTML='الموقع الثابت ';sp.appendChild(box.querySelector('select'));facts.appendChild(sp);return}
     head.appendChild(box);
   };
 }
