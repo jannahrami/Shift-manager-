@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=20261229l">
-  <link rel="stylesheet" href="css/v2.css?v=20261230h">
+  <link rel="stylesheet" href="css/v2.css?v=20261230j">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -290,27 +290,36 @@
     <section id="gateCoverageView" class="view">
       <div class="section">
         <div class="section-head">
-          <div><span class="section-kicker">Read Only — من بيانات History المحفوظة</span><h2>Gate &amp; Patrol Coverage</h2></div>
+          <div><span class="section-kicker">من التحضير اليومي المحفوظ · بالأيام</span><h2>Gate &amp; Patrol Coverage</h2></div>
         </div>
-        <div class="form" style="max-width:220px;margin-bottom:6px">
-          <label class="small-note">السنة</label>
-          <select id="gateCoverageYear" onchange="renderGateCoverage()"></select>
+        <div class="cov-filters">
+          <label>السنة<select id="gateCoverageYear" onchange="renderGateCoverage()"></select></label>
+          <label>الشهر<select id="gateCoverageMonth" onchange="renderGateCoverage()"><option value="">كل السنة</option><option value="01">يناير</option><option value="02">فبراير</option><option value="03">مارس</option><option value="04">أبريل</option><option value="05">مايو</option><option value="06">يونيو</option><option value="07">يوليو</option><option value="08">أغسطس</option><option value="09">سبتمبر</option><option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option></select></label>
+          <span class="cov-status" id="covStatus"></span>
         </div>
       </div>
 
       <div class="section">
-        <div class="section-head"><div><span class="section-kicker">🚪</span><h2>Gate Coverage</h2></div></div>
-        <div id="gateCoverageGates" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
+        <div class="section-head"><h2>Gate Coverage</h2></div>
+        <div id="covGates" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
       </div>
 
       <div class="section">
-        <div class="section-head"><div><span class="section-kicker">🚓</span><h2>Patrol Coverage</h2></div></div>
-        <div id="gateCoveragePatrols" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
+        <div class="section-head"><h2>Patrol Coverage</h2></div>
+        <div id="covPatrols" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
       </div>
 
       <div class="section">
         <div class="section-head"><div><span class="section-kicker" id="tempCoverageKicker">من قائمة الاسم في جدول الشفت</span><h2>تغطيات خارج الجدول</h2></div></div>
         <div id="tempCoverageLog" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
+      </div>
+
+      <div class="section" id="covOldSec">
+        <div class="section-head"><div><span class="section-kicker">بالمرات · كل فترة توزيع = مرة</span><h2>من التوزيع الشهري (قبل التحضير)</h2></div></div>
+        <h3 class="cov-sub">البوابات</h3>
+        <div id="gateCoverageGates" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
+        <h3 class="cov-sub">الدوريات</h3>
+        <div id="gateCoveragePatrols" class="access-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
       </div>
     </section>
 
@@ -970,7 +979,7 @@
 <script src="js/counsel-form.js?v=20261229a"></script>
 <script src="js/18-counsel.js?v=20261230a"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
-<script src="js/20-tahdeer.js?v=20261230a"></script>
+<script src="js/20-tahdeer.js?v=20261230c"></script>
   <script src="js/19-shell.js?v=20261230a"></script>
 </body>
 </html>

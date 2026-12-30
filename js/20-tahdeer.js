@@ -102,3 +102,43 @@ async function thCopy(){
 function thToast(t){let e=document.getElementById('thToast');if(!e){e=document.createElement('div');e.id='thToast';e.className='th-toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
 {const _sv=window.showView;window.showView=function(id){const r=_sv.apply(this,arguments);if(id==='tahdeerView'&&(!thData||!thDayCur))thLoad(todayISO());return r}}
 window.addEventListener('beforeunload',e=>{if(thDirty){e.preventDefault();e.returnValue=''}});
+
+// ==================== التغطية من التحضير اليومي (من 30/12/2026) ====================
+const COV_START='2026-12-30';
+let covSeq=0;
+function covKind(label){if(/^Patrol/i.test(label))return 'p';if(/^(STN|Ind\.?\s*Visitor|SCC|RORO)/i.test(label))return 'g';return ''}
+{
+  const _prep=window.prepGateCoverage;
+  window.prepGateCoverage=function(){
+    const sel=document.getElementById('gateCoverageYear');
+    if(sel){const prev=sel.value,ys=new Set((getAvailableHistoryYears()||[]).map(String));ys.add(todayISO().slice(0,4));ys.add(COV_START.slice(0,4));
+      const years=[...ys].sort().reverse();sel.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');sel.value=prev&&years.includes(prev)?prev:todayISO().slice(0,4)}
+    renderGateCoverage();
+  };
+  const _oldRender=window.renderGateCoverage;
+  window.renderGateCoverage=async function(){
+    const year=document.getElementById('gateCoverageYear')?.value||todayISO().slice(0,4),mon=document.getElementById('gateCoverageMonth')?.value||'';
+    // القديم (من التوزيع الشهري): للسنوات قبل بداية التحضير وسنة البداية
+    const old=document.getElementById('covOldSec');if(old)old.hidden=year>COV_START.slice(0,4);
+    try{_oldRender()}catch(e){console.warn(e)}
+    const gB=document.getElementById('covGates'),pB=document.getElementById('covPatrols'),st=document.getElementById('covStatus');if(!gB||!pB)return;
+    if(!isAdmin()){gB.innerHTML=pB.innerHTML='<div class="empty">التغطية من التحضير للأدمن فقط</div>';if(st)st.textContent='';return}
+    const from=mon?`${year}-${mon}-01`:`${year}-01-01`,to=mon?addDaysISO(addMonthsISO(`${year}-${mon}-01`,1),-1):`${year}-12-31`;
+    const my=++covSeq;if(st)st.textContent='جاري التحميل...';
+    let rows=[];
+    try{const r=await supabaseFetch(`/rest/v1/sm_tahdeer?day=gte.${from}&day=lte.${to}&select=day,data&order=day.asc`);if(!r.ok)throw new Error('HTTP '+r.status);rows=await r.json()}
+    catch(e){if(my===covSeq&&st)st.textContent='تعذر التحميل: '+e.message;return}
+    if(my!==covSeq)return;
+    const agg={g:{},p:{}};
+    rows.forEach(({day,data})=>(data?.sections||[]).forEach(s=>s.rows.forEach(x=>{const k=covKind(x.label);if(!k)return;
+      const b=agg[k][x.label]||(agg[k][x.label]={});
+      (x.names||[]).forEach(n=>{const nm=String(n.n||'').trim();if(!nm)return;const o=b[nm]||(b[nm]={days:0,last:'',lead:false});o.days++;if(day>o.last)o.last=day;if(n.lead)o.lead=true})})));
+    const order=lbl=>{const m=/(\d+)/.exec(lbl);return [covKind(lbl)==='g'&&!/^STN/i.test(lbl)?1:0,m?Number(m[1]):999,lbl]};
+    const card=([loc,emp])=>{const list=Object.entries(emp).sort((a,b)=>b[1].days-a[1].days||a[0].localeCompare(b[0],'ar'));
+      return `<div class="coverage-card"><h4>${esc(loc)}</h4>${list.map(([n,o])=>`<div class="coverage-row"><span class="cov-name${o.lead?' cov-lead':''}">${esc(n)}<small>آخر مرة ${fmtDate(o.last)}</small></span><span class="cov-count">${o.days===1?'يوم':o.days===2?'يومين':o.days+(o.days<=10?' أيام':' يوم')}</span></div>`).join('')||'<div class="empty">لا يوجد</div>'}</div>`};
+    const draw=(box,obj,empty)=>{const e=Object.entries(obj).sort((a,b)=>{const x=order(a[0]),y=order(b[0]);return x[0]-y[0]||x[1]-y[1]||String(x[2]).localeCompare(y[2])});box.innerHTML=e.length?e.map(card).join(''):`<div class="empty">${empty}</div>`};
+    const none=to<COV_START?'الفترة هذي قبل بداية التحضير اليومي (30/12/2026). شوف قسم «من التوزيع الشهري» تحت.':'ما فيه تحضير محفوظ في هذي الفترة';
+    draw(gB,agg.g,none);draw(pB,agg.p,none);
+    if(st)st.textContent=rows.length?`${rows.length===1?'يوم واحد محفوظ':rows.length===2?'يومين محفوظين':rows.length+(rows.length<=10?' أيام محفوظة':' يوم محفوظ')} · من ${fmtDate(rows[0].day)} إلى ${fmtDate(rows[rows.length-1].day)}`:'';
+  };
+}

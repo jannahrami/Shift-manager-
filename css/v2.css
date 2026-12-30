@@ -450,3 +450,13 @@ body.v2 .th-ed-foot .primary,body.v2 .th-ed-add .primary{background:var(--acc)!i
 .th-toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:900px){body.v2 .th-ed-row{grid-template-columns:minmax(0,1fr) auto auto}body.v2 .th-ed-row [title]{display:none}}
 body.v2 .th-box table{margin-left:auto!important}
+/* التغطية من التحضير */
+body.v2 .cov-filters{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+body.v2 .cov-filters label{display:grid;gap:4px;font-size:13px;color:var(--t2)}
+body.v2 .cov-filters select{width:160px!important}
+body.v2 .cov-status{font-size:13px;color:var(--t3);padding-bottom:9px}
+body.v2 .cov-name small{display:block;font-size:11px;color:var(--t3);font-weight:400}
+body.v2 .cov-lead{color:#c0392b!important}
+body.v2 .cov-sub{font-size:14px;font-weight:600;color:var(--t2);margin:12px 0 8px}
+body.v2 .coverage-row{align-items:center}
+body.v2 .coverage-card{background:var(--s1)!important;border:1px solid var(--ln)!important;box-shadow:none!important}
