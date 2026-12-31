@@ -1,23 +1,12 @@
 // ==================== تقييم الموظف (شهري + سنوي) — للأدمن بس ====================
 // الشهري يبدأ بـ 100، والسنوي تراكمي (يبدأ السنة بـ 100 وينخصم منه كل شي صار فيها).
-// الإنجازات ما لها نقاط (الدوام واجب). M time والمرضية −2 لليوم. أيام الليدر من التحضير المحفوظ (sm_tahdeer).
+// الإنجازات والليدر ما لها نقاط. M time والمرضية −2 لليوم. الزيادة الوحيدة: تغطية خارج الجدول +2.
 const SC_RULES={
   'X-Time':{pts:-5,label:'X-Time'},'Z-Time':{pts:-5,label:'Z-Time'},'Unplan Vacation':{pts:-5,label:'Unplan Vacation'},
   'Remove From Duty':{pts:-3,label:'Remove From Duty'},'Counseling Session':{pts:-5,label:'Counseling'},'Memo to File':{pts:-10,label:'Memo'},
   'Warning Notice':{pts:-15,label:'Warning'},'Dismissal Warning':{pts:-25,label:'Dismissal Warning'},'Observations (01,02,03)':{pts:-3,label:'Observations'}
 };
 const SC_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-let scLead={},scLeadYears={};
-async function scLoadLead(year){
-  if(scLeadYears[year])return scLeadYears[year];
-  scLeadYears[year]=(async()=>{try{
-    const r=await supabaseFetch(`/rest/v1/sm_tahdeer?day=gte.${year}-01-01&day=lte.${year}-12-31&select=day,data`);if(!r.ok)throw 0;
-    const cache=new Map(),who=n=>{if(!cache.has(n))cache.set(n,typeof thFindEmp==='function'?thFindEmp(n)?.id||null:null);return cache.get(n)};
-    (await r.json()).forEach(({day,data})=>{const ym=day.slice(0,7),seen=new Set();
-      [data,data?.community].filter(Boolean).forEach(sh=>(sh.sections||[]).forEach(s=>s.rows.forEach(x=>x.names.forEach(n=>{if(!n.lead)return;const id=who(n.n);if(id&&!seen.has(id)){seen.add(id);const k=id+'|'+ym;scLead[k]=(scLead[k]||0)+1}}))))});
-  }catch{delete scLeadYears[year]}})();
-  return scLeadYears[year];
-}
 function scColor(s){return s>=90?'g':s>=75?'y':'r'}
 /* حساب فترة (شهر أو سنة): نفس القواعد، الفرق بس في المدى */
 function scPeriod(id,from,to){
@@ -34,8 +23,6 @@ function scPeriod(id,from,to){
   const by={};recs.forEach(r=>{const R=SC_RULES[r.type];if(R?.pts)by[r.type]=(by[r.type]||0)+1});
   Object.entries(by).forEach(([t,n])=>add(SC_RULES[t].label,SC_RULES[t].pts*n,n>1?n:0));
   const tc=(state.tempCoverage||[]).filter(t=>t.employeeId===id&&inP(String(t.start||''))).length;add(`تغطية خارج الجدول${tc>1?` (${tc})`:''}`,tc*2);
-  let ld=0;Object.keys(scLead).forEach(k=>{const [eid,ym]=k.split('|');if(eid===id&&ym>=from.slice(0,7)&&ym<=to.slice(0,7))ld+=scLead[k]});
-  add(`ليدر ${ld} ${ld===1?'يوم':ld===2?'يومين':'أيام'}`,ld*0.5);
   const raw=100+items.reduce((n,i)=>n+i.pts,0),score=Math.max(0,Math.min(100,Math.round(raw)));
   return {score,items:items.sort((a,b)=>a.pts-b.pts),rfd:by['Remove From Duty']||0};
 }
@@ -57,7 +44,7 @@ async function scRenderProfile(){
       <div class="sc-figs"><div><span class="sc-k">${SC_MONTHS[+ym.slice(5,7)-1]}</span><b class="sc-n sc-${scColor(M.score)}">${M.score}</b></div><div><span class="sc-k">سنة ${y}</span><b class="sc-n sc-${scColor(Y)}">${Y}</b></div></div>
       ${M.rfd>=3?`<div class="sc-warn">Remove From Duty ${M.rfd} مرات هذا الشهر</div>`:''}
       <div class="sc-items">${M.items.length?M.items.map(i=>`<div><span>${scLab(i)}</span><b class="${i.pts<0?'neg':'pos'}">${scPts(i.pts)}</b></div>`).join(''):'<div class="sc-none">ما فيه شي أثر على تقييم هذا الشهر</div>'}</div>`};
-  draw();const y=+todayISO().slice(0,4);if(!scLeadYears[y]){await scLoadLead(y);if(selectedEmployeeId===id)draw()}
+  draw();
 }
 {const _r=window.renderEmployeeProfile;if(_r)window.renderEmployeeProfile=function(){const v=_r.apply(this,arguments);try{scRenderProfile()}catch(e){console.warn(e)}return v}}
 /* تقرير ترتيب الفريق */
@@ -67,7 +54,7 @@ async function renderScoreReport(){
   if(!isAdmin()){box.innerHTML='<div class="empty">التقييم للأدمن فقط</div>';return}
   const ys=document.getElementById('scYear'),ps=document.getElementById('scPeriod');
   if(!ys.options.length){const cy=+todayISO().slice(0,4);[cy,cy-1].forEach(y=>ys.add(new Option(y,y)))}
-  const year=+ys.value;box.innerHTML='<div class="empty">جاري الحساب...</div>';await scLoadLead(year);
+  const year=+ys.value;
   const per=ps.value,ym=per==='year'?null:`${year}-${per}`;
   if(ym&&ym>todayISO().slice(0,7)){box.innerHTML='<div class="empty">هذا الشهر ما بدأ للحين</div>';return}
   const rows=(state.employees||[]).map(e=>{const m=ym?scMonth(e.id,ym):scYearFull(e.id,year);return m?{e,score:m.score,items:m.items,rfd:ym?m.rfd:0}:null}).filter(Boolean)
