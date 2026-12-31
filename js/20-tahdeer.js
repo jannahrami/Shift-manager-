@@ -180,6 +180,37 @@ function thSyncRecords(day){
   const done=withVals=>{const v=[];if(withVals)m.querySelectorAll('input[data-i]').forEach(i=>v[+i.dataset.i]=i.value);m.classList.remove('show');finish(v)};
   m.querySelector('#thMinOk').onclick=()=>done(true);m.querySelector('#thMinSkip').onclick=()=>done(false);
 }
+/* ===== أرشيف التحضير: وين كان الموظف كل يوم ===== */
+function thArchive(){
+  if(!isAdmin())return;
+  let m=document.getElementById('thArcModal');
+  if(!m){m=document.createElement('div');m.id='thArcModal';m.className='modal';document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')})}
+  const emps=[...(state.employees||[])].sort((a,b)=>String(a.nameAr||a.name).localeCompare(String(b.nameAr||b.name),'ar'));
+  const prev=m.dataset.emp||'',mo=m.dataset.mo||(thDayCur||todayISO()).slice(0,7);
+  m.innerHTML=`<div class="sheet th-arc"><div class="th-arc-head"><h3>أرشيف التحضير</h3><button type="button" class="secondary" onclick="document.getElementById('thArcModal').classList.remove('show')">إغلاق</button></div>
+    <div class="th-arc-bar"><label>الموظف<select id="thArcEmp" onchange="thArcRun()"><option value="">اختر موظف</option>${emps.map(e=>`<option value="${esc(e.id)}" ${e.id===prev?'selected':''}>${esc(e.nameAr||e.name)}</option>`).join('')}</select></label>
+    <label>الشهر<input type="month" id="thArcMo" value="${mo}" onchange="thArcRun()"></label></div>
+    <div id="thArcOut"><div class="empty">اختر موظف عشان يطلع لك وين كان كل يوم</div></div></div>`;
+  m.classList.add('show');if(prev)thArcRun();
+}
+async function thArcRun(){
+  const m=document.getElementById('thArcModal'),id=document.getElementById('thArcEmp').value,mo=document.getElementById('thArcMo').value,out=document.getElementById('thArcOut');
+  m.dataset.emp=id;m.dataset.mo=mo;if(!id||!mo){out.innerHTML='<div class="empty">اختر موظف عشان يطلع لك وين كان كل يوم</div>';return}
+  const from=mo+'-01',last=new Date(+mo.slice(0,4),+mo.slice(5,7),0).getDate(),to=`${mo}-${String(last).padStart(2,'0')}`,seq=(thArcRun.seq=(thArcRun.seq||0)+1);
+  out.innerHTML='<div class="empty">جاري التحميل...</div>';
+  let rows=[];try{const r=await supabaseFetch(`/rest/v1/sm_tahdeer?day=gte.${from}&day=lte.${to}&select=day,data&order=day.desc`);if(!r.ok)throw new Error('HTTP '+r.status);rows=await r.json()}
+  catch(e){out.innerHTML=`<div class="empty">تعذر التحميل: ${esc(e.message)}</div>`;return}
+  if(seq!==thArcRun.seq)return;
+  const cache=new Map(),who=n=>{if(!cache.has(n))cache.set(n,thFindEmp(n)?.id||null);return cache.get(n)};
+  const days=rows.map(({day,data})=>{const at=[];[[data,'الصناعية'],[data?.community,'السكن']].forEach(([sh,lab])=>sh&&(sh.sections||[]).forEach(s=>s.rows.forEach(x=>x.names.forEach(n=>{if(who(n.n)===id)at.push({label:x.label,lead:!!n.lead,sheet:lab})}))));return {day,at}});
+  const cnt=new Map();days.forEach(d=>d.at.forEach(a=>cnt.set(a.label,(cnt.get(a.label)||0)+1)));
+  const dn=n=>n===1?'يوم':n===2?'يومين':n+(n<=10?' أيام':' يوم');
+  const saved=new Map(days.map(d=>[d.day,d])),today=todayISO(),list=[];
+  for(let d=last;d>=1;d--){const day=`${mo}-${String(d).padStart(2,'0')}`;if(day>today||day<COV_START)continue;list.push(saved.get(day)||{day,none:true})}
+  const sum=[...cnt].sort((a,b)=>b[1]-a[1]).map(([l,n])=>`<span class="th-arc-chip"><b>${esc(l)}</b> · ${dn(n)}</span>`).join('');
+  out.innerHTML=`<div class="th-arc-sum">${sum||'<span class="th-hint">ما ظهر في أي تحضير محفوظ هذا الشهر</span>'}</div>
+    <div class="th-arc-list">${list.length?list.map(d=>`<div class="th-arc-row${d.none?' none':''}"><span class="th-arc-day">${thDayLabel(d.day)}</span><span class="th-arc-at">${d.none?'ما فيه تحضير':d.at.length?d.at.map(a=>`${esc(a.label)}${a.lead?' <em>ليدر</em>':''} <small>${a.sheet}</small>`).join(' · '):'<span class="th-arc-miss">غير موجود في التحضير</span>'}</span>${d.none?'':`<button type="button" class="th-arc-open" onclick="document.getElementById('thArcModal').classList.remove('show');thLoad('${d.day}')">فتح</button>`}</div>`).join(''):'<div class="empty">ما فيه أيام في هذا الشهر للحين</div>'}</div>`;
+}
 async function thCopy(){
   if(!thData)return;const com=thSheet==='com';
   const html=`<p dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-weight:bold">${com?'Community Attendance':'تحضير يوم'} ${com?`${thDayCur.slice(5,7)}/${thDayCur.slice(8,10)}/${thDayCur.slice(0,4)}`:thDayLabel(thDayCur)}</p>`+thSheetHTML(false);

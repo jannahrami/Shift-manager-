@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=20261229l">
-  <link rel="stylesheet" href="css/v2.css?v=20261231c">
+  <link rel="stylesheet" href="css/v2.css?v=20261231d">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -280,7 +280,7 @@
 
     <section id="tahdeerView" class="view">
       <div class="section">
-        <div class="section-head"><h2>التحضير اليومي</h2><div class="th-acts"><button type="button" class="secondary" id="thCopyBtn" onclick="thCopy()">نسخ جدول الصناعية</button><button type="button" class="primary" id="thSaveBtn" onclick="thSave()">حفظ</button></div></div>
+        <div class="section-head"><h2>التحضير اليومي</h2><div class="th-acts"><button type="button" class="secondary" onclick="thArchive()">أرشيف</button><button type="button" class="secondary" id="thCopyBtn" onclick="thCopy()">نسخ جدول الصناعية</button><button type="button" class="primary" id="thSaveBtn" onclick="thSave()">حفظ</button></div></div>
         <div class="th-bar"><button type="button" class="secondary" onclick="thShift(-1)" aria-label="اليوم السابق">‹</button><input type="date" id="thDay" onchange="thLoad(this.value)"><button type="button" class="secondary" onclick="thShift(1)" aria-label="اليوم التالي">›</button><button type="button" class="secondary" onclick="thLoad(todayISO())">اليوم</button><span class="th-status" id="thStatus"></span></div>
         <div class="th-sheet group-tabs"><button type="button" class="on" data-k="ind" onclick="thSetSheet('ind')">الصناعية</button><button type="button" data-k="com" onclick="thSetSheet('com')">السكن</button></div>
         <p class="th-hint">اضغط على أي خانة لتعديلها. الاسم الأحمر = ليدر. «نسخ» ثم الصق في إيميل جديد من Outlook. عند الحفظ: أسماء M-Time و Late و Excuse تنسجل تلقائياً في ملف الموظف.</p>
@@ -980,7 +980,7 @@
 <script src="js/counsel-form.js?v=20261229a"></script>
 <script src="js/18-counsel.js?v=20261230a"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
-<script src="js/20-tahdeer.js?v=20261231c"></script>
+<script src="js/20-tahdeer.js?v=20261231d"></script>
   <script src="js/19-shell.js?v=20261230a"></script>
 </body>
 </html>
