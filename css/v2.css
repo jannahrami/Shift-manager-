@@ -547,3 +547,5 @@ body.v2 .v2-hero-kpis .kpi{align-content:center}
 body.v2 #leavePlanView .lp-months-sec{margin-top:20px}
 body.v2 #topEmpReportPanel .ins-sec{margin:0}
 @media (max-width:900px){body.v2 .v2-hero{grid-template-columns:1fr}}
+/* تقرير موظف كامل وتقرير الإنجازات: مخفيين (يغني عنهم تقرير الموظف والتقرير السنوي وEmployees highlight). الكود باقي. */
+body.v2 .report-choice[data-report="fullEmployee"],body.v2 .report-choice[data-report="achievements"],body.v2 #fullEmployeeReportPanel,body.v2 #achievementsReportPanel{display:none!important}
