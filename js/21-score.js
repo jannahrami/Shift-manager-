@@ -1,6 +1,6 @@
 // ==================== تقييم الموظف (شهري + سنوي) — للأدمن بس ====================
 // الشهري يبدأ بـ 100، والسنوي تراكمي (يبدأ السنة بـ 100 وينخصم منه كل شي صار فيها).
-// الإنجازات: بس أنواع جدول الـ Highlight (SC_ACH). الليدر ما له نقاط. M time والمرضية −2 لليوم. الزيادة الوحيدة: تغطية خارج الجدول +2.
+// الإنجازات: بس أنواع جدول الـ Highlight (SC_ACH). الليدر ما له نقاط. M time والمرضية −2 لليوم. الزيادة بس من الإنجازات.
 const SC_RULES={
   'X-Time':{pts:-5,label:'X-Time'},'Z-Time':{pts:-5,label:'Z-Time'},'Unplan Vacation':{pts:-5,label:'Unplan Vacation'},
   'Remove From Duty':{pts:-3,label:'Remove From Duty'},'Counseling Session':{pts:-5,label:'Counseling'},'Memo to File':{pts:-10,label:'Memo'},
@@ -17,7 +17,7 @@ const SC_ACH=[
 const SC_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function scRulesCard(open){
   const neg=[['تأخير (للمرة)','−2'],['تأخير: زيادة لكل 30 دقيقة','−1'],['استئذان (لكل ساعة)','−1'],['M time / مرضية (لليوم)','−2'],['X-Time / Z-Time (لليوم)','−5'],['Unplan Vacation','−5'],['Remove From Duty','−3'],['Counseling Session','−5'],['Memo to File','−10'],['Warning Notice','−15'],['Dismissal Warning','−25'],['Observations (01,02,03)','−3']];
-  const pos=[...SC_ACH.map(a=>[a.label,'+'+a.pts]),['تغطية خارج الجدول','+2']];
+  const pos=[...SC_ACH.map(a=>[a.label,'+'+a.pts])];
   const tb=(h,rows,cls)=>`<table class="sc-rt"><thead><tr><th>${h}</th><th>النقاط</th></tr></thead><tbody>${rows.map(([a,b])=>`<tr><td><bdi>${a}</bdi></td><td class="${cls}" dir="rtl">${/^[−+][\d.]+$/.test(b)?`<bdi dir="ltr">${b}</bdi>`:b.replace(/([−+]\d+)/g,'<bdi dir="ltr">$1</bdi>')}</td></tr>`).join('')}</tbody></table>`;
   return `<details class="sc-rules"${open?' open':''}><summary>كيف ينحسب التقييم؟</summary><div class="sc-rules-body"><div class="sc-rules-grid">${tb('ينخصم',neg,'neg')}${tb('يزيد',pos,'pos')}</div>
     <ul class="sc-rules-notes"><li>الشهري يبدأ كل شهر بـ 100</li><li>السنوي تراكمي: يبدأ السنة بـ 100 وينخصم منه كل شي صار فيها</li><li>ما ينزل تحت 0 ولا يطلع فوق 100</li><li><i class="sc-dot sc-g"></i> 90 وفوق · <i class="sc-dot sc-y"></i> 75–89 · <i class="sc-dot sc-r"></i> تحت 75</li><li>الإنجازات اللي ما لها خانة في جدول الـ Highlight (مثل Performance) ما تنحسب</li></ul></div></details>`;
@@ -38,7 +38,6 @@ function scPeriod(id,from,to){
   const by={};recs.forEach(r=>{const R=SC_RULES[r.type];if(R?.pts)by[r.type]=(by[r.type]||0)+1});
   Object.entries(by).forEach(([t,n])=>add(SC_RULES[t].label,SC_RULES[t].pts*n,n>1?n:0));
   SC_ACH.forEach(A=>{const n=A.rec?recs.filter(r=>r.type===A.rec).length:(state.achievements||[]).filter(x=>x.employeeId===id&&inP(String(x.date||''))&&A.types.includes(x.type)).length;add(A.label,A.pts*n,n>1?n:0)});
-  const tc=(state.tempCoverage||[]).filter(t=>t.employeeId===id&&inP(String(t.start||''))).length;add(`تغطية خارج الجدول${tc>1?` (${tc})`:''}`,tc*2);
   const raw=100+items.reduce((n,i)=>n+i.pts,0),score=Math.max(0,Math.min(100,Math.round(raw)));
   return {score,items:items.sort((a,b)=>a.pts-b.pts),rfd:by['Remove From Duty']||0};
 }
