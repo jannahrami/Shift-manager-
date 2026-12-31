@@ -535,3 +535,4 @@ body.v2 .sc-ach{font-weight:600;white-space:nowrap}
 body.v2 .sc-dim{color:var(--t3)}
 body.v2 .sc-lg-h{color:var(--t1);font-weight:600}
 body.v2 .th-leave-note{background:#eef4fb;border:1px solid #cfdcef;color:#1f3864;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.9;margin:0 0 12px}
+body.v2 .mr-sheet label{display:flex;flex-direction:column;gap:4px;margin:10px 0}body.guest-mode .mr-btn{display:none!important}

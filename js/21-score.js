@@ -25,19 +25,19 @@ function scRulesCard(open){
 function scColor(s){return s>=90?'g':s>=75?'y':'r'}
 /* حساب فترة (شهر أو سنة): نفس القواعد، الفرق بس في المدى */
 function scPeriod(id,from,to){
-  const items=[],add=(label,pts,n)=>{if(pts)items.push({label,pts,n})},inP=d=>d>=from&&d<=to;
+  const items=[],add=(label,pts,n,en)=>{if(pts)items.push({label,pts,n,en:en||label})},inP=d=>d>=from&&d<=to;
   const recs=(state.records||[]).filter(r=>r.employeeId===id&&inP(String(r.date||'')));
   const L=recs.filter(r=>r.type==='Late'),X=recs.filter(r=>r.type==='Excuse');
-  if(L.length){const extra=L.reduce((n,r)=>n+Math.floor((Number(r.minutes)||0)/30),0);add(`تأخير ${L.length} ${L.length===1?'مرة':'مرات'}`,-(L.length*2+extra))}
-  if(X.length){const h=Math.floor(X.reduce((n,r)=>n+(Number(r.minutes)||0),0)/60);add(`استئذان ${h} ساعة`,-h)}
+  if(L.length){const extra=L.reduce((n,r)=>n+Math.floor((Number(r.minutes)||0)/30),0);add(`تأخير ${L.length} ${L.length===1?'مرة':'مرات'}`,-(L.length*2+extra),0,`Late × ${L.length}`)}
+  if(X.length){const h=Math.floor(X.reduce((n,r)=>n+(Number(r.minutes)||0),0)/60);add(`استئذان ${h} ساعة`,-h,0,`Excuse ${h}h`)}
   // M time + المرضية: −2 لليوم، واليوم المسجل في الاثنين مرة وحدة
   const sick=(state.leaves||[]).filter(l=>l.type==='sick'&&l.employeeId===id&&l.start<=to&&l.end>=from);
   const sd=sick.reduce((n,l)=>n+(typeof sickDaysIn==='function'?sickDaysIn(l,from,to):0),0);
   const md=recs.filter(r=>r.type==='M time'&&!sick.some(l=>l.start<=r.date&&l.end>=r.date)).length,mt=sd+md;
-  add(`M time ومرضية ${mt} ${mt===1?'يوم':mt===2?'يومين':'أيام'}`,-2*mt);
+  add(`M time ومرضية ${mt} ${mt===1?'يوم':mt===2?'يومين':'أيام'}`,-2*mt,0,`M time / sick ${mt} day${mt>1?'s':''}`);
   const by={};recs.forEach(r=>{const R=SC_RULES[r.type];if(R?.pts)by[r.type]=(by[r.type]||0)+1});
-  Object.entries(by).forEach(([t,n])=>add(SC_RULES[t].label,SC_RULES[t].pts*n,n>1?n:0));
-  SC_ACH.forEach(A=>{const n=A.rec?recs.filter(r=>r.type===A.rec).length:(state.achievements||[]).filter(x=>x.employeeId===id&&inP(String(x.date||''))&&A.types.includes(x.type)).length;add(A.label,A.pts*n,n>1?n:0)});
+  Object.entries(by).forEach(([t,n])=>add(SC_RULES[t].label,SC_RULES[t].pts*n,n>1?n:0,t+(n>1?` × ${n}`:'')));
+  SC_ACH.forEach(A=>{const n=A.rec?recs.filter(r=>r.type===A.rec).length:(state.achievements||[]).filter(x=>x.employeeId===id&&inP(String(x.date||''))&&A.types.includes(x.type)).length;add(A.label,A.pts*n,n>1?n:0,(A.rec?'Violation (caught)':A.label)+(n>1?` × ${n}`:''))});
   // الانضباط (من 100، خصم بس) والإنجاز (نقاط لحالها) والمجموع للترتيب
   const neg=items.filter(i=>i.pts<0).reduce((n,i)=>n+i.pts,0),ach=items.filter(i=>i.pts>0).reduce((n,i)=>n+i.pts,0);
   const disc=Math.max(0,Math.min(100,Math.round(100+neg))),total=disc+ach;
