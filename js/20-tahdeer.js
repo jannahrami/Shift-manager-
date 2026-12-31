@@ -1,16 +1,32 @@
 // ==================== التحضير اليومي (للأدمن بس) ====================
-// كل يوم صف في جدول sm_tahdeer (day, data). اليوم الجديد يبدأ من آخر تحضير محفوظ قبله.
+// كل يوم صف في جدول sm_tahdeer (day, data). data = جدول الصناعية {title,sections} + data.community (جدول السكن).
+// اليوم الجديد يبدأ من آخر تحضير محفوظ قبله (Late و Excuse تتفضى).
 // الجدول ينرسم بستايل داخلي عشان «نسخ الجدول» يلصق في Outlook كجدول حقيقي.
-let thDayCur='',thData=null,thDirty=false,thFrom='';
+// عند الحفظ: أسماء M-Time / Late / Excuse تنسجل تلقائياً في ملف الموظف (records بـ src:'tahdeer').
+let thDayCur='',thData=null,thDirty=false,thFrom='',thSheet='ind';
 const TH_ST={
   title:'background:#a9c4ec;color:#1f3fbf;font-weight:bold;text-align:center;padding:10px;border:1px solid #555',
   head:'background:#e6c9a8;color:#c0392b;font-weight:bold;text-align:center;padding:8px;border:1px solid #555',
   lab:'background:#c9daf8;background-image:linear-gradient(90deg,#9fbbe8,#dbe6f8);color:#1f3fbf;font-weight:bold;text-align:center;padding:9px 6px;border:1px solid #555;width:30%',
-  cell:'text-align:center;padding:9px 6px;border:1px solid #555;color:#222;background:#fff'
+  cell:'text-align:center;padding:9px 6px;border:1px solid #555;color:#222;background:#fff',
+  // السكن
+  cgrey:'background:#c4c8d4;color:#111;font-weight:bold;text-align:center;padding:10px 6px;border:1px solid #555',
+  clink:'background:#c4c8d4;color:#1a1aff;font-weight:bold;text-decoration:underline;text-align:center;padding:10px 6px;border:1px solid #555;width:16%',
+  clab:'background:#d5d8e1;color:#111;font-weight:bold;text-align:center;padding:10px 6px;border:1px solid #555;width:16%',
+  cprc:'text-align:center;padding:9px 6px;border:1px solid #555;color:#b03a2e;font-weight:bold;background:#fff',
+  cmil:'text-align:center;padding:9px 6px;border:1px solid #555;color:#1a1aff;font-weight:bold;background:#fff'
 };
+const TH_COM_DEFAULT={title:'Community Area',sections:[
+  {key:'cgates',head:'Gates',rows:[{label:'STN# 10',names:[]},{label:'Comm.Visitor Office',names:[]}]},
+  {key:'cpatrols',head:'Patrols',extra:2,rows:['03','05','07','08'].map(n=>({label:`Patrol# (${n})`,names:[],x:'',x2:''}))},
+  {key:'cleave',head:'',horizontal:true,rows:['L-Time','Excuse','P-Time','M-Time','Late','Z-Time'].map(l=>({label:l,names:[]}))}]};
 const TH_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const TH_CLEAR=/^(Late|Excuse)$/i;
 function thDayLabel(d){const x=new Date(d+'T12:00:00');return `${TH_DAYS[x.getDay()]} ${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`}
 function thStatus(t,cls=''){const s=document.getElementById('thStatus');if(s){s.textContent=t;s.className='th-status '+cls}}
+function thCur(){return thSheet==='com'?thData.community:thData}
+function thAllSheets(d=thData){return d?[d,d.community].filter(Boolean):[]}
+function thSetSheet(k){thSheet=k;document.querySelectorAll('.th-sheet button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));thRender()}
 async function thLoad(day){
   if(!isAdmin()){document.getElementById('thBox').innerHTML='<div class="empty">التحضير للأدمن فقط</div>';return}
   if(thDirty&&thDayCur&&day!==thDayCur&&!confirm('فيه تعديلات ما انحفظت على تحضير '+thDayLabel(thDayCur)+'. تتركها؟'))return;
@@ -24,89 +40,145 @@ async function thLoad(day){
       r=await supabaseFetch(`/rest/v1/sm_tahdeer?day=lt.${thDayCur}&select=day,data&order=day.desc&limit=1`);if(!r.ok)throw new Error('HTTP '+r.status);
       rows=await r.json();
       if(rows.length){thData=JSON.parse(JSON.stringify(rows[0].data));thFrom=rows[0].day;
-        thData.sections.forEach(s=>{if(s.key==='leave')s.rows.forEach(x=>{if(/^(Late|Excuse)$/i.test(x.label))x.names=[]})});
+        thAllSheets().forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{if(TH_CLEAR.test(x.label))x.names=[]})));
         thDirty=true;thStatus('جديد · منسوخ من تحضير '+thDayLabel(thFrom)+' (التأخير والاستئذان فاضية) · ما انحفظ','warn')}
       else{thStatus('ما فيه تحضير محفوظ قبل هذا اليوم','warn')}
     }
+    if(thData&&!thData.community)thData.community=JSON.parse(JSON.stringify(TH_COM_DEFAULT));
   }catch(e){thStatus('تعذر التحميل: '+e.message,'bad')}
   thRender();
 }
 function thShift(n){thLoad(addDaysISO(thDayCur||todayISO(),n))}
-function thNames(a){return a.length?a.map(x=>x.lead?`<span style="color:#c0392b">${esc(x.n)}</span>`:esc(x.n)).join(' - '):'&nbsp;'}
-function thTableHTML(withDate){
-  if(!thData)return '';
-  const r=[`<tr><td colspan="3" style="${TH_ST.title}">${esc(thData.title||'')}</td></tr>`];
-  thData.sections.forEach((s,si)=>{
+function thNames(a,sep=' - '){return a.length?a.map(x=>x.lead?`<span style="color:#c0392b">${esc(x.n)}</span>`:esc(x.n)).join(sep):'&nbsp;'}
+function thIndHTML(sh,edit){
+  const r=[`<tr><td colspan="3" style="${TH_ST.title}">${esc(sh.title||'')}</td></tr>`];
+  sh.sections.forEach((s,si)=>{
     r.push(s.extra?`<tr><td style="${TH_ST.head}">${esc(s.head)}</td><td style="${TH_ST.head}">Name</td><td style="${TH_ST.head}"></td></tr>`:`<tr><td style="${TH_ST.head}">${esc(s.head)}</td><td colspan="2" style="${TH_ST.head}">Name</td></tr>`);
-    s.rows.forEach((x,ri)=>{const at=withDate?'':` data-th="${si}.${ri}" class="th-cell"`;
+    s.rows.forEach((x,ri)=>{const at=edit?` data-th="${si}.${ri}" class="th-cell"`:'';
       r.push(s.extra?`<tr><td style="${TH_ST.lab}">${esc(x.label)}</td><td dir="rtl" style="${TH_ST.cell}"${at}>${thNames(x.names)}</td><td style="${TH_ST.cell}"${at}>${esc(x.x||'')||'&nbsp;'}</td></tr>`
         :`<tr><td style="${TH_ST.lab}">${esc(x.label)}</td><td colspan="2" dir="rtl" style="${TH_ST.cell}"${at}>${thNames(x.names)}</td></tr>`)});
   });
-  return `${withDate?`<p dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-weight:bold">تحضير يوم ${thDayLabel(thDayCur)}</p>`:''}<table dir="ltr" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:820px;font-family:Tahoma,Arial,sans-serif;font-size:14px">${r.join('')}</table>`;
+  return `<table dir="ltr" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:820px;font-family:Tahoma,Arial,sans-serif;font-size:14px">${r.join('')}</table>`;
 }
+function thComHTML(sh,edit){
+  const T='border-collapse:collapse;width:100%;max-width:900px;font-family:Arial,sans-serif;font-size:14px';
+  const r=[];let lv='';
+  sh.sections.forEach((s,si)=>{
+    if(s.horizontal){
+      const at=ri=>edit?` data-th="${si}.${ri}" class="th-cell"`:'';
+      lv=`<table dir="ltr" cellspacing="0" style="${T};border-top:0"><tr>${s.rows.map(x=>`<td style="${TH_ST.cgrey};width:${(100/s.rows.length).toFixed(2)}%">${esc(x.label)}</td>`).join('')}</tr><tr>${s.rows.map((x,ri)=>`<td dir="rtl" style="${TH_ST.cell};vertical-align:top;height:60px"${at(ri)}>${thNames(x.names,'<br>')}</td>`).join('')}</tr></table>`;
+      return}
+    if(s.key==='cgates')r.push(`<tr><td style="${TH_ST.clink}">${esc(s.head)}</td><td colspan="3" style="${TH_ST.cgrey}">${esc(sh.title||'')}</td></tr>`);
+    else r.push(`<tr><td style="${TH_ST.clink}">${esc(s.head)}</td><td colspan="3" style="${TH_ST.cgrey}">&nbsp;</td></tr>`);
+    s.rows.forEach((x,ri)=>{const at=edit?` data-th="${si}.${ri}" class="th-cell"`:'';
+      r.push(s.extra?`<tr><td style="${TH_ST.clab}">${esc(x.label)}</td><td dir="rtl" style="${TH_ST.cell}"${at}>${thNames(x.names)}</td><td style="${TH_ST.cprc}"${at}>${esc(x.x||'')||'&nbsp;'}</td><td style="${TH_ST.cmil}"${at}>${esc(x.x2||'')||'&nbsp;'}</td></tr>`
+        :`<tr><td style="${TH_ST.clab}">${esc(x.label)}</td><td colspan="3" dir="rtl" style="${TH_ST.cell}"${at}>${thNames(x.names)}</td></tr>`)});
+  });
+  return `<table dir="ltr" cellspacing="0" style="${T}">${r.join('')}</table>${lv}`;
+}
+function thSheetHTML(edit,k=thSheet){const sh=k==='com'?thData.community:thData;return k==='com'?thComHTML(sh,edit):thIndHTML(sh,edit)}
 function thRender(){
   const box=document.getElementById('thBox');if(!box)return;
-  box.innerHTML=thData?thTableHTML(false):'<div class="empty">—</div>';
+  box.innerHTML=thData?thSheetHTML(true):'<div class="empty">—</div>';
   box.querySelectorAll('.th-cell').forEach(c=>c.onclick=()=>thEdit(c.dataset.th));
   const b=document.getElementById('thSaveBtn');if(b)b.classList.toggle('th-dirty',thDirty);
+  const cb=document.getElementById('thCopyBtn');if(cb)cb.textContent=thSheet==='com'?'نسخ جدول السكن':'نسخ جدول الصناعية';
 }
 function thMark(){thDirty=true;thStatus('فيه تعديلات ما انحفظت','warn');thRender()}
 /* محرر الخانة */
 function thEdit(key){
-  const [si,ri]=key.split('.').map(Number),s=thData.sections[si],row=s.rows[ri];
+  const [si,ri]=key.split('.').map(Number),s=thCur().sections[si],row=s.rows[ri];
   let m=document.getElementById('thModal');
   if(!m){m=document.createElement('div');m.id='thModal';m.className='modal';document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m)thEditClose()})}
   const opts=[...new Set((state.employees||[]).map(e=>e.nameAr||e.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(n=>`<option value="${esc(n)}">`).join('');
+  const xs=s.extra===2?[['x','رقم السيارة (PRC)'],['x2','Mileage']]:s.extra?[['x','الخانة الجانبية']]:[];
   const draw=()=>{m.innerHTML=`<div class="sheet th-ed">
-    <h3>${esc(s.head)} · ${esc(row.label)}</h3>
+    <h3>${esc(s.head||'')}${s.head?' · ':''}${esc(row.label)}</h3>
     <div class="th-ed-list">${row.names.length?row.names.map((x,i)=>`<div class="th-ed-row">
       <input value="${esc(x.n)}" list="thNamesList" oninput="thEdName(${si},${ri},${i},this.value)">
       <label class="th-lead"><input type="checkbox" ${x.lead?'checked':''} onchange="thEdLead(${si},${ri},${i},this.checked)"> ليدر</label>
       <button type="button" class="secondary" ${i?'':'disabled'} onclick="thEdMove(${si},${ri},${i})" title="لفوق">↑</button>
       <button type="button" class="secondary danger" onclick="thEdDel(${si},${ri},${i})">حذف</button></div>`).join(''):'<div class="th-empty">فاضية</div>'}</div>
     <div class="th-ed-add"><input id="thAddName" list="thNamesList" placeholder="أضف اسم (اختر من الموظفين أو اكتب)" onkeydown="if(event.key==='Enter'){event.preventDefault();thEdAdd(${si},${ri})}"><button type="button" class="primary" onclick="thEdAdd(${si},${ri})">إضافة</button></div>
-    ${s.extra?`<label class="th-x">الخانة الجانبية<input value="${esc(row.x||'')}" oninput="thEdX(${si},${ri},this.value)"></label>`:''}
+    ${xs.map(([k,l])=>`<label class="th-x">${l}<input value="${esc(row[k]||'')}" oninput="thEdX(${si},${ri},'${k}',this.value)"></label>`).join('')}
     <datalist id="thNamesList">${opts}</datalist>
     <div class="th-ed-foot"><button type="button" class="primary" onclick="thEditClose()">تم</button></div></div>`;
     setTimeout(()=>document.getElementById('thAddName')?.focus(),30)};
   window.thEdRedraw=draw;draw();m.classList.add('show');
 }
 function thEditClose(){document.getElementById('thModal')?.classList.remove('show');thRender()}
-function thRow(si,ri){return thData.sections[si].rows[ri]}
+function thRow(si,ri){return thCur().sections[si].rows[ri]}
 function thEdName(si,ri,i,v){thRow(si,ri).names[i].n=v;thDirty=true;thStatus('فيه تعديلات ما انحفظت','warn')}
 function thEdLead(si,ri,i,v){thRow(si,ri).names[i].lead=!!v;thMark();thEdRedraw()}
 function thEdDel(si,ri,i){thRow(si,ri).names.splice(i,1);thMark();thEdRedraw()}
 function thEdMove(si,ri,i){const a=thRow(si,ri).names;[a[i-1],a[i]]=[a[i],a[i-1]];thMark();thEdRedraw()}
 function thEdAdd(si,ri){const inp=document.getElementById('thAddName'),v=(inp?.value||'').trim();if(!v)return;
-  // لو الاسم موجود في خانة ثانية نسأل ننقله
-  const where=[];thData.sections.forEach((s,a)=>s.rows.forEach((x,b)=>{if((a!==si||b!==ri)&&x.names.some(n=>n.n===v))where.push([a,b])}));
-  if(where.length&&confirm(`${v} موجود في ${where.map(([a,b])=>thData.sections[a].rows[b].label).join('، ')}. تنقله من هناك؟`))where.forEach(([a,b])=>{const r=thData.sections[a].rows[b];r.names=r.names.filter(n=>n.n!==v)});
+  // لو الاسم موجود في خانة ثانية (في نفس الجدول) نسأل ننقله
+  const sh=thCur(),where=[];sh.sections.forEach((s,a)=>s.rows.forEach((x,b)=>{if((a!==si||b!==ri)&&x.names.some(n=>n.n===v))where.push([a,b])}));
+  if(where.length&&confirm(`${v} موجود في ${where.map(([a,b])=>sh.sections[a].rows[b].label).join('، ')}. تنقله من هناك؟`))where.forEach(([a,b])=>{const r=sh.sections[a].rows[b];r.names=r.names.filter(n=>n.n!==v)});
   thRow(si,ri).names.push({n:v});thMark();thEdRedraw()}
-function thEdX(si,ri,v){thRow(si,ri).x=v;thDirty=true;thStatus('فيه تعديلات ما انحفظت','warn')}
+function thEdX(si,ri,k,v){thRow(si,ri)[k]=v;thDirty=true;thStatus('فيه تعديلات ما انحفظت','warn')}
 async function thSave(){
   if(!isAdmin()||!thData)return;
-  thData.sections.forEach(s=>s.rows.forEach(x=>{x.names=x.names.map(n=>({...n,n:String(n.n||'').trim()})).filter(n=>n.n)}));
+  thAllSheets().forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{x.names=x.names.map(n=>({...n,n:String(n.n||'').trim()})).filter(n=>n.n)})));
   thStatus('جاري الحفظ...');
   try{const r=await supabaseFetch('/rest/v1/sm_tahdeer?on_conflict=day',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({day:thDayCur,data:thData,updated_at:new Date().toISOString()})});
     if(!r.ok)throw new Error('HTTP '+r.status);thDirty=false;thFrom='';thStatus('محفوظ','ok');thRender()}
-  catch(e){thStatus('تعذر الحفظ: '+e.message,'bad')}
+  catch(e){thStatus('تعذر الحفظ: '+e.message,'bad');return}
+  thSyncRecords(thDayCur);
+}
+/* ===== التسجيل التلقائي في ملف الموظف ===== */
+const TH_REC={'m-time':'M time','mtime':'M time','late':'Late','excuse':'Excuse'};
+function thNorm(t){return String(t||'').replace(/\([^)]*\)/g,'').replace(/[ـ\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').replace(/(^| )(عبد|ابو) /g,'$1$2').trim()}
+function thFindEmp(name){
+  const n=thNorm(name);if(!n)return null;const emps=state.employees||[];
+  let m=emps.filter(e=>thNorm(e.nameAr)===n||thNorm(e.name).toLowerCase()===n.toLowerCase());if(m.length===1)return m[0];
+  const tk=n.split(' ');m=emps.filter(e=>{const a=thNorm(e.nameAr);return a&&tk.every(t=>a.split(' ').includes(t))});return m.length===1?m[0]:null}
+function thSyncRecords(day){
+  if(!Array.isArray(state.records))state.records=[];
+  const want=[],unknown=[];
+  thAllSheets().forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{const type=TH_REC[String(x.label).toLowerCase().replace(/\s+/g,'')];if(!type)return;
+    x.names.forEach(nm=>{const e=thFindEmp(nm.n);if(!e){unknown.push(`${nm.n} (${x.label})`);return}if(!want.some(w=>w.e.id===e.id&&w.type===type))want.push({e,type})})})));
+  const auto=state.records.filter(r=>r.src==='tahdeer'&&r.date===day);
+  const sickCovers=id=>(state.leaves||[]).some(l=>l.type==='sick'&&l.employeeId===id&&l.start<=day&&l.end>=day);
+  const manual=(id,type)=>state.records.some(r=>r.src!=='tahdeer'&&r.employeeId===id&&r.type===type&&r.date===day);
+  const removed=auto.filter(r=>!want.some(w=>w.e.id===r.employeeId&&w.type===r.type));
+  const add=want.filter(w=>!auto.some(r=>r.employeeId===w.e.id&&r.type===w.type)&&!manual(w.e.id,w.type)&&!(w.type==='M time'&&sickCovers(w.e.id)));
+  const finish=mins=>{
+    if(removed.length)state.records=state.records.filter(r=>!removed.includes(r));
+    add.forEach((w,i)=>{const m=Math.round(Number(mins?.[i])||0);const rec={id:'r_th_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),employeeId:w.e.id,type:w.type,date:day,note:'من التحضير',src:'tahdeer',createdAt:new Date().toISOString()};if(m>0&&w.type!=='M time')rec.minutes=m;state.records.push(rec)});
+    if(add.length||removed.length){save();try{if(typeof renderAll==='function')renderAll()}catch{}}
+    const parts=[];if(add.length)parts.push(`انسجل في ملف الموظف: ${add.map(w=>`${w.e.nameAr||w.e.name} (${w.type})`).join('، ')}`);if(removed.length)parts.push(`انشال ${removed.length} من التسجيل التلقائي`);
+    if(unknown.length)alert('ما قدرت أعرف هالأسماء في قائمة الموظفين، فما انسجلت في ملفاتهم:\n'+unknown.join('\n')+'\n\nاختر الاسم من القائمة في الخانة واحفظ مرة ثانية.');
+    if(parts.length)thToast(parts.join(' · '));
+  };
+  const needMin=add.filter(w=>w.type!=='M time');
+  if(!needMin.length){finish([]);return}
+  let m=document.getElementById('thMinModal');if(!m){m=document.createElement('div');m.id='thMinModal';m.className='modal';document.body.appendChild(m)}
+  m.innerHTML=`<div class="sheet th-ed"><h3>مدة التأخير والاستئذان</h3><p class="th-hint">بينسجلون في ملفاتهم بتاريخ ${thDayLabel(day)}. اكتب المدة بالدقائق عشان سلّم الانضباط يحسب صح، أو خلها فاضية.</p>
+    <div class="th-ed-list">${add.map((w,i)=>w.type==='M time'?'':`<label class="th-min-row"><span><b>${esc(w.e.nameAr||w.e.name)}</b> · ${w.type==='Late'?'تأخير':'استئذان'}</span><input type="number" min="1" step="1" inputmode="numeric" placeholder="دقائق" data-i="${i}"></label>`).join('')}</div>
+    <div class="th-ed-foot"><button type="button" class="secondary" id="thMinSkip">تخطي (بدون مدة)</button><button type="button" class="primary" id="thMinOk">تسجيل</button></div></div>`;
+  m.classList.add('show');
+  const done=withVals=>{const v=[];if(withVals)m.querySelectorAll('input[data-i]').forEach(i=>v[+i.dataset.i]=i.value);m.classList.remove('show');finish(v)};
+  m.querySelector('#thMinOk').onclick=()=>done(true);m.querySelector('#thMinSkip').onclick=()=>done(false);
 }
 async function thCopy(){
-  if(!thData)return;const html=thTableHTML(true);
-  const text=`تحضير يوم ${thDayLabel(thDayCur)}\n`+thData.sections.map(s=>s.head+'\n'+s.rows.map(x=>`${x.label}: ${x.names.map(n=>n.n).join(' - ')}${x.x?' | '+x.x:''}`).join('\n')).join('\n\n');
+  if(!thData)return;const com=thSheet==='com';
+  const html=`<p dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-weight:bold">${com?'Community Attendance':'تحضير يوم'} ${com?`${thDayCur.slice(5,7)}/${thDayCur.slice(8,10)}/${thDayCur.slice(0,4)}`:thDayLabel(thDayCur)}</p>`+thSheetHTML(false);
+  const sh=thCur(),text=`${com?'Community Attendance':'تحضير يوم'} ${thDayLabel(thDayCur)}\n`+sh.sections.map(s=>(s.head||'')+'\n'+s.rows.map(x=>`${x.label}: ${x.names.map(n=>n.n).join(' - ')}${x.x?' | '+x.x:''}${x.x2?' | '+x.x2:''}`).join('\n')).join('\n\n');
   try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);thToast('انسخ الجدول. الصقه في إيميل جديد من Outlook')}
   catch{const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;top:0';d.innerHTML=html;document.body.appendChild(d);
     const rg=document.createRange();rg.selectNodeContents(d);const sel=getSelection();sel.removeAllRanges();sel.addRange(rg);
     let ok=false;try{ok=document.execCommand('copy')}catch{}sel.removeAllRanges();d.remove();thToast(ok?'انسخ الجدول. الصقه في إيميل جديد من Outlook':'تعذر النسخ التلقائي. حدد الجدول وانسخه يدوي')}
 }
-function thToast(t){let e=document.getElementById('thToast');if(!e){e=document.createElement('div');e.id='thToast';e.className='th-toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
+function thToast(t){let e=document.getElementById('thToast');if(!e){e=document.createElement('div');e.id='thToast';e.className='th-toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),4000)}
 {const _sv=window.showView;window.showView=function(id){const r=_sv.apply(this,arguments);if(id==='tahdeerView'&&(!thData||!thDayCur))thLoad(todayISO());return r}}
 window.addEventListener('beforeunload',e=>{if(thDirty){e.preventDefault();e.returnValue=''}});
 
 // ==================== التغطية من التحضير اليومي (من 30/12/2026) ====================
 const COV_START='2026-12-30';
 let covSeq=0;
-function covKind(label){if(/^Patrol/i.test(label))return 'p';if(/^(STN|Ind\.?\s*Visitor|SCC|RORO)/i.test(label))return 'g';return ''}
+function covKind(label){if(/^Patrol/i.test(label))return 'p';if(/^(STN|Ind\.?\s*Visitor|Comm\.?\s*Visitor|SCC|RORO)/i.test(label))return 'g';return ''}
 {
   const _prep=window.prepGateCoverage;
   window.prepGateCoverage=function(){
@@ -130,7 +202,7 @@ function covKind(label){if(/^Patrol/i.test(label))return 'p';if(/^(STN|Ind\.?\s*
     catch(e){if(my===covSeq&&st)st.textContent='تعذر التحميل: '+e.message;return}
     if(my!==covSeq)return;
     const agg={g:{},p:{}};
-    rows.forEach(({day,data})=>(data?.sections||[]).forEach(s=>s.rows.forEach(x=>{const k=covKind(x.label);if(!k)return;
+    rows.forEach(({day,data})=>[data,data?.community].filter(Boolean).flatMap(sh=>sh.sections||[]).forEach(s=>s.rows.forEach(x=>{const k=covKind(x.label);if(!k)return;
       const b=agg[k][x.label]||(agg[k][x.label]={});
       (x.names||[]).forEach(n=>{const nm=String(n.n||'').trim();if(!nm)return;const o=b[nm]||(b[nm]={days:0,last:'',lead:false});o.days++;if(day>o.last)o.last=day;if(n.lead)o.lead=true})})));
     const order=lbl=>{const m=/(\d+)/.exec(lbl);return [covKind(lbl)==='g'&&!/^STN/i.test(lbl)?1:0,m?Number(m[1]):999,lbl]};
