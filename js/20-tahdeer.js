@@ -3,7 +3,7 @@
 // اليوم الجديد يبدأ من آخر تحضير محفوظ قبله (Late و Excuse تتفضى).
 // الجدول ينرسم بستايل داخلي عشان «نسخ الجدول» يلصق في Outlook كجدول حقيقي.
 // عند الحفظ: أسماء M-Time / Late / Excuse تنسجل تلقائياً في ملف الموظف (records بـ src:'tahdeer').
-let thDayCur='',thData=null,thDirty=false,thFrom='',thSheet='ind';
+let thDayCur='',thData=null,thDirty=false,thFrom='',thSheet='ind',thLeaveMsg='';
 const TH_ST={
   title:'background:#a9c4ec;color:#1f3fbf;font-weight:bold;text-align:center;padding:10px;border:1px solid #555',
   head:'background:#e6c9a8;color:#c0392b;font-weight:bold;text-align:center;padding:8px;border:1px solid #555',
@@ -31,7 +31,7 @@ async function thLoad(day){
   if(!isAdmin()){document.getElementById('thBox').innerHTML='<div class="empty">التحضير للأدمن فقط</div>';return}
   if(thDirty&&thDayCur&&day!==thDayCur&&!confirm('فيه تعديلات ما انحفظت على تحضير '+thDayLabel(thDayCur)+'. تتركها؟'))return;
   thDayCur=day||todayISO();const inp=document.getElementById('thDay');if(inp)inp.value=thDayCur;
-  thStatus('جاري التحميل...');thData=null;thDirty=false;thFrom='';thRender();
+  thStatus('جاري التحميل...');thData=null;thDirty=false;thFrom='';thLeaveMsg='';thRender();
   try{
     let r=await supabaseFetch(`/rest/v1/sm_tahdeer?day=eq.${thDayCur}&select=data,updated_at`);if(!r.ok)throw new Error('HTTP '+r.status);
     let rows=await r.json();
@@ -45,8 +45,37 @@ async function thLoad(day){
       else{thStatus('ما فيه تحضير محفوظ قبل هذا اليوم','warn')}
     }
     if(thData&&!thData.community)thData.community=JSON.parse(JSON.stringify(TH_COM_DEFAULT));
+    if(thData&&thFrom&&thDirty)thApplyLeaves();
   }catch(e){thStatus('تعذر التحميل: '+e.message,'bad')}
   thRender();
+}
+/* ربط الإجازات: اليوم الجديد فقط. سنوية → L-Time، مرضية → M-Time. اللي رجع من إجازته ينشال من خانة الإجازة. */
+function thApplyLeaves(){
+  const day=thDayCur,prev=thFrom,emps=state.employees||[];
+  const leaveOn=(id,d)=>(state.leaves||[]).find(l=>String(l.employeeId)===String(id)&&l.status!=='rejected'&&l.start<=d&&l.end>=d);
+  const key=l=>String(l||'').toLowerCase().replace(/\s+/g,'');
+  const target=l=>l.type==='sick'?'m-time':'l-time';
+  const sheets=[['ind',thData],['com',thData.community]].filter(x=>x[1]);
+  const isLeaveSec=s=>/^(leave|cleave)$/.test(s.key);
+  const rowOf=(sh,k)=>{for(const s of sh.sections)if(isLeaveSec(s))for(const x of s.rows)if(key(x.label)===k)return x;return null};
+  const where=id=>{const out=[];sheets.forEach(([k,sh])=>sh.sections.forEach(s=>s.rows.forEach(x=>x.names.forEach((n,i)=>{if(thFindEmp(n.n)?.id===id)out.push({k,sh,s,x,n})}))));return out};
+  const moved=[],back=[],freed=[];
+  emps.forEach(e=>{
+    const L=leaveOn(e.id,day),pos=where(e.id);
+    if(L){
+      const t=target(L),home=(pos.find(p=>!isLeaveSec(p.s))||pos[0]||{sh:thData}).sh,dest=rowOf(home,t);if(!dest)return;
+      const already=pos.some(p=>p.x===dest);let label=pos[0]?.n.n||e.nameAr||e.name;
+      pos.forEach(p=>{if(p.x===dest)return;p.x.names=p.x.names.filter(n=>n!==p.n);if(!isLeaveSec(p.s))freed.push(p.x.label)});
+      if(!already){dest.names.push({n:String(label).replace(/\s*\([^)]*\)\s*/g,' ').trim()});moved.push(`${label} ← ${dest.label}`)}
+      else if(pos.length>1)moved.push(`${label} ← ${dest.label}`);
+    }else{
+      const PL=prev?leaveOn(e.id,prev):null;if(!PL)return;
+      pos.filter(p=>isLeaveSec(p.s)&&key(p.x.label)===target(PL)).forEach(p=>{p.x.names=p.x.names.filter(n=>n!==p.n);back.push(p.n.n)});
+    }
+  });
+  const parts=[];if(moved.length)parts.push('من الإجازات: '+moved.join(' · '));if(back.length)parts.push('رجع من الإجازة: '+back.join('، ')+' (اختر له مكان)');
+  if(freed.length)parts.push('فضت بسبب الإجازات: '+[...new Set(freed)].join('، '));
+  thLeaveMsg=parts.join('<br>');
 }
 function thShift(n){thLoad(addDaysISO(thDayCur||todayISO(),n))}
 function thNames(a,sep=' - '){return a.length?a.map(x=>x.lead?`<span style="color:#c0392b">${esc(x.n)}</span>`:esc(x.n)).join(sep):'&nbsp;'}
@@ -79,6 +108,8 @@ function thComHTML(sh,edit){
 function thSheetHTML(edit,k=thSheet){const sh=k==='com'?thData.community:thData;return k==='com'?thComHTML(sh,edit):thIndHTML(sh,edit)}
 function thRender(){
   const box=document.getElementById('thBox');if(!box)return;
+  let ln=document.getElementById('thLeaveNote');if(!ln){ln=document.createElement('div');ln.id='thLeaveNote';ln.className='th-leave-note';box.parentNode.insertBefore(ln,box)}
+  ln.innerHTML=thLeaveMsg;ln.style.display=thLeaveMsg?'':'none';
   box.innerHTML=thData?thSheetHTML(true):'<div class="empty">—</div>';
   box.querySelectorAll('.th-cell').forEach(c=>c.onclick=()=>thEdit(c.dataset.th));
   const b=document.getElementById('thSaveBtn');if(b)b.classList.toggle('th-dirty',thDirty);
