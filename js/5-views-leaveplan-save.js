@@ -78,7 +78,16 @@ function lpMonthCounts(excludeId=''){const c=Array(13).fill(0);lpState.plans.for
 let lpMonthSel=0;
 function lpToggleMonth(m){lpMonthSel=lpMonthSel===m?0:m;lpRender();if(lpMonthSel)lpEl('lpFilter')?.scrollIntoView({behavior:'smooth',block:'start'})}
 /* أشهر الفترات اللي تبدأ برا الشهر المعتمد (مثل فترة في يناير والشهر المعتمد يونيو) */
-function lpExtraMonths(p){return [...new Set((p?.periods||[]).map(x=>Number(String(x.start||'').slice(5,7))).filter(m=>m&&m!==p.assigned_month))]}
+/* الفترات الإضافية: فترات الخطة + أي إجازة سنوية مسجلة للموظف في سنة الخطة. تنحسب في كل شهر تلمسه من السنة،
+   والفترة اللي تلمس الشهر المعتمد تعتبر الإجازة الأساسية (ما تنحسب إضافية). */
+function lpExtraMonths(p){
+  if(!p)return [];const y=Number(p.year),am=Number(p.assigned_month),out=new Set();
+  const touch=(s,e)=>{s=String(s||'');e=String(e||s);if(!s)return [];const a=s<`${y}-01-01`?1:Number(s.slice(0,4))>y?13:Number(s.slice(5,7)),b=e>`${y}-12-31`?12:Number(e.slice(0,4))<y?0:Number(e.slice(5,7));const r=[];for(let m=a;m<=b;m++)r.push(m);return r};
+  const add=(s,e)=>{const ms=touch(s,e);if(ms.length&&!ms.includes(am))ms.forEach(m=>out.add(m))};
+  (p.periods||[]).forEach(x=>add(x.start,x.end));
+  if(y&&p.employee_id&&typeof state!=='undefined')(state.leaves||[]).forEach(l=>{if(String(l.employeeId)===String(p.employee_id)&&l.type!=='sick'&&l.status!=='rejected')add(l.start,l.end)});
+  return [...out].sort((a,b)=>a-b);
+}
 /* حساب العرض فقط: يشوف خطة الإجازة كاملة بدون أي زر يعدّل (قاعدة البيانات أصلاً ترفض التعديل) */
 const LP_VIEW_OK=/^\s*(lpSetView|lpCalGoto|lpToggleMonth|lpState\.filter|lpExport|lpExportChoices|document\.)/;
 function lpReadOnlyApply(){
