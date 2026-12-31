@@ -48,6 +48,8 @@ function scMonth(id,ym){const last=new Date(+ym.slice(0,4),+ym.slice(5,7),0).get
 function scYearFull(id,year){const cy=+todayISO().slice(0,4);if(year>cy)return null;return scPeriod(id,`${year}-01-01`,`${year}-12-31`)}
 function scYear(id,year){return scYearFull(id,year)}
 const scLab=i=>`<bdi>${esc(i.label)}</bdi>${i.n?` · ${i.n} مرات`:''}`;
+/* الملاحظات كمربعات: الخصم سطر، والإنجاز سطر، الأكبر أول */
+function scTags(items){const by=f=>items.filter(f).sort((a,b)=>Math.abs(b.pts)-Math.abs(a.pts)).map(i=>`<span class="sc-tag ${i.pts<0?'neg':'pos'}"><span>${scLab(i)}</span><b>${scPts(i.pts)}</b></span>`).join('');const n=by(i=>i.pts<0),p=by(i=>i.pts>0);return (n?`<div class="sc-tags">${n}</div>`:'')+(p?`<div class="sc-tags">${p}</div>`:'')}
 const scPts=p=>`<bdi dir="ltr">${(p>0?'+':'−')+(Number.isInteger(Math.abs(p))?Math.abs(p):Math.abs(p).toFixed(1))}</bdi>`;
 /* بطاقة في ملف الموظف */
 async function scRenderProfile(){
@@ -60,7 +62,7 @@ async function scRenderProfile(){
     box.innerHTML=`<div class="sc-head"><h3>التقييم</h3><button type="button" class="sc-link" onclick="scOpenReport()">ترتيب الفريق</button></div>
       <div class="sc-figs">${[[SC_MONTHS[+ym.slice(5,7)-1],M],['سنة '+y,Y]].map(([k,P])=>`<div><span class="sc-k">${k}</span><b class="sc-n sc-${scColor(P.disc)}">${P.total}</b><span class="sc-split">انضباط <b class="sc-${scColor(P.disc)}">${P.disc}</b> · إنجاز <b class="${P.ach?'pos':''}">${P.ach?'+'+P.ach+' ★':'–'}</b></span></div>`).join('')}</div>
       ${M.rfd>=3?`<div class="sc-warn">Remove From Duty ${M.rfd} مرات هذا الشهر</div>`:''}
-      <div class="sc-items">${M.items.length?M.items.map(i=>`<div><span>${scLab(i)}</span><b class="${i.pts<0?'neg':'pos'}">${scPts(i.pts)}</b></div>`).join(''):'<div class="sc-none">ما فيه شي أثر على تقييم هذا الشهر</div>'}</div>${scRulesCard(false)}`};
+      <div class="sc-items sc-items2">${M.items.length?scTags(M.items):'<div class="sc-none">ما فيه شي أثر على تقييم هذا الشهر</div>'}</div>${scRulesCard(false)}`};
   draw();
 }
 {const _r=window.renderEmployeeProfile;if(_r)window.renderEmployeeProfile=function(){const v=_r.apply(this,arguments);try{scRenderProfile()}catch(e){console.warn(e)}return v}}
@@ -82,7 +84,7 @@ async function renderScoreReport(){
   const top10=top.slice(0,10),topRest=top.slice(10);
   const rank=r=>1+top.filter(x=>x.total>r.total).length;
   const nameCell=r=>`<a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(r.e.nameAr||r.e.name)}</a><small class="sc-badge">#${esc(r.e.empId||'')}</small>`;
-  const why=r=>r.items&&r.items.length?`<div class="sc-why2">${r.items.map(x=>`<span class="${x.pts<0?'neg':'pos'}">${scLab(x)} ${scPts(x.pts)}</span>`).join('')}${r.rfd>=3?'<span class="sc-warn-in">تكرار Remove From Duty</span>':''}</div>`:'';
+  const why=r=>r.items&&r.items.length?`<div class="sc-why2">${scTags(r.items)}${r.rfd>=3?'<span class="sc-warn-in">تكرار Remove From Duty</span>':''}</div>`:'';
   const head=withRank=>`<thead><tr>${withRank?'<th class="sc-c-rk">#</th>':''}<th>الموظف</th><th class="sc-c-n">الانضباط</th><th class="sc-c-n">الإنجاز</th><th class="sc-c-n">المجموع</th>${ym?'':`<th class="sc-c-mo">${scMonthsHead(year)}</th>`}</tr></thead>`;
   const row=(r,withRank)=>`<tr>${withRank?`<td class="sc-c-rk"><b>${rank(r)}</b></td>`:''}<td class="sc-c-emp">${nameCell(r)}${why(r)}</td><td class="sc-c-n"><b class="sc-pill sc-${scColor(r.disc)}">${r.disc}</b></td><td class="sc-c-n ${r.ach?'pos sc-ach':'sc-dim'}">${r.ach?`<bdi dir="ltr">+${r.ach}</bdi> ★`:'–'}</td><td class="sc-c-n"><b class="sc-total">${r.total}</b></td>${ym?'':`<td class="sc-c-mo">${scMonthsStrip(r.e.id,year)}</td>`}</tr>`;
   const chips=list=>`<div class="sc-chips">${list.map(r=>`<a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(r.e.nameAr||r.e.name)}${r.total!==100?` <b>${r.total}</b>`:''}</a>`).join('')}</div>`;
