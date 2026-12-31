@@ -61,10 +61,10 @@ async function scRenderProfile(){
   if(!box){box=document.createElement('div');box.className='section';box.id='pfSideScore';side.prepend(box)}
   const id=typeof selectedEmployeeId!=='undefined'?selectedEmployeeId:null;if(!id){box.innerHTML='';return}
   const draw=()=>{const ym=todayISO().slice(0,7),y=+ym.slice(0,4),M=scMonth(id,ym),Y=scYear(id,y);
-    box.innerHTML=`<div class="sc-head"><h3>التقييم</h3><button type="button" class="sc-link" onclick="scOpenReport()">ترتيب الفريق</button></div>
+    box.innerHTML=`<div class="pf-ph sc-ph"><h3>التقييم</h3><button type="button" class="sc-link" onclick="scOpenReport()">ترتيب الفريق</button></div><div class="pf-body">
       <div class="sc-figs">${[[SC_MONTHS[+ym.slice(5,7)-1],M],['سنة '+y,Y]].map(([k,P])=>`<div><span class="sc-k">${k}</span><b class="sc-n sc-${scColor(P.disc)}">${P.total}</b><span class="sc-split">انضباط <b class="sc-${scColor(P.disc)}">${P.disc}</b> · إنجاز <b class="${P.ach?'pos':''}">${P.ach?'+'+P.ach+' ★':'–'}</b></span></div>`).join('')}</div>
       ${M.rfd>=3?`<div class="sc-warn">Remove From Duty ${M.rfd} مرات هذا الشهر</div>`:''}
-      <div class="sc-items sc-items2">${M.items.length?scTags(M.items):'<div class="sc-none">ما فيه شي أثر على تقييم هذا الشهر</div>'}</div>${scRulesCard(false)}`};
+      <div class="sc-items sc-items2">${M.items.length?scTags(M.items):'<div class="sc-none">ما فيه شي أثر على تقييم هذا الشهر</div>'}</div>${scRulesCard(false)}</div>`};
   draw();
 }
 {const _r=window.renderEmployeeProfile;if(_r)window.renderEmployeeProfile=function(){const v=_r.apply(this,arguments);try{scRenderProfile()}catch(e){console.warn(e)}return v}}

@@ -64,10 +64,10 @@ function renderAbsenceCard(id){
   if(!isAdmin()||!id){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.className='section';el.id='pfSideAbsence';side.appendChild(el)}
   const P=absencePattern(id),max=Math.max(1,...P.wd);
-  el.innerHTML=`<div class="pf-ph"><h3>نمط الغياب</h3><span>آخر 12 شهر</span></div>
+  el.innerHTML=`<div class="pf-ph"><h3>نمط الغياب</h3><span>آخر 12 شهر</span></div><div class="pf-body">
    ${P.n?`<div class="ab-sum">${P.n} يوم غياب · M time ${P.mt}${P.un?` · Unplanned ${P.un}`:''}</div>
-   <div class="ab-wd">${P.wd.map((c,i)=>`<div class="ab-c ${P.flags.length&&i===P.top&&c>=3?'hi':''}"><i style="height:${Math.round(c/max*100)}%"></i><b>${c||''}</b><span>${RT_DAY_AR[i].replace('ال','').slice(0,3)}</span></div>`).join('')}</div>
-   ${P.flags.length?P.flags.map(f=>`<div class="ab-flag">${f}</div>`).join(''):'<div class="ab-ok">ما فيه نمط واضح</div>'}`:'<div class="ab-ok">ما عنده غياب في آخر 12 شهر</div>'}`;
+   <div class="ab-wd">${P.wd.map((c,i)=>`<div class="ab-c ${P.flags.length&&i===P.top&&c>=3?'hi':''}"><i style="height:${c?Math.max(6,Math.round(c/max*56)):2}px"></i><b>${c||''}</b><span>${RT_DAY_AR[i].replace('ال','').slice(0,3)}</span></div>`).join('')}</div>
+   ${P.flags.length?P.flags.map(f=>`<div class="ab-flag">${f}</div>`).join(''):'<div class="ab-ok">ما فيه نمط واضح</div>'}`:'<div class="ab-ok">ما عنده غياب في آخر 12 شهر</div>'}</div>`;
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const _c=window.renderCurrentLeaveTable;if(_c)window.renderCurrentLeaveTable=function(){const r=_c.apply(this,arguments);try{renderReturningStrip()}catch(e){console.warn(e)}return r};
