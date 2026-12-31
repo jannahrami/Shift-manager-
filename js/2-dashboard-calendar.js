@@ -19,13 +19,10 @@ function renderInsightsDashboard(){
   const kpi=(o)=>`<div class="kpi ${o.lvl||''} ${o.go?'ins-link':''}" ${o.go?`onclick="insGo('${o.go}')"`:''}><div class="kpi-top"><span>${o.label}</span>${o.badge?`<em class="kpi-badge ${o.lvl}">${o.badge}</em>`:''}</div><div class="kpi-num">${o.num}${o.of!=null?`<small>/${o.of}</small>`:''}</div>${o.pct!=null?`<div class="kpi-bar"><i style="width:${Math.min(100,o.pct)}%"></i></div>`:''}<div class="kpi-foot">${o.foot}</div></div>`;
   box.innerHTML=[
     kpi({label:'على رأس العمل',num:working,of:total,pct:workingPct,foot:`${workingPct}% حاضرين · ${inLeave} في إجازة`,lvl:'ok'}),
-    kpi({label:'ضغط الشفتات',num:fullN,foot:fullN?`شفت ممتلئ خلال 8 أسابيع${nearN?` · ${nearN} قريب يمتلئ`:''}`:nearN?`${nearN} شفت باقي فيه مكان واحد`:'كل الشفتات فيها مجال',lvl:fullN?'bad':nearN?'warn':'ok',badge:fullN?'ممتلئ':nearN?'انتبه':'سليم',go:'insSecLoad'}),
-    kpi({label:'رصيد فوق حد الترحيل',num:overCarry.length,of:total,pct:overPct,foot:`رصيدهم أكثر من 9 أيام`,lvl:overCarry.length?'warn':'ok',go:'insSecYE'}),
-    kpi({label:'أيام لازم تنصرف',num:formatDays(ye.excessTotal),foot:`قبل 31 ديسمبر · باقي ${ye.daysLeft} يوم`,lvl:ye.excessTotal?(ye.daysLeft<=60?'bad':'warn'):'ok',badge:ye.excessTotal?`${ye.needs.length} موظف`:'سليم',go:'insSecYE'}),
     kpi({label:'Marine ID',num:mAttn,foot:`${mr.expired.length} منتهية · ${mr.d30.length+mr.d60.length} خلال 60 يوم`,lvl:mr.expired.length?'bad':mAttn?'warn':'ok',badge:mr.expired.length?'منتهية':mAttn?'تجديد':'سارية',go:'insSecMarine'})
   ].join('');
 
-  renderInsightsAttention(mr,ye,blocks);renderInsightsShiftLoad(blocks);renderInsightsYearEnd(ye);renderInsightsMonths();renderInsightsMarine(mr);renderInsightsRecords();insApplyCollapsed();
+  renderInsightsAttention(mr,ye,blocks);renderInsightsShiftLoad(blocks);renderInsightsYearEnd(ye);{const ys=document.getElementById('insSecYE');if(ys)ys.style.display=Number(todayISO().slice(5,7))>=10?'':'none'}renderInsightsMonths();renderInsightsMarine(mr);renderInsightsRecords();insApplyCollapsed();
 }
 /* ===== أقسام تنطوي وتنفتح + التنقل من البطاقات ===== */
 function insCollapsedSet(){try{return new Set(JSON.parse(localStorage.getItem('smInsCollapsed')||'[]'))}catch(e){return new Set()}}
@@ -51,11 +48,9 @@ function renderInsightsAttention(mr,ye,blocks){
   if(mr.expired.length)items.push({lvl:'red',ic:'🪪',t:`${mr.expired.length} بطاقة Marine منتهية`,s:'ما يقدرون يدخلون الموقع لين تتجدد',go:'insSecMarine',w:mr.expired.map(r=>nm(r.e))});
   blocks.filter(b=>b.max>=INS_CAP[b.code]).forEach(b=>items.push({lvl:'red',ic:'⛔',t:`شفت ${INS_WORD[b.code]} ممتلئ (${b.max}/${INS_CAP[b.code]})`,s:`${sd(b.start)} – ${sd(b.end)}${b.start<=today?' · الحين':''} · لا تعتمد إجازة جديدة فيه`,go:'insSecLoad',w:[...b.who.keys()].map(id=>nm(state.employees.find(x=>x.id===id)))}));
   const noPlan=ye.needs.filter(r=>!r.upDays),partial=ye.needs.filter(r=>r.upDays);
-  if(noPlan.length)items.push({lvl:ye.daysLeft<=60?'red':'amber',ic:'⏳',t:`${noPlan.length} موظف رصيدهم فوق 9 وما جدولوا ولا يوم`,s:`مجموع ${formatDays(noPlan.reduce((a,r)=>a+r.excess,0))} يوم لازم ينصرف · باقي ${ye.daysLeft} يوم على نهاية السنة`,go:'insSecYE',w:noPlan.map(r=>`${nm(r.e)} · ${formatDays(r.excess)}`)});
   if(mr.d30.length)items.push({lvl:'amber',ic:'🪪',t:`${mr.d30.length} بطاقة Marine تنتهي خلال 30 يوم`,s:'ابدأ التجديد الحين',go:'insSecMarine',w:mr.d30.map(r=>`${nm(r.e)} · ${r.days} يوم`)});
   const near=blocks.filter(b=>b.max===INS_CAP[b.code]-1);
   if(near.length)items.push({lvl:'amber',ic:'⚠️',t:`${near.length} شفت باقي فيه مكان واحد`,s:'أي إجازة زيادة فيها تملّي الشفت',go:'insSecLoad',w:near.map(b=>`${INS_WORD[b.code]} ${sd(b.start)}`)});
-  if(partial.length)items.push({lvl:'amber',ic:'📅',t:`${partial.length} موظف جدولوا إجازة بس الرصيد لسا فوق 9`,s:'يحتاجون يجدولون أيام زيادة قبل 31 ديسمبر',go:'insSecYE',w:partial.map(r=>`${nm(r.e)} · ${formatDays(r.excess)}`)});
   box.innerHTML=(items.length?items.map(i=>`<div class="ins-attn-i ${i.lvl}" onclick="insGo('${i.go}')"><div class="ic">${i.ic}</div><div class="tx"><b>${i.t}</b><small>${i.s}</small>${i.w.length?chips(i.w):''}</div><span class="go">‹</span></div>`).join(''):'<div class="ins-attn-i ok"><div class="ic">✅</div><div class="tx"><b>كل شي تمام</b><small>ما فيه شفت ممتلئ ولا بطاقة منتهية ولا رصيد معلّق</small></div></div>');
 }
 /* توزيع الإجازات على أشهر السنة: الإجازات المدخلة + خطة الإجازة المعتمدة (اللي ما تحولت لإجازة بعد) */
@@ -603,3 +598,5 @@ function renderInsightsRecords(){
       ${top.length?top.map((x,i)=>`<button class="ins-rec-r" onclick="openEmployeeProfile('${esc(x.id)}')" title="${esc(rosterEmployeeName(x.e)||x.e.name)} · فتح الملف"><span class="i">${i+1}</span><span class="n"><b>${esc(nm(x.e))}</b><i style="width:${Math.round(x.n/max*100)}%"></i></span><span class="c">${x.n}</span></button>`).join(''):'<div class="empty">ما فيه سجلات في هذي الفترة</div>'}</div>`;
   }).join('');
 }
+/* «أعلى الموظفين» انتقل لصفحة التقارير */
+document.addEventListener('DOMContentLoaded',()=>{const _s=window.selectReportType;if(_s)window.selectReportType=function(type,btn){_s(type,btn);if(type==='topEmp'){try{renderInsightsRecords();insApplyCollapsed()}catch(e){console.warn(e)}}}});

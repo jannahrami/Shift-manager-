@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=20261229l">
-  <link rel="stylesheet" href="css/v2.css?v=20261231m">
+  <link rel="stylesheet" href="css/v2.css?v=20261231n">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -95,12 +95,8 @@
           <div class="v2-meta" id="v2ShiftMeta"></div>
           <div class="dashboard-conditional-reminder" id="conditionalShiftReminder" style="display:none"></div>
         </div>
-        <div class="v2-panel">
-          <header><h3>ضغط الشفتات</h3><span class="m">الحد: ليل 6 · صباح ومساء 5</span><a class="v2-link r" href="#insSecLoad" onclick="event.preventDefault();insGo('insSecLoad')">8 أسابيع</a></header>
-          <div id="v2Press"></div>
-        </div>
+        <div class="dash-kpis v2-hero-kpis" id="insightsDashboardBox"></div>
       </div>
-      <div class="dash-kpis" id="insightsDashboardBox"></div>
       <div class="v2-quick">
         <div class="section dash-panel">
         <div class="section-head">
@@ -150,14 +146,6 @@
         <div class="section dash-panel ins-sec" id="insSecAttn">
           <div class="section-head ins-toggle"><div><span class="section-kicker">مرتبة حسب الأهمية</span><h2>يحتاج انتباهك</h2></div><span class="ins-chev">⌃</span></div>
           <div class="ins-body"><div class="ins-attn" id="insightsAttention"></div></div>
-        </div>
-        <div class="section dash-panel ins-sec dash-full" id="insSecMonths">
-          <div class="section-head ins-toggle"><div><span class="section-kicker">مين مجاز في أي شهر</span><h2>توزيع الإجازات على أشهر السنة</h2></div><div style="display:flex;gap:8px;align-items:center"><div class="ins-tabs" id="insMonthsTabs"></div><span class="ins-chev">⌃</span></div></div>
-          <div class="ins-body"><div id="insightsMonths"></div></div>
-        </div>
-        <div class="section dash-panel ins-sec dash-full" id="insSecRecords">
-          <div class="section-head ins-toggle"><div><span class="section-kicker" id="insRecKicker">من سجلات الموظفين</span><h2>أعلى الموظفين</h2></div><span class="ins-chev">⌃</span></div>
-          <div class="ins-body"><div class="ins-rec-bar" id="insRecRange"></div><div class="ins-rec" id="insightsRecords"></div></div>
         </div>
       </div>
       <div class="access-cards" id="accessCards"></div>
@@ -364,6 +352,10 @@
         <div class="lp-filter" id="lpFilter"></div>
         <div class="list" id="lpList"></div>
       </div>
+        <div class="section dash-panel ins-sec lp-months-sec" id="insSecMonths">
+          <div class="section-head ins-toggle"><div><span class="section-kicker">مين مجاز في أي شهر</span><h2>توزيع الإجازات على أشهر السنة</h2></div><div style="display:flex;gap:8px;align-items:center"><div class="ins-tabs" id="insMonthsTabs"></div><span class="ins-chev">⌃</span></div></div>
+          <div class="ins-body"><div id="insightsMonths"></div></div>
+        </div>
     </section>
 
     <section id="reportsView" class="view">
@@ -375,6 +367,7 @@
         <button class="report-choice" data-report="achievements" onclick="selectReportType('achievements',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10"/><path d="M17 4v8a5 5 0 0 1-10 0V4"/><path d="M5 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M19 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></span><strong>تقرير الإنجازات</strong><small>جميع الموظفين المنجزين</small></button>
         <button class="report-choice admin-only" data-report="score" onclick="selectReportType('score',this)"><span>★</span><strong>تقييم الموظفين</strong><small>شهري · سنوي</small></button>
         <button class="report-choice" data-report="attendance" onclick="selectReportType('attendance',this)"><span>📋</span><strong>تقرير الحضور</strong><small>تأخير · استئذان · M time</small></button>
+        <button class="report-choice" data-report="topEmp" onclick="selectReportType('topEmp',this)"><span>▤</span><strong>أعلى الموظفين</strong><small>M time · تأخير · استئذان</small></button>
         <button class="report-choice" data-report="counselArchive" onclick="selectReportType('counselArchive',this)"><span></span><strong>أرشيف Counseling</strong><small>كل النماذج · الحالة · Excel</small></button>
       </div>
 
@@ -388,6 +381,12 @@
         <div id="balancesReportBox"></div>
       </div>
 
+      <div class="report-panel" id="topEmpReportPanel">
+        <div class="section dash-panel ins-sec" id="insSecRecords">
+          <div class="section-head ins-toggle"><div><span class="section-kicker" id="insRecKicker">من سجلات الموظفين</span><h2>أعلى الموظفين</h2></div><span class="ins-chev">⌃</span></div>
+          <div class="ins-body"><div class="ins-rec-bar" id="insRecRange"></div><div class="ins-rec" id="insightsRecords"></div></div>
+        </div>
+      </div>
       <div class="section report-panel" id="scoreReportPanel">
         <div class="section-head"><div><span class="section-kicker">الانضباط + الإنجاز = المجموع · السنوي تراكمي من أول السنة</span><h2>تقييم الموظفين</h2></div></div>
         <div class="sc-filters">
@@ -972,7 +971,7 @@
 </div>
 
 <script src="js/1-core.js?v=20261229c"></script>
-<script src="js/2-dashboard-calendar.js?v=20261230a"></script>
+<script src="js/2-dashboard-calendar.js?v=20261231a"></script>
 <script src="js/3-employees-reports.js?v=20261230c"></script>
 <script src="js/4-leaves-roster.js?v=20261229e"></script>
 <script src="js/5-views-leaveplan-save.js?v=20261231b"></script>

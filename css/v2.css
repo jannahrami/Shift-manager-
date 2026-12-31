@@ -541,3 +541,9 @@ body.v2 .mr-quick button{padding:6px 10px;font-size:12.5px;min-height:0}
 body.v2 .mr-quick button.on{background:#0f5b57!important;color:#fff!important;border-color:transparent!important}
 body.v2 .mr-range{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 body.v2 .mr-range label{display:flex;flex-direction:column;gap:4px}
+body.v2 .v2-hero-kpis{grid-template-columns:1fr!important;grid-auto-rows:1fr;align-content:stretch}
+body.v2 .v2-hero-kpis .kpi+.kpi{border-inline-start:0!important;border-top:1px solid var(--ln)!important}
+body.v2 .v2-hero-kpis .kpi{align-content:center}
+body.v2 #leavePlanView .lp-months-sec{margin-top:20px}
+body.v2 #topEmpReportPanel .ins-sec{margin:0}
+@media (max-width:900px){body.v2 .v2-hero{grid-template-columns:1fr}}
