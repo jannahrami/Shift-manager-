@@ -98,6 +98,7 @@ function thEdit(key){
       <input value="${esc(x.n)}" list="thNamesList" oninput="thEdName(${si},${ri},${i},this.value)">
       <label class="th-lead"><input type="checkbox" ${x.lead?'checked':''} onchange="thEdLead(${si},${ri},${i},this.checked)"> ليدر</label>
       <button type="button" class="secondary" ${i?'':'disabled'} onclick="thEdMove(${si},${ri},${i})" title="لفوق">↑</button>
+      <select class="th-mv" onchange="thEdMoveTo(${si},${ri},${i},this.value)" aria-label="نقل إلى">${thMoveOpts(si,ri)}</select>
       <button type="button" class="secondary danger" onclick="thEdDel(${si},${ri},${i})">حذف</button></div>`).join(''):'<div class="th-empty">فاضية</div>'}</div>
     <div class="th-ed-add"><input id="thAddName" list="thNamesList" placeholder="أضف اسم (اختر من الموظفين أو اكتب)" onkeydown="if(event.key==='Enter'){event.preventDefault();thEdAdd(${si},${ri})}"><button type="button" class="primary" onclick="thEdAdd(${si},${ri})">إضافة</button></div>
     ${xs.map(([k,l])=>`<label class="th-x">${l}<input value="${esc(row[k]||'')}" oninput="thEdX(${si},${ri},'${k}',this.value)"></label>`).join('')}
@@ -106,6 +107,22 @@ function thEdit(key){
     setTimeout(()=>document.getElementById('thAddName')?.focus(),30)};
   window.thEdRedraw=draw;draw();m.classList.add('show');
 }
+/* قائمة «نقل إلى»: كل خانات الجدولين، والبوابات والدوريات الفاضية أولاً */
+function thMoveOpts(si,ri){
+  const cur=thSheet,sheets=[['ind','الصناعية',thData],['com','السكن',thData.community]].filter(x=>x[2]);
+  const isPost=s=>!/^(leave|cleave)$/.test(s.key),empty=[],groups=[];
+  sheets.forEach(([k,lab,sh])=>{const o=[];sh.sections.forEach((s,a)=>s.rows.forEach((x,b)=>{if(k===cur&&a===si&&b===ri)return;
+    const v=`${k}:${a}.${b}`,n=x.names.length,tag=isPost(s)?(n?` · ${n}`:' · فاضية'):(n?` · ${n}`:'');
+    if(isPost(s)&&!n)empty.push(`<option value="${v}">${esc(x.label)} (${lab})</option>`);
+    o.push(`<option value="${v}">${esc(x.label)}${tag}</option>`)}));
+    groups.push(`<optgroup label="${lab}">${o.join('')}</optgroup>`)});
+  return `<option value="">نقل إلى…</option>${empty.length?`<optgroup label="فاضية الحين">${empty.join('')}</optgroup>`:''}${groups.join('')}`;
+}
+function thEdMoveTo(si,ri,i,val){if(!val)return;
+  const [k,pos]=val.split(':'),[a,b]=pos.split('.').map(Number),sh=k==='com'?thData.community:thData,dest=sh?.sections[a]?.rows[b];if(!dest)return;
+  const src=thRow(si,ri),nm=src.names.splice(i,1)[0];
+  if(!dest.names.some(n=>n.n===nm.n))dest.names.push(nm);
+  thMark();thEdRedraw();thToast(`انتقل ${nm.n} إلى ${dest.label}${k!==thSheet?(k==='com'?' (السكن)':' (الصناعية)'):''}`)}
 function thEditClose(){document.getElementById('thModal')?.classList.remove('show');thRender()}
 function thRow(si,ri){return thCur().sections[si].rows[ri]}
 function thEdName(si,ri,i,v){thRow(si,ri).names[i].n=v;thDirty=true;thStatus('فيه تعديلات ما انحفظت','warn')}
