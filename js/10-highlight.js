@@ -10,7 +10,8 @@ function hlData(emp,year){
   const inYear=x=>String(x.date||'').slice(0,4)===String(year);
   const recs=(state.records||[]).filter(x=>x.employeeId===emp.id&&inYear(x)),achs=(state.achievements||[]).filter(x=>x.employeeId===emp.id&&inYear(x));
   const sickDays=(state.leaves||[]).filter(l=>l.type==='sick'&&l.employeeId===emp.id).reduce((n,l)=>n+(typeof sickDaysIn==='function'?sickDaysIn(l,year+'-01-01',year+'-12-31'):0),0);
-  const count=m=>recs.filter(x=>(m.r||[]).includes(x.type)).length+achs.filter(x=>(m.a||[]).includes(x.type)).length+((m.r||[]).includes('M time')?sickDays:0);
+  const unpl=(state.leaves||[]).filter(l=>l.type==='unplanned'&&l.employeeId===emp.id&&String(l.start||'').slice(0,4)===String(year)).length;
+  const count=m=>recs.filter(x=>(m.r||[]).includes(x.type)).length+achs.filter(x=>(m.a||[]).includes(x.type)).length+((m.r||[]).includes('M time')?sickDays:0)+((m.r||[]).includes('Unplan Vacation')?unpl:0);
   const blocks=HL_BLOCKS.map(([label,cols])=>({label,cols:cols.map(([h,m])=>({h,n:count(m)}))}));
   // كل الملاحظات والإنجازات بالتاريخ والتفاصيل (حتى اللي ما لها خانة في الأعلى)
   const rows=[...recs.map(x=>({date:x.date,type:x.type,note:x.note,minutes:x.minutes,kind:'r'})),...achs.map(x=>({date:x.date,type:x.type,note:x.note,kind:'a'}))].sort((a,b)=>String(a.date).localeCompare(String(b.date)));

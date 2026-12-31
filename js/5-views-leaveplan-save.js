@@ -85,7 +85,7 @@ function lpExtraMonths(p){
   const touch=(s,e)=>{s=String(s||'');e=String(e||s);if(!s)return [];const a=s<`${y}-01-01`?1:Number(s.slice(0,4))>y?13:Number(s.slice(5,7)),b=e>`${y}-12-31`?12:Number(e.slice(0,4))<y?0:Number(e.slice(5,7));const r=[];for(let m=a;m<=b;m++)r.push(m);return r};
   const add=(s,e)=>{const ms=touch(s,e);if(ms.length&&!ms.includes(am))ms.forEach(m=>out.add(m))};
   (p.periods||[]).forEach(x=>add(x.start,x.end));
-  if(y&&p.employee_id&&typeof state!=='undefined')(state.leaves||[]).forEach(l=>{if(String(l.employeeId)===String(p.employee_id)&&l.type!=='sick'&&l.status!=='rejected')add(l.start,l.end)});
+  if(y&&p.employee_id&&typeof state!=='undefined')(state.leaves||[]).forEach(l=>{if(String(l.employeeId)===String(p.employee_id)&&l.type!=='sick'&&l.type!=='unplanned'&&l.status!=='rejected')add(l.start,l.end)});
   return [...out].sort((a,b)=>a-b);
 }
 /* حساب العرض فقط: يشوف خطة الإجازة كاملة بدون أي زر يعدّل (قاعدة البيانات أصلاً ترفض التعديل) */
@@ -779,7 +779,7 @@ function openLeaveModal(id=null){
   document.getElementById('leaveStart').value=leave?.start||'';
   document.getElementById('leaveEnd').value=leave?.end||'';
   document.getElementById('leaveNote').value=leave?.note||'';
-  document.getElementById('leaveType').value=leave?.type==='sick'?'sick':'';
+  document.getElementById('leaveType').value=leave?.type==='sick'?'sick':leave?.type==='unplanned'?'unplanned':'';
   document.getElementById('leaveModal').classList.add('show');
 }
 function openShiftModal(){refreshSelects();document.getElementById('shiftModal').classList.add('show')}
@@ -860,7 +860,7 @@ function saveLeave(){
   if(!isSick&&!futureYear&&chargeNow>available&&!confirm(`تنبيه: مدة الإجازة ${chargeNow} يوم${splitNext?` (من رصيد ${curYear}، و${splitNext} يوم من رصيد ${curYear+1})`:''} بينما الرصيد المتاح ${formatDays(available)} يوم.\nسيصبح الرصيد سالبًا. هل تريد المتابعة؟`))return;
   if(oldLeave&&oldEmployee)oldEmployee.leaveBalance=(Number(oldEmployee.leaveBalance)||0)+oldCharged;
   if(employee&&chargeNow)employee.leaveBalance=(Number(employee.leaveBalance)||0)-chargeNow;
-  const leaveData={employeeId,start,end,type:isSick?'sick':undefined,note:document.getElementById('leaveNote').value.trim(),balanceDaysCharged:chargeNow,...(futureYear?{pendingChargeYear:futureYear,pendingChargeDays:newDays}:splitNext?{pendingChargeYear:curYear+1,pendingChargeDays:splitNext}:{pendingChargeYear:undefined,pendingChargeDays:undefined})};
+  const leaveData={employeeId,start,end,type:isSick?'sick':document.getElementById('leaveType').value==='unplanned'?'unplanned':undefined,note:document.getElementById('leaveNote').value.trim(),balanceDaysCharged:chargeNow,...(futureYear?{pendingChargeYear:futureYear,pendingChargeDays:newDays}:splitNext?{pendingChargeYear:curYear+1,pendingChargeDays:splitNext}:{pendingChargeYear:undefined,pendingChargeDays:undefined})};
   if(editingLeaveId){
     const index=state.leaves.findIndex(l=>l.id===editingLeaveId);
     if(index>=0)state.leaves[index]={...state.leaves[index],...leaveData};

@@ -594,3 +594,4 @@ body.v2 .sc-tag.neg{background:#fbecee;border-color:#f3d3d8}body.v2 .sc-tag.neg 
 body.v2 .sc-tag.pos{background:#e9f5ee;border-color:#cfe8d9}body.v2 .sc-tag.pos b{color:#1f7a4d}
 body.v2 .sc-items2{display:grid;gap:6px;padding:4px 0}
 body.v2 .sc-items2>div{display:flex!important;border:0!important;padding:0!important}
+body.v2 .badge.leave-unplanned{background:#fdecd8!important;color:#9a4a00!important;border-color:#f6cf9f!important}
