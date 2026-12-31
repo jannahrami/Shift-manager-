@@ -144,11 +144,12 @@ function thSyncRecords(day){
   const manual=(id,type)=>state.records.some(r=>r.src!=='tahdeer'&&r.employeeId===id&&r.type===type&&r.date===day);
   const removed=auto.filter(r=>!want.some(w=>w.e.id===r.employeeId&&w.type===r.type));
   const add=want.filter(w=>!auto.some(r=>r.employeeId===w.e.id&&r.type===w.type)&&!manual(w.e.id,w.type)&&!(w.type==='M time'&&sickCovers(w.e.id)));
+  const skipSick=want.filter(w=>w.type==='M time'&&sickCovers(w.e.id)&&!auto.some(r=>r.employeeId===w.e.id&&r.type===w.type));
   const finish=mins=>{
     if(removed.length)state.records=state.records.filter(r=>!removed.includes(r));
     add.forEach((w,i)=>{const m=Math.round(Number(mins?.[i])||0);const rec={id:'r_th_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),employeeId:w.e.id,type:w.type,date:day,note:'من التحضير',src:'tahdeer',createdAt:new Date().toISOString()};if(m>0&&w.type!=='M time')rec.minutes=m;state.records.push(rec)});
     if(add.length||removed.length){save();try{if(typeof renderAll==='function')renderAll()}catch{}}
-    const parts=[];if(add.length)parts.push(`انسجل في ملف الموظف: ${add.map(w=>`${w.e.nameAr||w.e.name} (${w.type})`).join('، ')}`);if(removed.length)parts.push(`انشال ${removed.length} من التسجيل التلقائي`);
+    const parts=[];if(add.length)parts.push(`انسجل في ملف الموظف: ${add.map(w=>`${w.e.nameAr||w.e.name} (${w.type})`).join('، ')}`);if(removed.length)parts.push(`انشال ${removed.length} من التسجيل التلقائي`);if(skipSick.length)parts.push(`ما انسجل M time لـ ${skipSick.map(w=>w.e.nameAr||w.e.name).join('، ')} لأن عنده إجازة مرضية مسجلة`);
     if(unknown.length)alert('ما قدرت أعرف هالأسماء في قائمة الموظفين، فما انسجلت في ملفاتهم:\n'+unknown.join('\n')+'\n\nاختر الاسم من القائمة في الخانة واحفظ مرة ثانية.');
     if(parts.length)thToast(parts.join(' · '));
   };
@@ -171,7 +172,7 @@ async function thCopy(){
     const rg=document.createRange();rg.selectNodeContents(d);const sel=getSelection();sel.removeAllRanges();sel.addRange(rg);
     let ok=false;try{ok=document.execCommand('copy')}catch{}sel.removeAllRanges();d.remove();thToast(ok?'انسخ الجدول. الصقه في إيميل جديد من Outlook':'تعذر النسخ التلقائي. حدد الجدول وانسخه يدوي')}
 }
-function thToast(t){let e=document.getElementById('thToast');if(!e){e=document.createElement('div');e.id='thToast';e.className='th-toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),4000)}
+function thToast(t){let e=document.getElementById('thToast');if(!e){e=document.createElement('div');e.id='thToast';e.className='th-toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),t.length>80?8000:4000)}
 {const _sv=window.showView;window.showView=function(id){const r=_sv.apply(this,arguments);if(id==='tahdeerView'&&(!thData||!thDayCur))thLoad(todayISO());return r}}
 window.addEventListener('beforeunload',e=>{if(thDirty){e.preventDefault();e.returnValue=''}});
 
