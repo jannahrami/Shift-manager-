@@ -1,12 +1,27 @@
 // ==================== تقييم الموظف (شهري + سنوي) — للأدمن بس ====================
 // الشهري يبدأ بـ 100، والسنوي تراكمي (يبدأ السنة بـ 100 وينخصم منه كل شي صار فيها).
-// الإنجازات والليدر ما لها نقاط. M time والمرضية −2 لليوم. الزيادة الوحيدة: تغطية خارج الجدول +2.
+// الإنجازات: بس أنواع جدول الـ Highlight (SC_ACH). الليدر ما له نقاط. M time والمرضية −2 لليوم. الزيادة الوحيدة: تغطية خارج الجدول +2.
 const SC_RULES={
   'X-Time':{pts:-5,label:'X-Time'},'Z-Time':{pts:-5,label:'Z-Time'},'Unplan Vacation':{pts:-5,label:'Unplan Vacation'},
   'Remove From Duty':{pts:-3,label:'Remove From Duty'},'Counseling Session':{pts:-5,label:'Counseling'},'Memo to File':{pts:-10,label:'Memo'},
   'Warning Notice':{pts:-15,label:'Warning'},'Dismissal Warning':{pts:-25,label:'Dismissal Warning'},'Observations (01,02,03)':{pts:-3,label:'Observations'}
 };
+// الإنجازات: بس اللي لها خانة في جدول الـ Highlight (أسماء الأنواع نفس HL_BLOCKS)
+const SC_ACH=[
+  {label:'Appreciated Letter',types:['شكر وتقدير','Appreciated Letter'],pts:5},{label:'Smuggling case',types:['Smuggling Case'],pts:5},
+  {label:'Development Course',types:['Development Course'],pts:3},{label:'Safety suggestion',types:['اقتراح تطويري','Safety Suggestion'],pts:3},
+  {label:'Near miss',types:['بلاغ عن مشكلة','Near Miss'],pts:3},{label:'Work improvement',types:['Work Improvement'],pts:3},
+  {label:'Safety Talk',types:['Safety Talk'],pts:2},{label:'Observations By Email',types:['Observations By Email'],pts:2},{label:'Security Log',types:['Security Log'],pts:2},
+  {label:'Violation (صادها)',rec:'Violation',pts:1}
+];
 const SC_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function scRulesCard(open){
+  const neg=[['تأخير (للمرة)','−2'],['تأخير: زيادة لكل 30 دقيقة','−1'],['استئذان (لكل ساعة)','−1'],['M time / مرضية (لليوم)','−2'],['X-Time / Z-Time (لليوم)','−5'],['Unplan Vacation','−5'],['Remove From Duty','−3'],['Counseling Session','−5'],['Memo to File','−10'],['Warning Notice','−15'],['Dismissal Warning','−25'],['Observations (01,02,03)','−3']];
+  const pos=[...SC_ACH.map(a=>[a.label,'+'+a.pts]),['تغطية خارج الجدول','+2']];
+  const tb=(h,rows,cls)=>`<table class="sc-rt"><thead><tr><th>${h}</th><th>النقاط</th></tr></thead><tbody>${rows.map(([a,b])=>`<tr><td><bdi>${a}</bdi></td><td class="${cls}" dir="rtl">${/^[−+][\d.]+$/.test(b)?`<bdi dir="ltr">${b}</bdi>`:b.replace(/([−+]\d+)/g,'<bdi dir="ltr">$1</bdi>')}</td></tr>`).join('')}</tbody></table>`;
+  return `<details class="sc-rules"${open?' open':''}><summary>كيف ينحسب التقييم؟</summary><div class="sc-rules-body"><div class="sc-rules-grid">${tb('ينخصم',neg,'neg')}${tb('يزيد',pos,'pos')}</div>
+    <ul class="sc-rules-notes"><li>الشهري يبدأ كل شهر بـ 100</li><li>السنوي تراكمي: يبدأ السنة بـ 100 وينخصم منه كل شي صار فيها</li><li>ما ينزل تحت 0 ولا يطلع فوق 100</li><li><i class="sc-dot sc-g"></i> 90 وفوق · <i class="sc-dot sc-y"></i> 75–89 · <i class="sc-dot sc-r"></i> تحت 75</li><li>الإنجازات اللي ما لها خانة في جدول الـ Highlight (مثل Performance) ما تنحسب</li></ul></div></details>`;
+}
 function scColor(s){return s>=90?'g':s>=75?'y':'r'}
 /* حساب فترة (شهر أو سنة): نفس القواعد، الفرق بس في المدى */
 function scPeriod(id,from,to){
@@ -22,6 +37,7 @@ function scPeriod(id,from,to){
   add(`M time ومرضية ${mt} ${mt===1?'يوم':mt===2?'يومين':'أيام'}`,-2*mt);
   const by={};recs.forEach(r=>{const R=SC_RULES[r.type];if(R?.pts)by[r.type]=(by[r.type]||0)+1});
   Object.entries(by).forEach(([t,n])=>add(SC_RULES[t].label,SC_RULES[t].pts*n,n>1?n:0));
+  SC_ACH.forEach(A=>{const n=A.rec?recs.filter(r=>r.type===A.rec).length:(state.achievements||[]).filter(x=>x.employeeId===id&&inP(String(x.date||''))&&A.types.includes(x.type)).length;add(A.label,A.pts*n,n>1?n:0)});
   const tc=(state.tempCoverage||[]).filter(t=>t.employeeId===id&&inP(String(t.start||''))).length;add(`تغطية خارج الجدول${tc>1?` (${tc})`:''}`,tc*2);
   const raw=100+items.reduce((n,i)=>n+i.pts,0),score=Math.max(0,Math.min(100,Math.round(raw)));
   return {score,items:items.sort((a,b)=>a.pts-b.pts),rfd:by['Remove From Duty']||0};
@@ -43,7 +59,7 @@ async function scRenderProfile(){
     box.innerHTML=`<div class="sc-head"><h3>التقييم</h3><button type="button" class="sc-link" onclick="scOpenReport()">ترتيب الفريق</button></div>
       <div class="sc-figs"><div><span class="sc-k">${SC_MONTHS[+ym.slice(5,7)-1]}</span><b class="sc-n sc-${scColor(M.score)}">${M.score}</b></div><div><span class="sc-k">سنة ${y}</span><b class="sc-n sc-${scColor(Y)}">${Y}</b></div></div>
       ${M.rfd>=3?`<div class="sc-warn">Remove From Duty ${M.rfd} مرات هذا الشهر</div>`:''}
-      <div class="sc-items">${M.items.length?M.items.map(i=>`<div><span>${scLab(i)}</span><b class="${i.pts<0?'neg':'pos'}">${scPts(i.pts)}</b></div>`).join(''):'<div class="sc-none">ما فيه شي أثر على تقييم هذا الشهر</div>'}</div>`};
+      <div class="sc-items">${M.items.length?M.items.map(i=>`<div><span>${scLab(i)}</span><b class="${i.pts<0?'neg':'pos'}">${scPts(i.pts)}</b></div>`).join(''):'<div class="sc-none">ما فيه شي أثر على تقييم هذا الشهر</div>'}</div>${scRulesCard(false)}`};
   draw();
 }
 {const _r=window.renderEmployeeProfile;if(_r)window.renderEmployeeProfile=function(){const v=_r.apply(this,arguments);try{scRenderProfile()}catch(e){console.warn(e)}return v}}
@@ -53,6 +69,7 @@ async function renderScoreReport(){
   const box=document.getElementById('scoreReportBox');if(!box)return;
   if(!isAdmin()){box.innerHTML='<div class="empty">التقييم للأدمن فقط</div>';return}
   const ys=document.getElementById('scYear'),ps=document.getElementById('scPeriod');
+  const rb=document.getElementById('scRulesBox');if(rb&&!rb.innerHTML)rb.innerHTML=scRulesCard(false);
   if(!ys.options.length){const cy=+todayISO().slice(0,4);[cy,cy-1].forEach(y=>ys.add(new Option(y,y)))}
   const year=+ys.value;
   const per=ps.value,ym=per==='year'?null:`${year}-${per}`;
