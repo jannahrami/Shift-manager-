@@ -113,6 +113,10 @@ function ensureAnnualLeaveCredit(){
   if(lastYear>=currentYear)return false;
   for(let year=lastYear+1;year<=currentYear;year++){
     let expiredDays=0;
+    // لقطة قبل الترحيل: رصيد كل موظف آخر السنة اللي راحت + المحجوز على السنة الجديدة (لتقرير فحص الترحيل)
+    const closing={},reserved={};
+    state.employees.forEach(e=>{closing[e.id]=Math.max(0,Number(e.leaveBalance)||0)});
+    (state.leaves||[]).forEach(l=>{if(Number(l.pendingChargeYear)===year)reserved[l.employeeId]=(reserved[l.employeeId]||0)+(Number(l.pendingChargeDays)||(diffDays(l.end,l.start)+1))});
     state.employees.forEach(e=>{
       const previous=Math.max(0,Number(e.leaveBalance)||0);
       // الرصيد كله يترحّل + 30 (حد الـ 9 أيام نظام داخلي يتابعه المشرف، مو شي يمسحه البرنامج)
@@ -124,7 +128,7 @@ function ensureAnnualLeaveCredit(){
       if(e)e.leaveBalance=(Number(e.leaveBalance)||0)-d;
       l.balanceDaysCharged=(Number(l.balanceDaysCharged)||0)+d;delete l.pendingChargeYear;delete l.pendingChargeDays;
     });
-    state.leaveBalanceHistory.push({id:`annual-credit-${year}`,year,days:30,maxCarryOver:null,expiredDays,appliedAt:new Date().toISOString(),employeeCount:state.employees.length});
+    state.leaveBalanceHistory.push({id:`annual-credit-${year}`,year,days:30,maxCarryOver:null,expiredDays,appliedAt:new Date().toISOString(),employeeCount:state.employees.length,closing,reserved});
   }
   state.leaveBalanceAccrualYear=currentYear;
   return true;

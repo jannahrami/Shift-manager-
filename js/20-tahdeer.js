@@ -200,6 +200,7 @@ function thSyncRecords(day){
     const parts=[];if(add.length)parts.push(`انسجل في ملف الموظف: ${add.map(w=>`${w.e.nameAr||w.e.name} (${w.type})`).join('، ')}`);if(removed.length)parts.push(`انشال ${removed.length} من التسجيل التلقائي`);if(skipSick.length)parts.push(`ما انسجل M time لـ ${skipSick.map(w=>w.e.nameAr||w.e.name).join('، ')} لأن عنده إجازة مرضية مسجلة`);
     if(unknown.length)alert('ما قدرت أعرف هالأسماء في قائمة الموظفين، فما انسجلت في ملفاتهم:\n'+unknown.join('\n')+'\n\nاختر الاسم من القائمة في الخانة واحفظ مرة ثانية.');
     if(parts.length)thToast(parts.join(' · '));
+    try{thCheckLTime(day)}catch(e){console.warn(e)}
   };
   const needMin=add.filter(w=>w.type!=='M time');
   if(!needMin.length){finish([]);return}
@@ -210,6 +211,33 @@ function thSyncRecords(day){
   m.classList.add('show');
   const done=withVals=>{const v=[];if(withVals)m.querySelectorAll('input[data-i]').forEach(i=>v[+i.dataset.i]=i.value);m.classList.remove('show');finish(v)};
   m.querySelector('#thMinOk').onclick=()=>done(true);m.querySelector('#thMinSkip').onclick=()=>done(false);
+}
+/* ===== L-Time بدون إجازة مسجلة: يسأل سنوية / Unplanned / تجاهل ===== */
+function thCheckLTime(day){
+  const ign=JSON.parse(localStorage.getItem('thLtIgnore:'+day)||'[]'),seen=new Set(),list=[];
+  thAllSheets().forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{if(String(x.label).toLowerCase().replace(/\s+/g,'')!=='l-time')return;
+    x.names.forEach(nm=>{const e=thFindEmp(nm.n);if(!e||seen.has(e.id)||ign.includes(e.id))return;seen.add(e.id);
+      if((state.leaves||[]).some(l=>String(l.employeeId)===String(e.id)&&l.status!=='rejected'&&l.start<=day&&l.end>=day))return;list.push(e)})})));
+  if(!list.length)return;
+  let m=document.getElementById('thLtModal');if(!m){m=document.createElement('div');m.id='thLtModal';m.className='modal';document.body.appendChild(m)}
+  m.innerHTML=`<div class="sheet th-ed"><h3>L-Time بدون إجازة مسجلة</h3><p class="th-hint">هالأسماء في L-Time يوم ${thDayLabel(day)} وما لهم إجازة مسجلة. اختر وش تبغى تسجل لكل واحد. الإجازة يوم واحد، ولو كان في إجازة أمس بنفس النوع تتمدد يوم.</p>
+    <div class="th-ed-list">${list.map((e,i)=>`<div class="th-lt-row"><b>${esc(e.nameAr||e.name)}</b><span class="th-lt-opts">${[['annual','سنوية'],['unplanned','Unplanned'],['skip','تجاهل']].map(([v,l],k)=>`<label><input type="radio" name="thlt${i}" value="${v}" ${k===0?'checked':''}> ${l}</label>`).join('')}</span></div>`).join('')}</div>
+    <div class="th-ed-foot"><button type="button" class="secondary" id="thLtLater">بعدين</button><button type="button" class="primary" id="thLtOk">تسجيل</button></div></div>`;
+  m.classList.add('show');
+  m.querySelector('#thLtLater').onclick=()=>m.classList.remove('show');
+  m.querySelector('#thLtOk').onclick=()=>{
+    const done=[],skipped=[],prev=addDaysISO(day,-1),cy=new Date().getFullYear(),fut=Number(day.slice(0,4))>cy;
+    list.forEach((e,i)=>{const v=m.querySelector(`input[name="thlt${i}"]:checked`)?.value||'skip';
+      if(v==='skip'){skipped.push(e.id);return}
+      const type=v==='unplanned'?'unplanned':undefined;
+      const ext=(state.leaves||[]).find(l=>String(l.employeeId)===String(e.id)&&l.end===prev&&(l.type||undefined)===type&&l.status!=='rejected');
+      if(ext){ext.end=day;if(fut&&Number(ext.pendingChargeYear)===Number(day.slice(0,4)))ext.pendingChargeDays=(Number(ext.pendingChargeDays)||0)+1;else if(fut){ext.pendingChargeYear=Number(day.slice(0,4));ext.pendingChargeDays=1}else{ext.balanceDaysCharged=(Number(ext.balanceDaysCharged)||0)+1;e.leaveBalance=(Number(e.leaveBalance)||0)-1}}
+      else{state.leaves.push({id:crypto.randomUUID(),employeeId:e.id,start:day,end:day,type,note:'من التحضير',balanceDaysCharged:fut?0:1,...(fut?{pendingChargeYear:Number(day.slice(0,4)),pendingChargeDays:1}:{})});if(!fut)e.leaveBalance=(Number(e.leaveBalance)||0)-1}
+      done.push(`${e.nameAr||e.name} (${type?'Unplanned':'سنوية'}${ext?' · تمددت':''})`)});
+    if(skipped.length)localStorage.setItem('thLtIgnore:'+day,JSON.stringify([...ign,...skipped]));
+    m.classList.remove('show');
+    if(done.length){save();try{if(typeof renderAll==='function')renderAll()}catch{}thToast('انسجلت إجازة: '+done.join('، '))}
+  };
 }
 /* ===== أرشيف التحضير: وين كان الموظف كل يوم ===== */
 function thArchive(){

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=20261229l">
-  <link rel="stylesheet" href="css/v2.css?v=20261231s">
+  <link rel="stylesheet" href="css/v2.css?v=20261231t">
 </head>
 <body class="theme-marine">
 <div class="auth-screen" id="authScreen">
@@ -361,6 +361,7 @@
         <button class="report-choice admin-only" data-report="score" onclick="selectReportType('score',this)"><span>★</span><strong>تقييم الموظفين</strong><small>شهري · سنوي</small></button>
         <button class="report-choice" data-report="attendance" onclick="selectReportType('attendance',this)"><span>📋</span><strong>تقرير الحضور</strong><small>تأخير · استئذان · M time</small></button>
         <button class="report-choice" data-report="topEmp" onclick="selectReportType('topEmp',this)"><span>▤</span><strong>أعلى الموظفين</strong><small>M time · تأخير · استئذان</small></button>
+        <button class="report-choice admin-only" data-report="carry" onclick="selectReportType('carry',this)"><span>⇄</span><strong>فحص ترحيل الأرصدة</strong><small>+30 · المحجوز · الرصيد الجديد</small></button>
         <button class="report-choice" data-report="counselArchive" onclick="selectReportType('counselArchive',this)"><span></span><strong>أرشيف Counseling</strong><small>كل النماذج · الحالة · Excel</small></button>
       </div>
 
@@ -379,6 +380,10 @@
           <div class="section-head ins-toggle"><div><span class="section-kicker" id="insRecKicker">من سجلات الموظفين</span><h2>أعلى الموظفين</h2></div><span class="ins-chev">⌃</span></div>
           <div class="ins-body"><div class="ins-rec-bar" id="insRecRange"></div><div class="ins-rec" id="insightsRecords"></div></div>
         </div>
+      </div>
+      <div class="section report-panel admin-only" id="carryReportPanel">
+        <div class="section-head"><div><span class="section-kicker">بداية السنة</span><h2>فحص ترحيل الأرصدة</h2></div><button class="secondary" onclick="exportCarryExcel()">تصدير Excel</button></div>
+        <div id="carryReportBox"></div>
       </div>
       <div class="section report-panel" id="scoreReportPanel">
         <div class="section-head"><div><span class="section-kicker">الانضباط + الإنجاز = المجموع · السنوي تراكمي من أول السنة</span><h2>تقييم الموظفين</h2></div></div>
@@ -963,7 +968,7 @@
   </div>
 </div>
 
-<script src="js/1-core.js?v=20261229c"></script>
+<script src="js/1-core.js?v=20261231a"></script>
 <script src="js/2-dashboard-calendar.js?v=20261231b"></script>
 <script src="js/3-employees-reports.js?v=20261231a"></script>
 <script src="js/4-leaves-roster.js?v=20261231a"></script>
@@ -983,9 +988,10 @@
 <script src="js/counsel-form.js?v=20261229a"></script>
 <script src="js/18-counsel.js?v=20261230a"></script>
 <script src="js/13-viewers.js?v=20261205a"></script>
-<script src="js/20-tahdeer.js?v=20261231e"></script>
+<script src="js/20-tahdeer.js?v=20261231f"></script>
 <script src="js/21-score.js?v=20261231q"></script>
 <script src="js/22-monthly-report.js?v=20261231d"></script>
+<script src="js/23-carry.js?v=20261231a"></script>
   <script src="js/19-shell.js?v=20261230a"></script>
 </body>
 </html>

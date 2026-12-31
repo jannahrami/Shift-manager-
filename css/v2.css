@@ -595,3 +595,18 @@ body.v2 .sc-tag.pos{background:#e9f5ee;border-color:#cfe8d9}body.v2 .sc-tag.pos 
 body.v2 .sc-items2{display:grid;gap:6px;padding:4px 0}
 body.v2 .sc-items2>div{display:flex!important;border:0!important;padding:0!important}
 body.v2 .badge.leave-unplanned{background:#fdecd8!important;color:#9a4a00!important;border-color:#f6cf9f!important}
+/* فحص الترحيل */
+body.v2 .cr-head{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:12px}
+body.v2 .cr-head.pre{background:#eef4fb;border:1px solid #cfdcef;color:#1f3864}
+body.v2 .cr-head.ok{background:#e9f5ee;border:1px solid #cfe8d9;color:#1f5a3a}
+body.v2 .cr-table td,body.v2 .cr-table th{text-align:center;font-variant-numeric:tabular-nums}
+body.v2 .cr-table td.att-name,body.v2 .cr-table td.cr-notes{text-align:start}
+body.v2 .cr-table tr.cr-bad td{background:#fdf1f2}
+body.v2 .cr-table .neg{color:#b3263a}
+body.v2 .cr-warn{color:#a86a0c;font-weight:600}
+body.v2 .cr-f{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;margin:1px 0 1px 4px}
+body.v2 .cr-f.bad{background:#fbecee;color:#b3263a}body.v2 .cr-f.warn{background:#fcf3e3;color:#8a5a00}body.v2 .cr-f.info{background:#eef2f8;color:#3b4a63}
+/* L-Time بدون إجازة */
+body.v2 .th-lt-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+body.v2 .th-lt-opts{display:flex;gap:14px;font-size:13px}
+body.v2 .th-lt-opts label{display:flex;align-items:center;gap:5px;cursor:pointer}
