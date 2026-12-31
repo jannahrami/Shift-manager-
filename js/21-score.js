@@ -78,12 +78,32 @@ async function renderScoreReport(){
   const rows=(state.employees||[]).map(e=>{const m=ym?scMonth(e.id,ym):scYearFull(e.id,year);return m?{e,disc:m.disc,ach:m.ach,total:m.total,items:m.items,rfd:ym?m.rfd:0}:null}).filter(Boolean)
     .sort((a,b)=>b.total-a.total||b.disc-a.disc||String(a.e.nameAr||a.e.name).localeCompare(String(b.e.nameAr||b.e.name),'ar'));
   if(!rows.length){box.innerHTML='<div class="empty">ما فيه بيانات</div>';return}
-  const cnt=k=>rows.filter(r=>scColor(r.disc)===k).length;
-  box.innerHTML=`<div class="sc-legend"><span class="sc-lg-h">الانضباط:</span><span><i class="sc-dot sc-g"></i>90 وفوق · ${cnt('g')}</span><span><i class="sc-dot sc-y"></i>75–89 · ${cnt('y')}</span><span><i class="sc-dot sc-r"></i>تحت 75 · ${cnt('r')}</span></div>
-  <div class="att-wrap"><table class="att-table sc-table"><thead><tr><th>#</th><th>الموظف</th><th>الباج</th><th>الانضباط</th><th>الإنجاز</th><th>المجموع</th><th>وش أثر عليه</th>${ym?'':'<th>الأشهر</th>'}</tr></thead><tbody>
-  ${rows.map((r,i)=>`<tr><td>${i+1}</td><td class="att-name"><a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(r.e.nameAr||r.e.name)}</a></td><td>${esc(r.e.empId||'')}</td><td><b class="sc-pill sc-${scColor(r.disc)}">${r.disc}</b></td><td class="${r.ach?'pos sc-ach':'sc-dim'}">${r.ach?`<bdi dir="ltr">+${r.ach}</bdi> ★`:'–'}</td><td><b class="sc-total">${r.total}</b></td>
-    <td class="sc-why">${r.items?(r.items.length?r.items.map(x=>`<span class="${x.pts<0?'neg':'pos'}">${scLab(x)} ${scPts(x.pts)}</span>`).join(''):'–')+(r.rfd>=3?'<span class="sc-warn-in">تكرار Remove From Duty</span>':''):''}</td>${ym?'':`<td>${scMonthsStrip(r.e.id,year)}</td>`}</tr>`).join('')}
-  </tbody></table></div>`;
+  const top=rows.filter(r=>r.total>100),low=rows.filter(r=>r.total<100).sort((a,b)=>a.total-b.total||a.disc-b.disc),zero=rows.filter(r=>r.total===100);
+  const top10=top.slice(0,10),topRest=top.slice(10);
+  const rank=r=>1+top.filter(x=>x.total>r.total).length;
+  const nameCell=r=>`<a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(r.e.nameAr||r.e.name)}</a><small class="sc-badge">#${esc(r.e.empId||'')}</small>`;
+  const why=r=>r.items&&r.items.length?`<div class="sc-why2">${r.items.map(x=>`<span class="${x.pts<0?'neg':'pos'}">${scLab(x)} ${scPts(x.pts)}</span>`).join('')}${r.rfd>=3?'<span class="sc-warn-in">تكرار Remove From Duty</span>':''}</div>`:'';
+  const head=withRank=>`<thead><tr>${withRank?'<th class="sc-c-rk">#</th>':''}<th>الموظف</th><th class="sc-c-n">الانضباط</th><th class="sc-c-n">الإنجاز</th><th class="sc-c-n">المجموع</th>${ym?'':`<th class="sc-c-mo">${scMonthsHead(year)}</th>`}</tr></thead>`;
+  const row=(r,withRank)=>`<tr>${withRank?`<td class="sc-c-rk"><b>${rank(r)}</b></td>`:''}<td class="sc-c-emp">${nameCell(r)}${why(r)}</td><td class="sc-c-n"><b class="sc-pill sc-${scColor(r.disc)}">${r.disc}</b></td><td class="sc-c-n ${r.ach?'pos sc-ach':'sc-dim'}">${r.ach?`<bdi dir="ltr">+${r.ach}</bdi> ★`:'–'}</td><td class="sc-c-n"><b class="sc-total">${r.total}</b></td>${ym?'':`<td class="sc-c-mo">${scMonthsStrip(r.e.id,year)}</td>`}</tr>`;
+  const chips=list=>`<div class="sc-chips">${list.map(r=>`<a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(r.e.nameAr||r.e.name)}${r.total!==100?` <b>${r.total}</b>`:''}</a>`).join('')}</div>`;
+  const best=rows[0],worst=[...rows].sort((a,b)=>a.disc-b.disc)[0];
+  box.innerHTML=`<div class="sc-sum">
+    <div class="sc-sum-i g"><span>فوق 100</span><b>${top.length}</b><small>إنجازاتهم أكثر من خصمهم</small></div>
+    <div class="sc-sum-i r"><span>تحت 100</span><b>${low.length}</b><small>عليهم ملاحظات</small></div>
+    <div class="sc-sum-i"><span>ما عليهم شي</span><b>${zero.length}</b><small>المجموع 100</small></div>
+    <div class="sc-sum-i"><span>الأعلى</span><b>${best.total}</b><small>${esc(best.e.nameAr||best.e.name)}</small></div>
+  </div>
+  <section class="sc-sec"><h4 class="sc-h">Top 10<span>المجموع فوق 100 · الأعلى أول</span></h4>
+    ${top10.length?`<div class="att-wrap"><table class="att-table sc-table sc-t2">${head(true)}<tbody>${top10.map(r=>row(r,true)).join('')}</tbody></table></div>${topRest.length?`<div class="sc-more"><span>وفوق 100 بعد (${topRest.length}):</span>${chips(topRest)}</div>`:''}`:'<div class="empty">ما فيه أحد مجموعه فوق 100 في هذي الفترة</div>'}
+  </section>
+  <section class="sc-sec"><h4 class="sc-h">عليهم ملاحظات<span>المجموع تحت 100 · الأقل أول</span></h4>
+    ${low.length?`<div class="att-wrap"><table class="att-table sc-table sc-t2">${head(false)}<tbody>${low.map(r=>row(r,false)).join('')}</tbody></table></div>`:'<div class="empty">ما فيه أحد عليه ملاحظات في هذي الفترة</div>'}
+  </section>
+  <section class="sc-sec"><h4 class="sc-h">ما عليهم شي<span>${zero.length} موظف · المجموع 100</span></h4>
+    ${zero.length?chips(zero):'<div class="empty">—</div>'}
+  </section>`;
 }
-function scMonthsStrip(id,year){const now=todayISO(),cy=+now.slice(0,4),last=year<cy?12:+now.slice(5,7);let h='';for(let m=1;m<=last;m++){const P=scMonth(id,`${year}-${String(m).padStart(2,'0')}`);h+=`<span class="sc-mo sc-${scColor(P.disc)}" title="${SC_MONTHS[m-1]}: انضباط ${P.disc}${P.ach?' · إنجاز +'+P.ach:''}">${P.total}</span>`}return `<div class="sc-strip">${h}</div>`}
+const SC_MO_AB=['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'];
+function scMonthsHead(year){return `<div class="sc-strip2 sc-strip-h">${SC_MO_AB.map(m=>`<span>${m}</span>`).join('')}</div>`}
+function scMonthsStrip(id,year){const now=todayISO(),cy=+now.slice(0,4),last=year<cy?12:year>cy?0:+now.slice(5,7);let h='';for(let m=1;m<=12;m++){if(m>last){h+='<span class="sc-sq off"></span>';continue}const P=scMonth(id,`${year}-${String(m).padStart(2,'0')}`);h+=`<span class="sc-sq sc-${scColor(P.disc)}${P.disc<100?' hit':''}" title="${SC_MONTHS[m-1]}: انضباط ${P.disc}${P.ach?' · إنجاز +'+P.ach:''}">${P.disc<100?P.disc:''}${P.ach?'<i>★</i>':''}</span>`}return `<div class="sc-strip2">${h}</div>`}
 {const _s=window.selectReportType;window.selectReportType=function(type,btn){_s(type,btn);if(type==='score'){const p=document.getElementById('scPeriod');if(p&&!p.dataset.init){p.value=todayISO().slice(5,7);p.dataset.init=1}renderScoreReport()}}}

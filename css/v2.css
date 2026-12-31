@@ -549,3 +549,39 @@ body.v2 #topEmpReportPanel .ins-sec{margin:0}
 @media (max-width:900px){body.v2 .v2-hero{grid-template-columns:1fr}}
 /* تقرير موظف كامل وتقرير الإنجازات: مخفيين (يغني عنهم تقرير الموظف والتقرير السنوي وEmployees highlight). الكود باقي. */
 body.v2 .report-choice[data-report="fullEmployee"],body.v2 .report-choice[data-report="achievements"],body.v2 #fullEmployeeReportPanel,body.v2 #achievementsReportPanel{display:none!important}
+/* التقييم: 3 أقسام */
+body.v2 .sc-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:var(--s1);margin:4px 0 20px}
+body.v2 .sc-sum-i{padding:14px 18px;display:grid;gap:2px}
+body.v2 .sc-sum-i+.sc-sum-i{border-inline-start:1px solid var(--ln)}
+body.v2 .sc-sum-i span{font-size:12.5px;color:var(--t2)}
+body.v2 .sc-sum-i b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--t1)}
+body.v2 .sc-sum-i.g b{color:#1f7a4d}body.v2 .sc-sum-i.r b{color:#b3263a}
+body.v2 .sc-sum-i small{font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v2 .sc-sec{margin-top:22px}
+body.v2 .sc-h{font-size:15px;font-weight:600;color:var(--t1);margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
+body.v2 .sc-h span{font-size:12.5px;font-weight:400;color:var(--t3)}
+body.v2 .sc-t2 td{vertical-align:top}
+body.v2 .sc-t2 .sc-c-rk{width:44px;text-align:center}
+body.v2 .sc-t2 .sc-c-n{width:84px;text-align:center;white-space:nowrap}
+body.v2 .sc-t2 .sc-c-mo{width:300px}
+body.v2 .sc-t2 .sc-c-emp a{font-weight:600;color:var(--t1);text-decoration:none}
+body.v2 .sc-t2 .sc-c-emp a:hover{text-decoration:underline}
+body.v2 .sc-badge{color:var(--t3);font-size:12px;margin-inline-start:8px;font-variant-numeric:tabular-nums}
+body.v2 .sc-why2{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:12px}
+body.v2 .sc-why2 .neg{color:#b3263a}body.v2 .sc-why2 .pos{color:#1f7a4d}
+body.v2 .sc-strip2{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+body.v2 .sc-strip-h span{font-size:10.5px;color:var(--t3);text-align:center;font-weight:400}
+body.v2 .sc-sq{height:20px;border-radius:4px;font-size:10px;line-height:20px;text-align:center;color:#8a5a00}
+body.v2 .sc-sq.sc-g{background:#e3f4ea}body.v2 .sc-sq.sc-y{background:#f6d79a}body.v2 .sc-sq.sc-r{background:#f1a9b2}
+body.v2 .sc-sq.sc-g.hit{background:#b9e2c8}
+body.v2 .sc-sq.off{background:transparent;border:1px dashed var(--ln)}
+body.v2 .sc-more{margin-top:10px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;font-size:13px;color:var(--t2)}
+body.v2 .sc-chips{display:flex;flex-wrap:wrap;gap:6px}
+body.v2 .sc-chips a{border:1px solid var(--ln);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--t1);text-decoration:none;background:var(--s1)}
+body.v2 .sc-chips a:hover{border-color:var(--t3)}
+body.v2 .sc-chips a b{color:#1f7a4d;font-weight:600;margin-inline-start:4px}
+@media (max-width:700px){body.v2 .sc-sum{grid-template-columns:1fr 1fr}body.v2 .sc-sum-i:nth-child(3){border-inline-start:0}body.v2 .sc-sum-i:nth-child(n+3){border-top:1px solid var(--ln)}body.v2 .sc-t2 .sc-c-mo{width:200px}}
+body.v2 .sc-sq{color:#1f3a2c;font-variant-numeric:tabular-nums;position:relative;font-weight:500}
+body.v2 .sc-sq.sc-g{background:#eef7f1}body.v2 .sc-sq.sc-g.hit{background:#cdebd8}
+body.v2 .sc-sq i{font-style:normal;color:#b07800;font-size:9px}
+body.v2 .sc-sq.hit i{position:absolute;top:-6px;inset-inline-end:-3px;font-size:9px}
