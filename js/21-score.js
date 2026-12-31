@@ -16,7 +16,7 @@ const SC_ACH=[
 ];
 const SC_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function scRulesCard(open){
-  const neg=[['تأخير (للمرة)','−2'],['تأخير: زيادة لكل 30 دقيقة','−1'],['استئذان (لكل ساعة)','−1'],['M time / مرضية (لليوم)','−2'],['X-Time / Z-Time (لليوم)','−5'],['Unplanned (إجازة غير مجدولة)','−5'],['Remove From Duty','−3'],['Counseling Session','−5'],['Memo to File','−10'],['Warning Notice','−15'],['Dismissal Warning','−25'],['Observations (01,02,03)','−3']];
+  const neg=[['تأخير (للمرة)','−2'],['تأخير: زيادة لكل 30 دقيقة','−1'],['استئذان (لكل ساعة)','−1'],['M time (لليوم)','−2'],['X-Time / Z-Time (لليوم)','−5'],['Unplanned (إجازة غير مجدولة)','−5'],['Remove From Duty','−3'],['Counseling Session','−5'],['Memo to File','−10'],['Warning Notice','−15'],['Dismissal Warning','−25'],['Observations (01,02,03)','−3']];
   const pos=[...SC_ACH.map(a=>[a.label,'+'+a.pts])];
   const tb=(h,rows,cls)=>`<table class="sc-rt"><thead><tr><th>${h}</th><th>النقاط</th></tr></thead><tbody>${rows.map(([a,b])=>`<tr><td><bdi>${a}</bdi></td><td class="${cls}" dir="rtl">${/^[−+][\d.]+$/.test(b)?`<bdi dir="ltr">${b}</bdi>`:b.replace(/([−+]\d+)/g,'<bdi dir="ltr">$1</bdi>')}</td></tr>`).join('')}</tbody></table>`;
   return `<details class="sc-rules"${open?' open':''}><summary>كيف ينحسب التقييم؟</summary><div class="sc-rules-body"><div class="sc-rules-grid">${tb('ينخصم',neg,'neg')}${tb('يزيد',pos,'pos')}</div>
@@ -34,7 +34,7 @@ function scPeriod(id,from,to){
   const sick=(state.leaves||[]).filter(l=>l.type==='sick'&&l.employeeId===id&&l.start<=to&&l.end>=from);
   const sd=sick.reduce((n,l)=>n+(typeof sickDaysIn==='function'?sickDaysIn(l,from,to):0),0);
   const md=recs.filter(r=>r.type==='M time'&&!sick.some(l=>l.start<=r.date&&l.end>=r.date)).length,mt=sd+md;
-  add(`M time ومرضية ${mt} ${mt===1?'يوم':mt===2?'يومين':'أيام'}`,-2*mt,0,`M time / sick ${mt} day${mt>1?'s':''}`);
+  add(`M time · ${mt===1?'يوم':mt===2?'يومين':mt+' أيام'}`,-2*mt,0,`M time ${mt} day${mt>1?'s':''}`);
   const by={};recs.forEach(r=>{const R=SC_RULES[r.type];if(R?.pts)by[r.type]=(by[r.type]||0)+1});
   // إجازة Unplanned: −5 للإجازة كاملة (تنحسب في الفترة اللي تبدأ فيها)
   {const u=(state.leaves||[]).filter(l=>String(l.employeeId)===String(id)&&l.type==='unplanned'&&l.start>=from&&l.start<=to).length;if(u)by['Unplan Vacation']=(by['Unplan Vacation']||0)+u}
