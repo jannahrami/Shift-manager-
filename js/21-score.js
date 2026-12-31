@@ -1,8 +1,7 @@
 // ==================== تقييم الموظف (شهري + سنوي) — للأدمن بس ====================
-// يبدأ كل شهر بـ 100: خصم على المخالفات وزيادة على الإيجابيات. السنوي = متوسط أشهر السنة اللي بدأت.
-// M time والمرضية والإجازات الرسمية ما تنحسب. أيام الليدر من التحضير المحفوظ (sm_tahdeer).
+// الشهري يبدأ بـ 100، والسنوي تراكمي (يبدأ السنة بـ 100 وينخصم منه كل شي صار فيها).
+// الإنجازات ما لها نقاط (الدوام واجب). M time والمرضية −2 لليوم. أيام الليدر من التحضير المحفوظ (sm_tahdeer).
 const SC_RULES={
-  'Late':{label:'تأخير'},'Excuse':{label:'استئذان'},
   'X-Time':{pts:-5,label:'X-Time'},'Z-Time':{pts:-5,label:'Z-Time'},'Unplan Vacation':{pts:-5,label:'Unplan Vacation'},
   'Remove From Duty':{pts:-3,label:'Remove From Duty'},'Counseling Session':{pts:-5,label:'Counseling'},'Memo to File':{pts:-10,label:'Memo'},
   'Warning Notice':{pts:-15,label:'Warning'},'Dismissal Warning':{pts:-25,label:'Dismissal Warning'},'Observations (01,02,03)':{pts:-3,label:'Observations'}
@@ -20,26 +19,30 @@ async function scLoadLead(year){
   return scLeadYears[year];
 }
 function scColor(s){return s>=90?'g':s>=75?'y':'r'}
-function scMonth(id,ym){
-  const items=[],add=(label,pts,n)=>{if(pts)items.push({label,pts,n})};
-  const recs=(state.records||[]).filter(r=>r.employeeId===id&&String(r.date||'').slice(0,7)===ym);
+/* حساب فترة (شهر أو سنة): نفس القواعد، الفرق بس في المدى */
+function scPeriod(id,from,to){
+  const items=[],add=(label,pts,n)=>{if(pts)items.push({label,pts,n})},inP=d=>d>=from&&d<=to;
+  const recs=(state.records||[]).filter(r=>r.employeeId===id&&inP(String(r.date||'')));
   const L=recs.filter(r=>r.type==='Late'),X=recs.filter(r=>r.type==='Excuse');
   if(L.length){const extra=L.reduce((n,r)=>n+Math.floor((Number(r.minutes)||0)/30),0);add(`تأخير ${L.length} ${L.length===1?'مرة':'مرات'}`,-(L.length*2+extra))}
   if(X.length){const h=Math.floor(X.reduce((n,r)=>n+(Number(r.minutes)||0),0)/60);add(`استئذان ${h} ساعة`,-h)}
+  // M time + المرضية: −2 لليوم، واليوم المسجل في الاثنين مرة وحدة
+  const sick=(state.leaves||[]).filter(l=>l.type==='sick'&&l.employeeId===id&&l.start<=to&&l.end>=from);
+  const sd=sick.reduce((n,l)=>n+(typeof sickDaysIn==='function'?sickDaysIn(l,from,to):0),0);
+  const md=recs.filter(r=>r.type==='M time'&&!sick.some(l=>l.start<=r.date&&l.end>=r.date)).length,mt=sd+md;
+  add(`M time ومرضية ${mt} ${mt===1?'يوم':mt===2?'يومين':'أيام'}`,-2*mt);
   const by={};recs.forEach(r=>{const R=SC_RULES[r.type];if(R?.pts)by[r.type]=(by[r.type]||0)+1});
   Object.entries(by).forEach(([t,n])=>add(SC_RULES[t].label,SC_RULES[t].pts*n,n>1?n:0));
-  const ach=(state.achievements||[]).filter(a=>a.employeeId===id&&String(a.date||'').slice(0,7)===ym).length;add(`إنجاز${ach>1?` (${ach})`:''}`,ach*5);
-  const tc=(state.tempCoverage||[]).filter(t=>t.employeeId===id&&String(t.start||'').slice(0,7)===ym).length;add(`تغطية خارج الجدول${tc>1?` (${tc})`:''}`,tc*2);
-  const ld=scLead[id+'|'+ym]||0;add(`ليدر ${ld} ${ld===1?'يوم':ld===2?'يومين':'أيام'}`,ld*0.5);
-  if(!L.length&&!X.length&&ym<=todayISO().slice(0,7))add('شهر بدون تأخير ولا استئذان',2);
+  const tc=(state.tempCoverage||[]).filter(t=>t.employeeId===id&&inP(String(t.start||''))).length;add(`تغطية خارج الجدول${tc>1?` (${tc})`:''}`,tc*2);
+  let ld=0;Object.keys(scLead).forEach(k=>{const [eid,ym]=k.split('|');if(eid===id&&ym>=from.slice(0,7)&&ym<=to.slice(0,7))ld+=scLead[k]});
+  add(`ليدر ${ld} ${ld===1?'يوم':ld===2?'يومين':'أيام'}`,ld*0.5);
   const raw=100+items.reduce((n,i)=>n+i.pts,0),score=Math.max(0,Math.min(100,Math.round(raw)));
   return {score,items:items.sort((a,b)=>a.pts-b.pts),rfd:by['Remove From Duty']||0};
 }
-function scYear(id,year){
-  const now=todayISO(),cy=+now.slice(0,4),last=year<cy?12:year>cy?0:+now.slice(5,7);
-  if(!last)return null;const ms=[];for(let m=1;m<=last;m++)ms.push(scMonth(id,`${year}-${String(m).padStart(2,'0')}`).score);
-  return Math.round(ms.reduce((a,b)=>a+b,0)/ms.length);
-}
+function scMonth(id,ym){const last=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();return scPeriod(id,ym+'-01',`${ym}-${String(last).padStart(2,'0')}`)}
+/* السنوي تراكمي: يبدأ السنة بـ 100 وينخصم منه كل شي صار فيها */
+function scYearFull(id,year){const cy=+todayISO().slice(0,4);if(year>cy)return null;return scPeriod(id,`${year}-01-01`,`${year}-12-31`)}
+function scYear(id,year){return scYearFull(id,year)?.score??null}
 const scLab=i=>`<bdi>${esc(i.label)}</bdi>${i.n?` · ${i.n} مرات`:''}`;
 const scPts=p=>`<bdi dir="ltr">${(p>0?'+':'−')+(Number.isInteger(Math.abs(p))?Math.abs(p):Math.abs(p).toFixed(1))}</bdi>`;
 /* بطاقة في ملف الموظف */
@@ -67,14 +70,14 @@ async function renderScoreReport(){
   const year=+ys.value;box.innerHTML='<div class="empty">جاري الحساب...</div>';await scLoadLead(year);
   const per=ps.value,ym=per==='year'?null:`${year}-${per}`;
   if(ym&&ym>todayISO().slice(0,7)){box.innerHTML='<div class="empty">هذا الشهر ما بدأ للحين</div>';return}
-  const rows=(state.employees||[]).map(e=>{if(ym){const m=scMonth(e.id,ym);return {e,score:m.score,items:m.items,rfd:m.rfd}}const s=scYear(e.id,year);return s==null?null:{e,score:s,items:null}}).filter(Boolean)
+  const rows=(state.employees||[]).map(e=>{const m=ym?scMonth(e.id,ym):scYearFull(e.id,year);return m?{e,score:m.score,items:m.items,rfd:ym?m.rfd:0}:null}).filter(Boolean)
     .sort((a,b)=>b.score-a.score||String(a.e.nameAr||a.e.name).localeCompare(String(b.e.nameAr||b.e.name),'ar'));
   if(!rows.length){box.innerHTML='<div class="empty">ما فيه بيانات</div>';return}
   const cnt=k=>rows.filter(r=>scColor(r.score)===k).length;
   box.innerHTML=`<div class="sc-legend"><span><i class="sc-dot sc-g"></i>90 وفوق · ${cnt('g')}</span><span><i class="sc-dot sc-y"></i>75–89 · ${cnt('y')}</span><span><i class="sc-dot sc-r"></i>تحت 75 · ${cnt('r')}</span></div>
-  <div class="att-wrap"><table class="att-table sc-table"><thead><tr><th>#</th><th>الموظف</th><th>الباج</th><th>التقييم</th><th>${ym?'وش أثر عليه':'الأشهر'}</th></tr></thead><tbody>
+  <div class="att-wrap"><table class="att-table sc-table"><thead><tr><th>#</th><th>الموظف</th><th>الباج</th><th>التقييم</th><th>وش أثر عليه</th>${ym?'':'<th>الأشهر</th>'}</tr></thead><tbody>
   ${rows.map((r,i)=>`<tr><td>${i+1}</td><td class="att-name"><a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(r.e.nameAr||r.e.name)}</a></td><td>${esc(r.e.empId||'')}</td><td><b class="sc-pill sc-${scColor(r.score)}">${r.score}</b></td>
-    <td class="sc-why">${r.items?(r.items.length?r.items.map(x=>`<span class="${x.pts<0?'neg':'pos'}">${scLab(x)} ${scPts(x.pts)}</span>`).join(''):'–')+(r.rfd>=3?'<span class="sc-warn-in">تكرار Remove From Duty</span>':''):scMonthsStrip(r.e.id,year)}</td></tr>`).join('')}
+    <td class="sc-why">${r.items?(r.items.length?r.items.map(x=>`<span class="${x.pts<0?'neg':'pos'}">${scLab(x)} ${scPts(x.pts)}</span>`).join(''):'–')+(r.rfd>=3?'<span class="sc-warn-in">تكرار Remove From Duty</span>':''):''}</td>${ym?'':`<td>${scMonthsStrip(r.e.id,year)}</td>`}</tr>`).join('')}
   </tbody></table></div>`;
 }
 function scMonthsStrip(id,year){const now=todayISO(),cy=+now.slice(0,4),last=year<cy?12:+now.slice(5,7);let h='';for(let m=1;m<=last;m++){const s=scMonth(id,`${year}-${String(m).padStart(2,'0')}`).score;h+=`<span class="sc-mo sc-${scColor(s)}" title="${SC_MONTHS[m-1]}: ${s}">${s}</span>`}return `<div class="sc-strip">${h}</div>`}
