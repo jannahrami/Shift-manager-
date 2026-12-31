@@ -31,7 +31,7 @@ function scMonth(id,ym){
   const ach=(state.achievements||[]).filter(a=>a.employeeId===id&&String(a.date||'').slice(0,7)===ym).length;add(`إنجاز${ach>1?` (${ach})`:''}`,ach*5);
   const tc=(state.tempCoverage||[]).filter(t=>t.employeeId===id&&String(t.start||'').slice(0,7)===ym).length;add(`تغطية خارج الجدول${tc>1?` (${tc})`:''}`,tc*2);
   const ld=scLead[id+'|'+ym]||0;add(`ليدر ${ld} ${ld===1?'يوم':ld===2?'يومين':'أيام'}`,ld*0.5);
-  if(!L.length&&!X.length&&ym<=todayISO().slice(0,7))add('شهر بدون تأخير ولا استئذان',5);
+  if(!L.length&&!X.length&&ym<=todayISO().slice(0,7))add('شهر بدون تأخير ولا استئذان',2);
   const raw=100+items.reduce((n,i)=>n+i.pts,0),score=Math.max(0,Math.min(100,Math.round(raw)));
   return {score,items:items.sort((a,b)=>a.pts-b.pts),rfd:by['Remove From Duty']||0};
 }
