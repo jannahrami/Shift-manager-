@@ -200,11 +200,33 @@ function thFindEmp(name){
   const n=thNorm(name);if(!n)return null;const emps=state.employees||[];
   let m=emps.filter(e=>thNorm(e.nameAr)===n||thNorm(e.name).toLowerCase()===n.toLowerCase());if(m.length===1)return m[0];
   const tk=n.split(' ');m=emps.filter(e=>{const a=thNorm(e.nameAr);return a&&tk.every(t=>a.split(' ').includes(t))});return m.length===1?m[0]:null}
+/* M-Time → إجازة مرضية. يوم واحد، أو تمديد مرضية تنتهي أمس. thDays = الأيام اللي أضافها التحضير (عشان لو انشال الاسم ترجع) */
+function thSyncSick(day,wantM){
+  state.leaves=state.leaves||[];const out={parts:[],changed:false},prev=addDaysISO(day,-1),next=addDaysISO(day,1),added=[],undone=[];
+  const manualM=id=>(state.records||[]).some(r=>r.src!=='tahdeer'&&r.employeeId===id&&r.type==='M time'&&r.date===day);
+  wantM.forEach(({e})=>{
+    if(state.leaves.some(l=>l.employeeId===e.id&&l.status!=='rejected'&&l.type==='sick'&&l.start<=day&&l.end>=day))return; // مسجلة أصلاً
+    if(manualM(e.id))return; // فيه ملاحظة M time يدوية لنفس اليوم
+    const ext=state.leaves.find(l=>l.employeeId===e.id&&l.status!=='rejected'&&l.type==='sick'&&l.end===prev);
+    if(ext){ext.end=day;ext.thDays=[...(ext.thDays||[]),day];added.push(`${e.nameAr||e.name} (تمددت)`)}
+    else{state.leaves.push({id:crypto.randomUUID(),employeeId:e.id,start:day,end:day,type:'sick',note:'من التحضير',balanceDaysCharged:0,thDays:[day]});added.push(e.nameAr||e.name)}
+  });
+  // اللي انشال من M-Time: نرجّع اليوم اللي أضافه التحضير بس
+  state.leaves.slice().forEach(l=>{if(l.type!=='sick'||!(l.thDays||[]).includes(day)||wantM.some(w=>w.e.id===l.employeeId))return;
+    l.thDays=l.thDays.filter(d=>d!==day);const e=(state.employees||[]).find(x=>x.id===l.employeeId);undone.push(e?.nameAr||e?.name||'');
+    if(l.start===day&&l.end===day)state.leaves=state.leaves.filter(x=>x!==l);else if(l.end===day)l.end=prev;else if(l.start===day)l.start=next});
+  if(added.length)out.parts.push('انسجلت مرضية (M time): '+added.join('، '));
+  if(undone.length)out.parts.push('انشال يوم المرضية لـ '+undone.join('، '));
+  out.changed=!!(added.length||undone.length);return out;
+}
 function thSyncRecords(day,data=thData){
   if(!Array.isArray(state.records))state.records=[];
   const want=[],unknown=[];
   thAllSheets(data).forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{const type=TH_REC[String(x.label).toLowerCase().replace(/\s+/g,'')];if(!type)return;
     x.names.forEach(nm=>{const e=thFindEmp(nm.n);if(!e){unknown.push(`${nm.n} (${x.label})`);return}if(!want.some(w=>w.e.id===e.id&&w.type===type))want.push({e,type})})})));
+  // M-Time ما ينسجل ملاحظة: ينسجل إجازة مرضية (ما تنخصم من الرصيد) عشان يطلع في التقويم. الملاحظات القديمة من التحضير لهذا اليوم تنشال
+  const wantM=want.filter(w=>w.type==='M time');for(let i=want.length-1;i>=0;i--)if(want[i].type==='M time')want.splice(i,1);
+  const sickMsg=thSyncSick(day,wantM);
   const auto=state.records.filter(r=>r.src==='tahdeer'&&r.date===day);
   const sickCovers=id=>(state.leaves||[]).some(l=>l.type==='sick'&&l.employeeId===id&&l.start<=day&&l.end>=day);
   const manual=(id,type)=>state.records.some(r=>r.src!=='tahdeer'&&r.employeeId===id&&r.type===type&&r.date===day);
@@ -214,8 +236,8 @@ function thSyncRecords(day,data=thData){
   const finish=mins=>{
     if(removed.length)state.records=state.records.filter(r=>!removed.includes(r));
     add.forEach((w,i)=>{const m=Math.round(Number(mins?.[i])||0);const rec={id:'r_th_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),employeeId:w.e.id,type:w.type,date:day,note:'من التحضير',src:'tahdeer',createdAt:new Date().toISOString()};if(m>0&&w.type!=='M time')rec.minutes=m;state.records.push(rec)});
-    if(add.length||removed.length){save();try{if(typeof renderAll==='function')renderAll()}catch{}}
-    const parts=[];if(add.length)parts.push(`انسجل في ملف الموظف: ${add.map(w=>`${w.e.nameAr||w.e.name} (${w.type})`).join('، ')}`);if(removed.length)parts.push(`انشال ${removed.length} من التسجيل التلقائي`);if(skipSick.length)parts.push(`ما انسجل M time لـ ${skipSick.map(w=>w.e.nameAr||w.e.name).join('، ')} لأن عنده إجازة مرضية مسجلة`);
+    if(add.length||removed.length||sickMsg.changed){save();try{if(typeof renderAll==='function')renderAll()}catch{}}
+    const parts=[...sickMsg.parts];if(add.length)parts.push(`انسجل في ملف الموظف: ${add.map(w=>`${w.e.nameAr||w.e.name} (${w.type})`).join('، ')}`);if(removed.length)parts.push(`انشال ${removed.length} من التسجيل التلقائي`);if(skipSick.length)parts.push(`ما انسجل M time لـ ${skipSick.map(w=>w.e.nameAr||w.e.name).join('، ')} لأن عنده إجازة مرضية مسجلة`);
     if(unknown.length)alert('ما قدرت أعرف هالأسماء في قائمة الموظفين، فما انسجلت في ملفاتهم:\n'+unknown.join('\n')+'\n\nاختر الاسم من القائمة في الخانة واحفظ مرة ثانية.');
     if(parts.length)thToast(parts.join(' · '));
     try{thCheckLTime(day,data)}catch(e){console.warn(e)}
