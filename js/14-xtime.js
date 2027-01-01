@@ -22,7 +22,7 @@ function xtInit(){
 async function xtLoad(silent){
   if(!isAdmin()||xtBusy)return;xtBusy=true;
   try{
-    const res=await supabaseFetch('/rest/v1/sm_xtime?select=token,employee_id,employee_name,badge,form_date,created_at,expires_at,status,fields,signed_at,approved_at,recorded&order=created_at.desc&limit=80');
+    const res=await supabaseFetch('/rest/v1/sm_xtime?select=token,employee_id,employee_name,badge,form_date,created_at,expires_at,status,fields,signed_at,approved_at,recorded&order=created_at.desc&limit=1000');
     if(!res.ok)throw new Error(res.status);xtRows=await res.json();
     await xtRecordSigned();
     if(!silent||document.getElementById('xtimeView')?.classList.contains('active'))xtRender();
@@ -38,10 +38,17 @@ async function xtRecordSigned(){
   save();
   for(const r of todo){try{const res=await supabaseFetch(`/rest/v1/sm_xtime?token=eq.${r.token}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({recorded:true})});if(res.ok)r.recorded=true}catch(e){}}
 }
+let xtMode='cur';
+function xtSetMode(m){xtMode=m;xtRender()}
 function xtRender(){
   const box=document.getElementById('xtList');if(!box)return;
-  if(!xtRows.length){box.innerHTML='<div class="empty">ما فيه طلبات استئذان</div>';return}
-  box.innerHTML=xtRows.map(r=>{const s=xtStatusOf(r),[lab,cls]=XT_STATUS[s]||[s,''],f=r.fields||{},h=f.total||f.hours;
+  // السنة الحالية + أي طلب للحين مفتوح (بانتظار توقيع/اعتماد) من سنة قبل؛ الباقي أرشيف
+  const y=todayISO().slice(0,4),open=r=>{const s=xtStatusOf(r);return s==='sent'||s==='signed'},yr=r=>String(r.form_date||r.created_at||'').slice(0,4);
+  const cur=xtRows.filter(r=>yr(r)===y||open(r)),arc=xtRows.filter(r=>!cur.includes(r));
+  const rows=xtMode==='arc'?arc:cur;
+  const tabs=`<div class="xt-tabs"><button type="button" class="${xtMode==='cur'?'on':''}" onclick="xtSetMode('cur')">${y} <small>${cur.length}</small></button><button type="button" class="${xtMode==='arc'?'on':''}" onclick="xtSetMode('arc')">الأرشيف <small>${arc.length}</small></button></div>`;
+  if(!rows.length){box.innerHTML=tabs+`<div class="empty">${xtMode==='arc'?'ما فيه طلبات في الأرشيف':`ما فيه طلبات استئذان في ${y}`}</div>`;return}
+  box.innerHTML=tabs+rows.map(r=>{const s=xtStatusOf(r),[lab,cls]=XT_STATUS[s]||[s,''],f=r.fields||{},h=f.total||f.hours;
     return `<div class="xt-item"><div class="xt-item-main"><b>${esc(r.employee_name)}</b><small>${esc(r.badge||'')} · ${fmtDate(r.form_date)}${h?` · ${esc(h)} ساعة`:''}${f.reason?` · ${esc(xtReasonAr[f.reason]||'')}`:''}</small></div>
       <span class="xt-badge ${cls}">${lab}</span>
       <div class="xt-acts">${s==='sent'?`<button class="secondary" onclick="xtShare('${r.token}')">الرابط</button><button class="ghost danger" onclick="xtCancel('${r.token}')">إلغاء</button>`:''}
