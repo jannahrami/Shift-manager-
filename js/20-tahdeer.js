@@ -4,6 +4,11 @@
 // الجدول ينرسم بستايل داخلي عشان «نسخ الجدول» يلصق في Outlook كجدول حقيقي.
 // عند الحفظ: أسماء M-Time / Late / Excuse تنسجل تلقائياً في ملف الموظف (records بـ src:'tahdeer').
 let thDayCur='',thData=null,thDirty=false,thFrom='',thSheet='ind',thLeaveMsg='';
+// كل جدول ينحفظ لحاله: thDS يتابع التعديلات لكل جدول، وthSaved هل للجدول نسخة محفوظة في اليوم
+let thDS={ind:false,com:false},thSaved={ind:false,com:false};
+const TH_SH_AR={ind:'الصناعية',com:'السكن'};
+function thSetDirty(k,v=true){if(k==='both'){thDS.ind=thDS.com=v}else thDS[k]=v;thDirty=thDS.ind||thDS.com}
+function thStatusNow(){const p=k=>`${TH_SH_AR[k]}: ${thDS[k]?'فيه تعديلات ما انحفظت':thSaved[k]?'محفوظ':'ما انحفظ'}`;thStatus(p('ind')+' · '+p('com'),thDirty?'warn':'ok')}
 const TH_ST={
   title:'background:#a9c4ec;color:#1f3fbf;font-weight:bold;text-align:center;padding:10px;border:1px solid #555',
   head:'background:#e6c9a8;color:#c0392b;font-weight:bold;text-align:center;padding:8px;border:1px solid #555',
@@ -31,17 +36,17 @@ async function thLoad(day){
   if(!isAdmin()){document.getElementById('thBox').innerHTML='<div class="empty">التحضير للأدمن فقط</div>';return}
   if(thDirty&&thDayCur&&day!==thDayCur&&!confirm('فيه تعديلات ما انحفظت على تحضير '+thDayLabel(thDayCur)+'. تتركها؟'))return;
   thDayCur=day||todayISO();const inp=document.getElementById('thDay');if(inp)inp.value=thDayCur;
-  thStatus('جاري التحميل...');thData=null;thDirty=false;thFrom='';thLeaveMsg='';thRender();
+  thStatus('جاري التحميل...');thData=null;thSetDirty('both',false);thSaved={ind:false,com:false};thFrom='';thLeaveMsg='';thRender();
   try{
     let r=await supabaseFetch(`/rest/v1/sm_tahdeer?day=eq.${thDayCur}&select=data,updated_at`);if(!r.ok)throw new Error('HTTP '+r.status);
     let rows=await r.json();
-    if(rows.length){thData=rows[0].data;thStatus('محفوظ','ok')}
+    if(rows.length){thData=rows[0].data;thSaved={ind:true,com:!!thData.community};thStatusNow()}
     else{
       r=await supabaseFetch(`/rest/v1/sm_tahdeer?day=lt.${thDayCur}&select=day,data&order=day.desc&limit=1`);if(!r.ok)throw new Error('HTTP '+r.status);
       rows=await r.json();
       if(rows.length){thData=JSON.parse(JSON.stringify(rows[0].data));thFrom=rows[0].day;
         thAllSheets().forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{if(TH_CLEAR.test(x.label))x.names=[]})));
-        thDirty=true;thStatus('جديد · منسوخ من تحضير '+thDayLabel(thFrom)+' (التأخير والاستئذان فاضية) · ما انحفظ','warn')}
+        thSetDirty('both');thStatus('جديد · منسوخ من تحضير '+thDayLabel(thFrom)+' (التأخير والاستئذان فاضية) · ما انحفظ','warn')}
       else{thStatus('ما فيه تحضير محفوظ قبل هذا اليوم','warn')}
     }
     if(thData&&!thData.community)thData.community=JSON.parse(JSON.stringify(TH_COM_DEFAULT));
@@ -112,10 +117,10 @@ function thRender(){
   ln.innerHTML=thLeaveMsg;ln.style.display=thLeaveMsg?'':'none';
   box.innerHTML=thData?thSheetHTML(true):'<div class="empty">—</div>';
   box.querySelectorAll('.th-cell').forEach(c=>c.onclick=()=>thEdit(c.dataset.th));
-  const b=document.getElementById('thSaveBtn');if(b)b.classList.toggle('th-dirty',thDirty);
+  const b=document.getElementById('thSaveBtn');if(b){b.classList.toggle('th-dirty',!!thDS[thSheet]);b.textContent='حفظ '+TH_SH_AR[thSheet]}
   const cb=document.getElementById('thCopyBtn');if(cb)cb.textContent=thSheet==='com'?'نسخ جدول السكن':'نسخ جدول الصناعية';
 }
-function thMark(){thDirty=true;thStatus('فيه تعديلات ما انحفظت','warn');thRender()}
+function thMark(k=thSheet){thSetDirty(k);thStatusNow();thRender()}
 /* محرر الخانة */
 function thEdit(key){
   const [si,ri]=key.split('.').map(Number),s=thCur().sections[si],row=s.rows[ri];
@@ -153,27 +158,40 @@ function thEdMoveTo(si,ri,i,val){if(!val)return;
   const [k,pos]=val.split(':'),[a,b]=pos.split('.').map(Number),sh=k==='com'?thData.community:thData,dest=sh?.sections[a]?.rows[b];if(!dest)return;
   const src=thRow(si,ri),nm=src.names.splice(i,1)[0];
   if(!dest.names.some(n=>n.n===nm.n))dest.names.push(nm);
-  thMark();thEdRedraw();thToast(`انتقل ${nm.n} إلى ${dest.label}${k!==thSheet?(k==='com'?' (السكن)':' (الصناعية)'):''}`)}
+  if(k!==thSheet)thSetDirty(k);thMark();thEdRedraw();thToast(`انتقل ${nm.n} إلى ${dest.label}${k!==thSheet?(k==='com'?' (السكن)':' (الصناعية)'):''}`)}
 function thEditClose(){document.getElementById('thModal')?.classList.remove('show');thRender()}
 function thRow(si,ri){return thCur().sections[si].rows[ri]}
-function thEdName(si,ri,i,v){thRow(si,ri).names[i].n=v;thDirty=true;thStatus('فيه تعديلات ما انحفظت','warn')}
+function thEdName(si,ri,i,v){thRow(si,ri).names[i].n=v;thSetDirty(thSheet);thStatusNow()}
 function thEdLead(si,ri,i,v){thRow(si,ri).names[i].lead=!!v;thMark();thEdRedraw()}
 function thEdDel(si,ri,i){thRow(si,ri).names.splice(i,1);thMark();thEdRedraw()}
 function thEdMove(si,ri,i){const a=thRow(si,ri).names;[a[i-1],a[i]]=[a[i],a[i-1]];thMark();thEdRedraw()}
 function thEdAdd(si,ri){const inp=document.getElementById('thAddName'),v=(inp?.value||'').trim();if(!v)return;
-  // لو الاسم موجود في خانة ثانية (في نفس الجدول) نسأل ننقله
-  const sh=thCur(),where=[];sh.sections.forEach((s,a)=>s.rows.forEach((x,b)=>{if((a!==si||b!==ri)&&x.names.some(n=>n.n===v))where.push([a,b])}));
-  if(where.length&&confirm(`${v} موجود في ${where.map(([a,b])=>sh.sections[a].rows[b].label).join('، ')}. تنقله من هناك؟`))where.forEach(([a,b])=>{const r=sh.sections[a].rows[b];r.names=r.names.filter(n=>n.n!==v)});
-  thRow(si,ri).names.push({n:v});thMark();thEdRedraw()}
-function thEdX(si,ri,k,v){thRow(si,ri)[k]=v;thDirty=true;thStatus('فيه تعديلات ما انحفظت','warn')}
+  // الموظف في مكان واحد بس: لو موجود في أي خانة ثانية (الصناعية أو السكن) ينشال منها تلقائياً
+  const emp=typeof thFindEmp==='function'?thFindEmp(v):null,same=n=>n.n===v||(emp&&thFindEmp(n.n)?.id===emp.id),cur=thRow(si,ri),gone=[];
+  if(cur.names.some(same)){if(inp)inp.value='';thToast(`${v} موجود أصلاً في ${cur.label}`);return}
+  [['ind',thData],['com',thData.community]].forEach(([k,sh])=>sh&&sh.sections.forEach(s=>s.rows.forEach(x=>{if(x===cur)return;const before=x.names.length;x.names=x.names.filter(n=>!same(n));
+    if(x.names.length<before){gone.push(x.label+(k!==thSheet?` (${TH_SH_AR[k]})`:''));if(k!==thSheet)thSetDirty(k)}})));
+  cur.names.push({n:v});thMark();thEdRedraw();
+  if(gone.length)thToast(`${v} انشال من ${gone.join('، ')}`)}
+function thEdX(si,ri,k,v){thRow(si,ri)[k]=v;thSetDirty(thSheet);thStatusNow()}
 async function thSave(){
   if(!isAdmin()||!thData)return;
-  thAllSheets().forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{x.names=x.names.map(n=>({...n,n:String(n.n||'').trim()})).filter(n=>n.n)})));
-  thStatus('جاري الحفظ...');
-  try{const r=await supabaseFetch('/rest/v1/sm_tahdeer?on_conflict=day',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({day:thDayCur,data:thData,updated_at:new Date().toISOString()})});
-    if(!r.ok)throw new Error('HTTP '+r.status);thDirty=false;thFrom='';thStatus('محفوظ','ok');thRender()}
+  const k=thSheet,mine=k==='com'?thData.community:thData;if(!mine)return;
+  mine.sections.forEach(s=>s.rows.forEach(x=>{x.names=x.names.map(n=>({...n,n:String(n.n||'').trim()})).filter(n=>n.n)}));
+  thStatus('جاري حفظ '+TH_SH_AR[k]+'...');
+  let saved;
+  try{
+    // نجيب المحفوظ الحين ونبدّل جدول واحد بس، عشان الجدول الثاني يبقى زي ما انحفظ آخر مرة
+    const g=await supabaseFetch(`/rest/v1/sm_tahdeer?day=eq.${thDayCur}&select=data`);if(!g.ok)throw new Error('HTTP '+g.status);
+    const cur=(await g.json())[0]?.data||null,copy=o=>JSON.parse(JSON.stringify(o));
+    if(k==='com'){saved=cur?{...cur,community:copy(mine)}:{...copy(thData),community:copy(mine)}}
+    else{const {community,...ind}=thData;saved={...copy(ind),community:cur?.community?cur.community:copy(community||TH_COM_DEFAULT)}}
+    const r=await supabaseFetch('/rest/v1/sm_tahdeer?on_conflict=day',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({day:thDayCur,data:saved,updated_at:new Date().toISOString()})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    // اليوم الجديد: أول حفظ يكتب الجدول الثاني بنسخته المنقولة، بس يبقى معلّم «ما انحفظ» لين تحفظه أنت
+    thSetDirty(k,false);thSaved[k]=true;if(!cur){thSaved[k==='com'?'ind':'com']=false}if(!thDirty)thFrom='';thStatusNow();thRender()}
   catch(e){thStatus('تعذر الحفظ: '+e.message,'bad');return}
-  thSyncRecords(thDayCur);
+  thSyncRecords(thDayCur,saved);
 }
 /* ===== التسجيل التلقائي في ملف الموظف ===== */
 const TH_REC={'m-time':'M time','mtime':'M time','late':'Late','excuse':'Excuse'};
@@ -182,10 +200,10 @@ function thFindEmp(name){
   const n=thNorm(name);if(!n)return null;const emps=state.employees||[];
   let m=emps.filter(e=>thNorm(e.nameAr)===n||thNorm(e.name).toLowerCase()===n.toLowerCase());if(m.length===1)return m[0];
   const tk=n.split(' ');m=emps.filter(e=>{const a=thNorm(e.nameAr);return a&&tk.every(t=>a.split(' ').includes(t))});return m.length===1?m[0]:null}
-function thSyncRecords(day){
+function thSyncRecords(day,data=thData){
   if(!Array.isArray(state.records))state.records=[];
   const want=[],unknown=[];
-  thAllSheets().forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{const type=TH_REC[String(x.label).toLowerCase().replace(/\s+/g,'')];if(!type)return;
+  thAllSheets(data).forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{const type=TH_REC[String(x.label).toLowerCase().replace(/\s+/g,'')];if(!type)return;
     x.names.forEach(nm=>{const e=thFindEmp(nm.n);if(!e){unknown.push(`${nm.n} (${x.label})`);return}if(!want.some(w=>w.e.id===e.id&&w.type===type))want.push({e,type})})})));
   const auto=state.records.filter(r=>r.src==='tahdeer'&&r.date===day);
   const sickCovers=id=>(state.leaves||[]).some(l=>l.type==='sick'&&l.employeeId===id&&l.start<=day&&l.end>=day);
@@ -200,7 +218,7 @@ function thSyncRecords(day){
     const parts=[];if(add.length)parts.push(`انسجل في ملف الموظف: ${add.map(w=>`${w.e.nameAr||w.e.name} (${w.type})`).join('، ')}`);if(removed.length)parts.push(`انشال ${removed.length} من التسجيل التلقائي`);if(skipSick.length)parts.push(`ما انسجل M time لـ ${skipSick.map(w=>w.e.nameAr||w.e.name).join('، ')} لأن عنده إجازة مرضية مسجلة`);
     if(unknown.length)alert('ما قدرت أعرف هالأسماء في قائمة الموظفين، فما انسجلت في ملفاتهم:\n'+unknown.join('\n')+'\n\nاختر الاسم من القائمة في الخانة واحفظ مرة ثانية.');
     if(parts.length)thToast(parts.join(' · '));
-    try{thCheckLTime(day)}catch(e){console.warn(e)}
+    try{thCheckLTime(day,data)}catch(e){console.warn(e)}
   };
   const needMin=add.filter(w=>w.type!=='M time');
   if(!needMin.length){finish([]);return}
@@ -213,9 +231,9 @@ function thSyncRecords(day){
   m.querySelector('#thMinOk').onclick=()=>done(true);m.querySelector('#thMinSkip').onclick=()=>done(false);
 }
 /* ===== L-Time بدون إجازة مسجلة: يسأل سنوية / Unplanned / تجاهل ===== */
-function thCheckLTime(day){
+function thCheckLTime(day,data=thData){
   const ign=JSON.parse(localStorage.getItem('thLtIgnore:'+day)||'[]'),seen=new Set(),list=[];
-  thAllSheets().forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{if(String(x.label).toLowerCase().replace(/\s+/g,'')!=='l-time')return;
+  thAllSheets(data).forEach(sh=>sh.sections.forEach(s=>s.rows.forEach(x=>{if(String(x.label).toLowerCase().replace(/\s+/g,'')!=='l-time')return;
     x.names.forEach(nm=>{const e=thFindEmp(nm.n);if(!e||seen.has(e.id)||ign.includes(e.id))return;seen.add(e.id);
       if((state.leaves||[]).some(l=>String(l.employeeId)===String(e.id)&&l.status!=='rejected'&&l.start<=day&&l.end>=day))return;list.push(e)})})));
   if(!list.length)return;
