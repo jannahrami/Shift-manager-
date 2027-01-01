@@ -34,7 +34,7 @@ function renderLeaves(){
       <div class="row ${statusClass}">
         <div class="row-main">
           <div class="avatar">${esc(initials(e.name))}</div>
-          <div><div class="name">${esc(e.name)}</div><div class="meta">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div></div>
+          <div><div class="name">${lvIcon(l)} ${esc(e.name)}</div><div class="meta">${fmtDate(l.start)} ← ${fmtDate(l.end)}</div></div>
         </div>
         <div style="display:flex;gap:6px;align-items:center">
           ${l.type==='sick'?'<span class="badge leave-sick">M time</span>':l.type==='unplanned'?'<span class="badge leave-unplanned">Unplanned</span>':''}<span class="badge ${statusClass}">${label}</span>

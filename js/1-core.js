@@ -103,6 +103,14 @@ function pruneOldMonthlyRosterLocations(){
   state.monthlyRosterLocationsVersion=2;return true;
 }
 
+/* أيقونة نوع الإجازة: حقيبة = سنوية · سماعة طبيب = مرضية (M time) · ساعة منبه = Unplanned */
+const LV_ICONS={annual:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+  sick:'<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v3a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="12" r="2"/>',
+  unplanned:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"/>'};
+const LV_LABEL={annual:'سنوية',sick:'M time · مرضية',unplanned:'Unplanned'};
+function lvKind(l){return l?.type==='sick'?'sick':l?.type==='unplanned'?'unplanned':'annual'}
+function lvIcon(l,k){k=k||lvKind(l);return `<svg class="lv-ic lv-ic-${k}" viewBox="0 0 24 24" aria-label="${LV_LABEL[k]}" role="img"><title>${LV_LABEL[k]}</title>${LV_ICONS[k]}</svg>`}
+function lvLegend(){return `<div class="lv-legend">${['annual','sick','unplanned'].map(k=>`<span>${lvIcon(null,k)}${LV_LABEL[k]}</span>`).join('')}</div>`}
 function ensureAnnualLeaveCredit(){
   const currentYear=new Date().getFullYear();
   const lastYear=Number(state.leaveBalanceAccrualYear);

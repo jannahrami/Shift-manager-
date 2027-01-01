@@ -645,3 +645,9 @@ body.v2 .xt-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--
 body.v2 .xt-tabs button{border:0;background:transparent;padding:6px 14px;border-radius:8px;font-size:13px;color:var(--t2);cursor:pointer}
 body.v2 .xt-tabs button.on{background:#fff;color:var(--t1);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 body.v2 .xt-tabs small{color:var(--t3);font-variant-numeric:tabular-nums;margin-inline-start:4px}
+/* أيقونة نوع الإجازة */
+.lv-ic{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-2px;opacity:.85}
+.calendar-event{display:flex!important;align-items:center;gap:5px}
+.calendar-event>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lv-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#5b6470}
+.lv-legend span{display:inline-flex;align-items:center;gap:6px}
