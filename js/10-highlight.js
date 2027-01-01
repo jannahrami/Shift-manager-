@@ -179,7 +179,7 @@ function renderHighlightImport(){
 function hlRecordType(note){
   const n=String(note||'');
   if(/\blate\b|تأخير|تاخير|اتاخير/i.test(n))return 'Late';
-  if(/عياد|clinic|medical release/i.test(n))return 'Medical release';
+  if(/عياد|clinic|medical release/i.test(n))return 'Remove From Duty'; // Medical release = Remove From Duty
   if(/excuse|exceuse|استئذان|استاذان|استذان/i.test(n))return 'Excuse';
   if(/sick|مرضي/i.test(n))return 'M time';
   if(/remove from duty/i.test(n))return 'Remove From Duty';

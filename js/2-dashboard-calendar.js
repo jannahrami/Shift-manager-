@@ -573,7 +573,7 @@ function renderShiftSchedule(){
 }
 
 /* ===== أعلى الموظفين: M time · Late · Excuse · Medical release ===== */
-const INS_REC_TYPES=[['M time','M time','b-blue'],['Late','Late · تأخير','b-red'],['Excuse','Excuse · استئذان','b-yellow'],['Medical release','Medical release','b-green']];
+const INS_REC_TYPES=[['M time','M time','b-blue'],['Late','Late · تأخير','b-red'],['Excuse','Excuse · استئذان','b-yellow'],['Remove From Duty','Remove From Duty','b-green']];
 let insRec=null; /* {mode:'year'|'custom', year, from, to} */
 function insRecRange(){
   if(!insRec){const y=new Date().getFullYear();insRec={mode:'year',year:y,from:`${y}-01-01`,to:todayISO()}}
