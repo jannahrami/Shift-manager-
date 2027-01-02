@@ -235,7 +235,7 @@ function thSyncRecords(day,data=thData){
   const skipSick=want.filter(w=>w.type==='M time'&&sickCovers(w.e.id)&&!auto.some(r=>r.employeeId===w.e.id&&r.type===w.type));
   const finish=mins=>{
     if(removed.length)state.records=state.records.filter(r=>!removed.includes(r));
-    add.forEach((w,i)=>{const m=Math.round(Number(mins?.[i])||0);const rec={id:'r_th_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),employeeId:w.e.id,type:w.type,date:day,note:'من التحضير',src:'tahdeer',createdAt:new Date().toISOString()};if(m>0&&w.type!=='M time')rec.minutes=m;state.records.push(rec)});
+    add.forEach((w,i)=>{const m=Math.round(Number(mins?.[i])||0);const rec={id:'r_th_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),employeeId:w.e.id,type:w.type,date:day,note:`${w.type==='Late'?'تأخير':w.type==='Excuse'?'استئذان':w.type}${m>0?` ${m} دقيقة`:''}`,src:'tahdeer',createdAt:new Date().toISOString()};if(m>0&&w.type!=='M time')rec.minutes=m;state.records.push(rec)});
     if(add.length||removed.length||sickMsg.changed){save();try{if(typeof renderAll==='function')renderAll()}catch{}}
     const parts=[...sickMsg.parts];if(add.length)parts.push(`انسجل في ملف الموظف: ${add.map(w=>`${w.e.nameAr||w.e.name} (${w.type})`).join('، ')}`);if(removed.length)parts.push(`انشال ${removed.length} من التسجيل التلقائي`);if(skipSick.length)parts.push(`ما انسجل M time لـ ${skipSick.map(w=>w.e.nameAr||w.e.name).join('، ')} لأن عنده إجازة مرضية مسجلة`);
     if(unknown.length)alert('ما قدرت أعرف هالأسماء في قائمة الموظفين، فما انسجلت في ملفاتهم:\n'+unknown.join('\n')+'\n\nاختر الاسم من القائمة في الخانة واحفظ مرة ثانية.');
