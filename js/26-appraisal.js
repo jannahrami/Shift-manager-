@@ -22,7 +22,8 @@ function apCompute(year){
   const cfg=apCfg(year),rows=(state.employees||[]).map(e=>{const m=scYearFull(e.id,year);return m?{e,disc:m.disc,ach:m.ach,total:m.total,items:m.items}:null}).filter(Boolean)
     .sort((a,b)=>b.total-a.total||b.disc-a.disc||String(apName(a.e)).localeCompare(String(apName(b.e)),'ar'));
   const n=rows.length,cnt=apCounts(n,cfg.quota),cut=[cnt.S,cnt.S+cnt['E+'],cnt.S+cnt['E+']+cnt.E];
-  rows.forEach((r,i)=>{r.rank=rows.filter(x=>x.total>r.total).length+1;r.auto=i<cut[0]?'S':i<cut[1]?'E+':i<cut[2]?'E':'M';
+  // S / E+ / E بس للي مجموعهم فوق 100 (بالكوتا كحد أقصى)، و 100 وتحت = M (Meets the requirements)
+  rows.forEach((r,i)=>{r.rank=rows.filter(x=>x.total>r.total).length+1;r.auto=r.total<=100?'M':i<cut[0]?'S':i<cut[1]?'E+':i<cut[2]?'E':'M';
     const o=cfg.over[r.e.id];r.manual=AP_GRADES.includes(o)&&o!==r.auto;r.grade=AP_GRADES.includes(o)?o:r.auto});
   const got={};AP_GRADES.forEach(g=>got[g]=rows.filter(r=>r.grade===g).length);
   return {rows,n,cnt,got,cfg};
@@ -39,19 +40,19 @@ function renderAppraisal(){
   document.getElementById('apQuota').innerHTML=AP_GRADES.map(g=>`<label class="ap-q"><b class="ap-g ${AP_CLS[g]}"><bdi dir="ltr">${g}</bdi></b><input type="number" min="0" max="100" value="${+q[g]||0}" onchange="apQuota('${g}',this.value)"><span>%</span></label>`).join('')
     +`<button type="button" class="secondary" onclick="apResetQuota()">الافتراضي</button>${sum!==100?`<span class="ap-warn">مجموع النسب ${sum}% (لازم 100%)</span>`:''}`;
   if(!n){box.innerHTML='<div class="empty">ما فيه بيانات لهذي السنة</div>';return}
-  const over=AP_GRADES.filter(g=>got[g]>cnt[g]);
-  const sumHtml=`<div class="ap-sum">${AP_GRADES.map(g=>`<div class="ap-sum-i ${AP_CLS[g]}"><span class="ap-g ${AP_CLS[g]}"><bdi dir="ltr">${g}</bdi></span><b>${got[g]}</b><small>الكوتا ${cnt[g]} · ${+q[g]||0}%</small></div>`).join('')}<div class="ap-sum-i"><span>الموظفين</span><b>${n}</b><small>سنة ${year}</small></div></div>
+  const over=['S','E+','E'].filter(g=>got[g]>cnt[g]);
+  const sumHtml=`<div class="ap-sum">${AP_GRADES.map(g=>`<div class="ap-sum-i ${AP_CLS[g]}"><span class="ap-g ${AP_CLS[g]}"><bdi dir="ltr">${g}</bdi></span><b>${got[g]}</b><small>${g==='M'?'100 وتحت + الباقي':`الحد ${cnt[g]} · ${+q[g]||0}%`}</small></div>`).join('')}<div class="ap-sum-i"><span>الموظفين</span><b>${n}</b><small>سنة ${year}</small></div></div>
     ${over.length?`<div class="ap-note">تنبيه: ${over.map(g=>`\u2066${g}\u2069 صار ${got[g]} والكوتا ${cnt[g]}`).join(' · ')} (بسبب تعديل يدوي)</div>`:''}`;
   const sel=r=>`<select class="ap-sel" onchange="apOverride('${r.e.id}',this.value)"><option value="">تلقائي (\u2066${r.auto}\u2069)</option>${AP_GRADES.map(g=>`<option value="${g}" ${cfg.over[r.e.id]===g?'selected':''}>${g}</option>`).join('')}</select>`;
   box.innerHTML=sumHtml+`<div class="att-wrap"><table class="att-table ap-table"><thead><tr><th class="c">#</th><th>الموظف</th><th class="c">الانضباط</th><th class="c">الإنجاز</th><th class="c">المجموع</th><th class="c">الدرجة</th><th class="c">تعديل يدوي</th></tr></thead><tbody>
     ${rows.map((r,i)=>{const brk=i&&rows[i-1].auto!==r.auto?' ap-brk':'';return `<tr class="${brk}"><td class="c">${r.rank}</td><td><a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(apName(r.e))}</a> <small class="sc-badge">#${esc(r.e.empId||'')}</small></td><td class="c">${r.disc}</td><td class="c">${r.ach?'+'+r.ach:'—'}</td><td class="c"><b>${r.total}</b></td><td class="c"><span class="ap-g ${AP_CLS[r.grade]}"><bdi dir="ltr">${r.grade}</bdi></span>${r.manual?'<small class="ap-man">يدوي</small>':''}</td><td class="c">${sel(r)}</td></tr>`}).join('')}
-    </tbody></table></div><p class="small-note">الترتيب بالمجموع السنوي من «تقييم الموظفين». الخط بين الصفوف = حد الكوتا. التوزيع بالكوتا بالضبط: لو نفس المجموع على الحد، الأعلى انضباط أول ثم الترتيب الأبجدي.</p>`;
+    </tbody></table></div><p class="small-note">الترتيب بالمجموع السنوي من «تقييم الموظفين». S و E+ و E بس للي مجموعهم فوق 100، بالكوتا كحد أقصى (لو نفس المجموع على الحد: الأعلى انضباط ثم الاسم). اللي 100 وتحت = M (Meets the requirements). الخط بين الصفوف = حد الدرجة.</p>`;
 }
 function apExcel(){
   if(!isAdmin())return;const year=apYear(),{rows,cnt,got,cfg}=apCompute(year);if(!rows.length){alert('ما فيه بيانات');return}
   const H=v=>({v,s:'head'}),C=(v,z)=>({v,s:z?'zebraC':'bodyC'}),W=(v,z)=>({v,s:z?'zebraWrap':'wrap'});
   const out=[{height:28,cells:[{v:`التقييم السنوي ${year}`,s:'title'},...Array(7).fill(null)]},
-    {cells:[{v:'الكوتا: '+AP_GRADES.map(g=>`${g} ${+cfg.quota[g]||0}% (${cnt[g]}) → ${got[g]}`).join(' · '),s:'sub'},...Array(7).fill(null)]},
+    {cells:[{v:'الكوتا: '+AP_GRADES.map(g=>g==='M'?`M (100 وتحت) ${got[g]}`:`${g} ${+cfg.quota[g]||0}% (حد ${cnt[g]}) → ${got[g]}`).join(' · ')+' · S/E+/E بس للي فوق 100',s:'sub'},...Array(7).fill(null)]},
     {height:22,cells:[H('#'),H('الموظف'),H('الرقم'),H('الانضباط'),H('الإنجاز'),H('المجموع'),H('الدرجة'),H('ملاحظة')]}];
   rows.forEach((r,i)=>{const z=i%2;out.push({cells:[C(r.rank,z),W(apName(r.e),z),C(r.e.empId||'',z),C(r.disc,z),C(r.ach||'',z),C(r.total,z),C(r.grade,z),W(r.manual?`يدوي (التلقائي ${r.auto})`:'',z)]})});
   lpxDownload(lpxWorkbook([{name:`التقييم السنوي ${year}`,cols:[5,24,10,11,10,10,9,22],rows:out,merges:['A1:H1','A2:H2'],freeze:3,filter:`A3:H${out.length}`}]),`Group_A_Annual_Appraisal_${year}.xlsx`);
@@ -63,7 +64,7 @@ function apPdf(){
   const COL={S:'#2f7d55','E+':'#3b7fa8',E:'#8a96a8',M:'#c27a2c'},BG={S:'#e3f3ea','E+':'#e2eef6',E:'#eef1f5',M:'#f8ecdd'};
   // شريط التوزيع
   let x=0;const bar=AP_GRADES.map(g=>{const wd=got[g]/n*660,s=`<rect x="${x}" y="0" width="${wd}" height="26" fill="${COL[g]}"/>${got[g]?`<text x="${x+wd/2}" y="17" text-anchor="middle" class="bt">${g} · ${got[g]}</text>`:''}`;x+=wd;return s}).join('');
-  const grp=g=>{const L=rows.filter(r=>r.grade===g);return L.length?`<div class="grp"><h2><span class="g" style="background:${BG[g]};color:${COL[g]}"><bdi dir="ltr">${g}</bdi></span>${L.length} موظف<small>الكوتا ${cnt[g]} · ${+cfg.quota[g]||0}%</small></h2>
+  const grp=g=>{const L=rows.filter(r=>r.grade===g);return L.length?`<div class="grp"><h2><span class="g" style="background:${BG[g]};color:${COL[g]}"><bdi dir="ltr">${g}</bdi></span>${L.length} موظف<small>${g==='M'?'100 وتحت + الباقي':`الحد ${cnt[g]} · ${+cfg.quota[g]||0}%`}</small></h2>
     <table><thead><tr><th class="c">#</th><th>الموظف</th><th class="c">الانضباط</th><th class="c">الإنجاز</th><th class="c">المجموع</th><th>ملاحظة</th></tr></thead><tbody>${L.map(r=>`<tr><td class="c">${r.rank}</td><td class="nm">${X(apName(r.e))}<small>#${X(r.e.empId||'')}</small></td><td class="c">${r.disc}</td><td class="c">${r.ach?`<bdi dir="ltr">+${r.ach}</bdi>`:'—'}</td><td class="c tot">${r.total}</td><td>${r.manual?`<span class="man">يدوي (التلقائي <bdi dir="ltr">${r.auto}</bdi>)</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''};
   const today=todayISO().split('-').reverse().join('/');
   w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التقييم السنوي ${year}</title>
@@ -76,10 +77,10 @@ h2{font-size:13px;font-weight:600;color:#1f3a5f;margin:16px 0 6px;display:flex;a
 table{width:100%;border-collapse:collapse;font-size:10.5px}thead{display:table-header-group}tr{break-inside:avoid}th{background:#1f3a5f;color:#fff;font-weight:500;padding:5px 6px;text-align:right}td{padding:5px 6px;border-bottom:1px solid #eef1f5}tbody tr:nth-child(even) td{background:#f8fafc}
 .c{text-align:center}.nm{font-weight:500}.nm small{color:#8a96a8;font-size:9px;font-weight:400;margin-right:6px}.tot{font-weight:600}.man{color:#8f5c14;font-size:9.5px}.grp{break-inside:auto}.ft{margin-top:14px;color:#8a96a8;font-size:9.5px;border-top:1px solid #e3e8ef;padding-top:6px}</style></head><body>
 <div class="hd"><div><h1>التقييم السنوي ${year}</h1><div class="sub">Group A · ${n} موظف · الترتيب بالمجموع السنوي (الانضباط + الإنجاز)</div></div><div class="dt">تاريخ الإصدار<br><b>${today}</b></div></div>
-<div class="kp">${AP_GRADES.map(g=>`<div style="--c:${COL[g]}"><span><bdi dir="ltr">${g}</bdi></span><b>${got[g]}</b><small>الكوتا ${cnt[g]} · ${+cfg.quota[g]||0}%</small></div>`).join('')}</div>
+<div class="kp">${AP_GRADES.map(g=>`<div style="--c:${COL[g]}"><span><bdi dir="ltr">${g}</bdi></span><b>${got[g]}</b><small>${g==='M'?'100 وتحت + الباقي':`الحد ${cnt[g]} · ${+cfg.quota[g]||0}%`}</small></div>`).join('')}</div>
 <div class="card"><svg viewBox="0 0 660 26" width="100%">${bar}</svg></div>
 ${AP_GRADES.map(grp).join('')}
-<div class="ft">التوزيع بالكوتا بالضبط (التعادل: الانضباط ثم الاسم) · «يدوي» = درجة عدّلها الأدمن · Shift Manager</div>
+<div class="ft">S / E+ / E للي فوق 100 بالكوتا كحد أقصى · 100 وتحت = M (Meets the requirements) · «يدوي» = درجة عدّلها الأدمن · Shift Manager</div>
 <script>document.fonts&&document.fonts.ready?document.fonts.ready.then(()=>setTimeout(()=>print(),250)):window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
   w.document.close();
 }
