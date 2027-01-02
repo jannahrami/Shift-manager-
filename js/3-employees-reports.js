@@ -220,7 +220,7 @@ function renderEmployeeProfile(){
       <div class="pf-acts">
         <button class="secondary pf-back" onclick="showView('employeesView')">رجوع</button>
         ${phone?`<a class="secondary pf-wa" target="_blank" rel="noopener" href="https://wa.me/${phone}">واتساب</a>`:''}
-        <button class="secondary" onclick="openEmployeeHistory('${e.id}')">History</button>
+        <button class="secondary" onclick="openEmployeeHistory('${e.id}')">History</button>${isAdmin()?`<button class="secondary" onclick="hxOpen('${e.id}')">History Excel</button>`:''}
         <button class="secondary" onclick="openEmployeeAnnualReport('${e.id}')">التقرير السنوي</button>
         <button class="secondary" onclick="csOpen('${e.id}')">Counseling</button>
         <button class="primary" onclick="openEmployeeModal('${e.id}')">تعديل البيانات</button>
