@@ -1,6 +1,6 @@
 // ==================== التقييم السنوي (S / E+ / E / M) — صفحة لحالها، للأدمن ====================
 // الترتيب بالمجموع السنوي من «تقييم الموظفين» (scYearFull). الدرجات بكوتا نسب لكل سنة، والتقريب لأقرب عدد
-// واللي يفضل من التقريب يروح لـ E. التعادل على حد الكوتا ياخذ نفس الدرجة (الأعلى). تقدر تغيّر درجة أي موظف يدوي.
+// واللي يفضل من التقريب يروح لـ E. التوزيع بالكوتا بالضبط: التعادل بالمجموع ينكسر بالانضباط ثم الاسم. تقدر تغيّر درجة أي موظف يدوي.
 // الحفظ: state.appraisal[year] = {quota:{S,'E+',E,M}, over:{empId:grade}}
 const AP_GRADES=['S','E+','E','M'];
 const AP_DEFAULT={S:10,'E+':20,E:50,M:20};
@@ -17,12 +17,12 @@ function apCounts(n,q){
   c.E=Math.max(0,n-c.S-c['E+']-c.M);return c;
 }
 function apName(e){return typeof thShortName==='function'?thShortName(e):(e.nameAr||e.name)}
-/* الحساب: كل الموظفين مرتبين بالمجموع، والدرجة التلقائية حسب الترتيب (التعادل ياخذ ترتيب أول واحد في مجموعته) */
+/* الحساب: كل الموظفين مرتبين بالمجموع ثم الانضباط ثم الاسم، والدرجة التلقائية حسب مكانه في الترتيب (الكوتا بالضبط) */
 function apCompute(year){
   const cfg=apCfg(year),rows=(state.employees||[]).map(e=>{const m=scYearFull(e.id,year);return m?{e,disc:m.disc,ach:m.ach,total:m.total,items:m.items}:null}).filter(Boolean)
     .sort((a,b)=>b.total-a.total||b.disc-a.disc||String(apName(a.e)).localeCompare(String(apName(b.e)),'ar'));
   const n=rows.length,cnt=apCounts(n,cfg.quota),cut=[cnt.S,cnt.S+cnt['E+'],cnt.S+cnt['E+']+cnt.E];
-  rows.forEach(r=>{const rank=rows.filter(x=>x.total>r.total).length;r.rank=rank+1;r.auto=rank<cut[0]?'S':rank<cut[1]?'E+':rank<cut[2]?'E':'M';
+  rows.forEach((r,i)=>{r.rank=rows.filter(x=>x.total>r.total).length+1;r.auto=i<cut[0]?'S':i<cut[1]?'E+':i<cut[2]?'E':'M';
     const o=cfg.over[r.e.id];r.manual=AP_GRADES.includes(o)&&o!==r.auto;r.grade=AP_GRADES.includes(o)?o:r.auto});
   const got={};AP_GRADES.forEach(g=>got[g]=rows.filter(r=>r.grade===g).length);
   return {rows,n,cnt,got,cfg};
@@ -41,11 +41,11 @@ function renderAppraisal(){
   if(!n){box.innerHTML='<div class="empty">ما فيه بيانات لهذي السنة</div>';return}
   const over=AP_GRADES.filter(g=>got[g]>cnt[g]);
   const sumHtml=`<div class="ap-sum">${AP_GRADES.map(g=>`<div class="ap-sum-i ${AP_CLS[g]}"><span class="ap-g ${AP_CLS[g]}"><bdi dir="ltr">${g}</bdi></span><b>${got[g]}</b><small>الكوتا ${cnt[g]} · ${+q[g]||0}%</small></div>`).join('')}<div class="ap-sum-i"><span>الموظفين</span><b>${n}</b><small>سنة ${year}</small></div></div>
-    ${over.length?`<div class="ap-note">تنبيه: ${over.map(g=>`\u2066${g}\u2069 صار ${got[g]} والكوتا ${cnt[g]}`).join(' · ')} (بسبب تعادل المجموع على حد الكوتا أو تعديل يدوي)</div>`:''}`;
+    ${over.length?`<div class="ap-note">تنبيه: ${over.map(g=>`\u2066${g}\u2069 صار ${got[g]} والكوتا ${cnt[g]}`).join(' · ')} (بسبب تعديل يدوي)</div>`:''}`;
   const sel=r=>`<select class="ap-sel" onchange="apOverride('${r.e.id}',this.value)"><option value="">تلقائي (\u2066${r.auto}\u2069)</option>${AP_GRADES.map(g=>`<option value="${g}" ${cfg.over[r.e.id]===g?'selected':''}>${g}</option>`).join('')}</select>`;
   box.innerHTML=sumHtml+`<div class="att-wrap"><table class="att-table ap-table"><thead><tr><th class="c">#</th><th>الموظف</th><th class="c">الانضباط</th><th class="c">الإنجاز</th><th class="c">المجموع</th><th class="c">الدرجة</th><th class="c">تعديل يدوي</th></tr></thead><tbody>
     ${rows.map((r,i)=>{const brk=i&&rows[i-1].auto!==r.auto?' ap-brk':'';return `<tr class="${brk}"><td class="c">${r.rank}</td><td><a href="#" onclick="openEmployeeProfile('${r.e.id}');return false">${esc(apName(r.e))}</a> <small class="sc-badge">#${esc(r.e.empId||'')}</small></td><td class="c">${r.disc}</td><td class="c">${r.ach?'+'+r.ach:'—'}</td><td class="c"><b>${r.total}</b></td><td class="c"><span class="ap-g ${AP_CLS[r.grade]}"><bdi dir="ltr">${r.grade}</bdi></span>${r.manual?'<small class="ap-man">يدوي</small>':''}</td><td class="c">${sel(r)}</td></tr>`}).join('')}
-    </tbody></table></div><p class="small-note">الترتيب بالمجموع السنوي من «تقييم الموظفين». الخط بين الصفوف = حد الكوتا. التعادل على الحد ياخذ الدرجة الأعلى.</p>`;
+    </tbody></table></div><p class="small-note">الترتيب بالمجموع السنوي من «تقييم الموظفين». الخط بين الصفوف = حد الكوتا. التوزيع بالكوتا بالضبط: لو نفس المجموع على الحد، الأعلى انضباط أول ثم الترتيب الأبجدي.</p>`;
 }
 function apExcel(){
   if(!isAdmin())return;const year=apYear(),{rows,cnt,got,cfg}=apCompute(year);if(!rows.length){alert('ما فيه بيانات');return}
@@ -79,7 +79,7 @@ table{width:100%;border-collapse:collapse;font-size:10.5px}thead{display:table-h
 <div class="kp">${AP_GRADES.map(g=>`<div style="--c:${COL[g]}"><span><bdi dir="ltr">${g}</bdi></span><b>${got[g]}</b><small>الكوتا ${cnt[g]} · ${+cfg.quota[g]||0}%</small></div>`).join('')}</div>
 <div class="card"><svg viewBox="0 0 660 26" width="100%">${bar}</svg></div>
 ${AP_GRADES.map(grp).join('')}
-<div class="ft">التعادل على حد الكوتا ياخذ الدرجة الأعلى · «يدوي» = درجة عدّلها الأدمن · Shift Manager</div>
+<div class="ft">التوزيع بالكوتا بالضبط (التعادل: الانضباط ثم الاسم) · «يدوي» = درجة عدّلها الأدمن · Shift Manager</div>
 <script>document.fonts&&document.fonts.ready?document.fonts.ready.then(()=>setTimeout(()=>print(),250)):window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
   w.document.close();
 }
