@@ -150,11 +150,30 @@ window.v2RenderHome=function(){try{v2RenderShiftCard();v2RenderPress();v2RenderL
 window.renderTopAlerts=function(){
   const box=document.getElementById('topAlerts');if(!box)return;
   const adm=!(typeof isAdmin==='function'&&!isAdmin());
-  const list=!adm?[]:[...lateCounselingAlerts().map(a=>({id:a.id,tag:a.need?a.need.replace(' Session','').replace(' to File',''):'إدارة',t:a.text,cls:''})),
-    ...(typeof excuseHoursAlerts==='function'?excuseHoursAlerts():[]).map(a=>({id:a.id,tag:'استئذان',t:`${a.name}: ${fmtMins(a.m)} هذا الشهر، تعدّى حد 8 ساعات`,cls:'a'}))];
+  const list=!adm?[]:[...lateCounselingAlerts().map(a=>({id:a.id,tag:a.need?a.need.replace(' Session','').replace(' to File',''):'إدارة',t:a.text,cls:'',cs:a.need==='Counseling Session'?'late':''})),
+    ...(typeof excuseHoursAlerts==='function'?excuseHoursAlerts():[]).map(a=>({id:a.id,tag:'استئذان',t:`${a.name}: ${fmtMins(a.m)} هذا الشهر، تعدّى حد 8 ساعات`,cls:'a',cs:'excuse'}))];
+  // أيام الشهر اللي ما انحفظ فيها تحضير (لين أمس)
+  const miss=adm?v2ThMissing():null;
+  if(miss&&(miss.none.length||miss.noCom.length)){const d=x=>Number(x.slice(8,10));const mon=new Date(miss.none.concat(miss.noCom)[0]+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory',{month:'long'});
+    const t=[miss.none.length?`تحضير ما انحفظ: ${miss.none.map(d).join('، ')} ${mon}`:'',miss.noCom.length?`السكن ما انحفظ: ${miss.noCom.map(d).join('، ')} ${mon}`:''].filter(Boolean).join(' · ');
+    list.unshift({th:(miss.none[0]||miss.noCom[0]),tag:'التحضير',t,cls:'a'})}
   box.style.display=list.length?'':'none';
-  box.innerHTML=list.map(a=>`<button type="button" class="ta-item" onclick="openEmployeeProfile('${a.id}')"><span class="ta-tag ${a.cls}">${esc(a.tag)}</span><span class="ta-t">${esc(a.t)}</span><span class="ta-go">فتح الملف ${ic(ICO.chev)}</span></button>`).join('');
+  box.innerHTML=list.map(a=>a.th?`<div class="ta-item" role="button" tabindex="0" onclick="v2OpenTahdeer('${a.th}')"><span class="ta-tag ${a.cls}">${esc(a.tag)}</span><span class="ta-t">${esc(a.t)}</span><span class="ta-go">فتح التحضير ${ic(ICO.chev)}</span></div>`
+    :`<div class="ta-item" role="button" tabindex="0" onclick="openEmployeeProfile('${a.id}')"><span class="ta-tag ${a.cls}">${esc(a.tag)}</span><span class="ta-t">${esc(a.t)}</span>${a.cs?`<button type="button" class="secondary ta-cs" onclick="event.stopPropagation();v2OpenCounsel('${a.id}','${a.cs}')">Counseling</button>`:''}<span class="ta-go">فتح الملف ${ic(ICO.chev)}</span></div>`).join('');
 };
+window.v2OpenCounsel=function(id,kind){if(typeof csOpen!=='function')return;csOpen(id);const k=document.getElementById('csKind');if(k&&kind&&k.value!==kind){k.value=kind;try{csKindChanged()}catch{}}};
+window.v2OpenTahdeer=function(day){showView('tahdeerView');if(typeof thLoad==='function')thLoad(day)};
+/* يجيب أيام التحضير المحفوظة هذا الشهر مرة كل دقيقة، ويعيد رسم التنبيهات لما يوصل */
+window.v2ThMiss=null;let v2ThBusy=false;
+function v2ThMissing(){
+  const t=todayISO(),from=[t.slice(0,8)+'01','2026-12-30'].sort().pop(),to=addDaysISO(t,-1);if(to<from)return null;
+  const c=window.v2ThMiss;if(c&&c.key===from+to&&Date.now()-c.at<60000)return c;
+  if(!v2ThBusy&&typeof supabaseFetch==='function'){v2ThBusy=true;
+    supabaseFetch(`/rest/v1/sm_tahdeer?day=gte.${from}&day=lte.${to}&select=day,com:data->community->>title`).then(r=>r.ok?r.json():Promise.reject(r.status)).then(rows=>{
+      const m=new Map(rows.map(x=>[x.day,x.com!=null])),none=[],noCom=[];for(let d=from;d<=to;d=addDaysISO(d,1)){if(!m.has(d))none.push(d);else if(!m.get(d))noCom.push(d)}
+      window.v2ThMiss={key:from+to,at:Date.now(),none,noCom};v2ThBusy=false;window.renderTopAlerts()}).catch(()=>{v2ThBusy=false})}
+  return c&&c.key===from+to?c:null;
+}
 /* hooks */
 const _show=window.showView;window.showView=function(id,btn){const r=_show.apply(this,arguments);syncActive(id==='homeView'?'insightsView':id);return r};
 const _role=window.applyRoleUI;window.applyRoleUI=function(){const r=_role.apply(this,arguments);refreshNav();return r};

@@ -651,3 +651,4 @@ body.v2 .xt-tabs small{color:var(--t3);font-variant-numeric:tabular-nums;margin-
 .calendar-event>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .lv-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#5b6470}
 .lv-legend span{display:inline-flex;align-items:center;gap:6px}
+body.v2 .top-alerts .ta-cs{padding:4px 12px!important;font-size:var(--fs-s)!important;min-height:0!important;white-space:nowrap;flex:none}

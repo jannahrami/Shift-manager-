@@ -207,7 +207,7 @@ async function thSave(){
     const r=await supabaseFetch('/rest/v1/sm_tahdeer?on_conflict=day',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({day:thDayCur,data:saved,updated_at:new Date().toISOString()})});
     if(!r.ok)throw new Error('HTTP '+r.status);
     // اليوم الجديد: أول حفظ يكتب الجدول الثاني بنسخته المنقولة، بس يبقى معلّم «ما انحفظ» لين تحفظه أنت
-    thSetDirty(k,false);thSaved[k]=true;if(!cur){thSaved[k==='com'?'ind':'com']=false}if(!thDirty)thFrom='';thStatusNow();thRender()}
+    thSetDirty(k,false);thSaved[k]=true;window.v2ThMiss=null;if(!cur){thSaved[k==='com'?'ind':'com']=false}if(!thDirty)thFrom='';thStatusNow();thRender()}
   catch(e){thStatus('تعذر الحفظ: '+e.message,'bad');return}
   thSyncRecords(thDayCur,saved);
 }
