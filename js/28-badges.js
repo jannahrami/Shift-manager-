@@ -7,9 +7,9 @@ const BD_T={
   talk:['Safety Talk'],smug:['Smuggling Case'],letter:['شكر وتقدير','Appreciated Letter'],course:['Development Course']
 };
 const BD_LIST=[
-  {id:'p3',name:'منضبط',desc:'3 شهور متتالية بدون تأخير أو استئذان',pts:2,ic:'clock'},
-  {id:'p6',name:'منضبط ذهبي',desc:'6 شهور متتالية بدون تأخير أو استئذان',pts:5,ic:'clock2'},
-  {id:'att',name:'حاضر دائماً',desc:'6 شهور متتالية بدون مرضية أو غياب',pts:3,ic:'check'},
+  {id:'p3',name:'منضبط',desc:'3 شهور متتالية نظيفة',pts:2,ic:'clock'},
+  {id:'p6',name:'منضبط ذهبي',desc:'6 شهور متتالية نظيفة',pts:5,ic:'clock2'},
+  {id:'att',name:'حاضر دائماً',desc:'6 شهور متتالية نظيفة',pts:3,ic:'check'},
   {id:'safe',name:'عين السلامة',desc:'5 بلاغات سلامة (Near Miss / Safety Suggestion / Observations)',pts:3,ic:'eye',need:5,t:'safety'},
   {id:'talk',name:'صوت السلامة',desc:'5 Safety Talk',pts:2,ic:'mic',need:5,t:'talk'},
   {id:'smug',name:'صائد التهريب',desc:'أول Smuggling Case',pts:3,ic:'search',need:1,t:'smug'},
@@ -51,20 +51,24 @@ async function bdCompute(empId,year){
   const recs=(state.records||[]).filter(r=>r.employeeId===empId&&String(r.date||'').startsWith(String(year)));
   const sick=(state.leaves||[]).filter(l=>l.employeeId===empId&&l.type==='sick');
   const ach=(state.achievements||[]).filter(a=>a.employeeId===empId&&String(a.date||'').startsWith(String(year))).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  const lateBad=(f,t)=>recs.some(r=>(r.type==='Late'||r.type==='Excuse')&&r.date>=f&&r.date<=t);
-  const attBad=(f,t)=>recs.some(r=>/^(M time|X-Time|Z-Time)$/.test(r.type)&&r.date>=f&&r.date<=t)||sick.some(l=>l.start<=t&&l.end>=f);
+  // الشهر النظيف: بدون تأخير/استئذان/مرضية/غياب/Remove From Duty/Counseling
+  const anyBad=(f,t)=>recs.some(r=>/^(Late|Excuse|M time|X-Time|Z-Time|Remove From Duty|Counseling Session)$/.test(r.type)&&r.date>=f&&r.date<=t)||sick.some(l=>l.start<=t&&l.end>=f);
+  const lateBad=anyBad,attBad=anyBad;
+  let rel=null;
   // المواقع: التوزيع الشهري + التحضير اليومي، مع تاريخ أول مرة لكل موقع
   const first={},seen=(loc,d)=>{const k=bdNorm(loc);if(!first[k]||d<first[k])first[k]=d};
   for(let m=1;m<=12;m++){const ym=`${year}-${String(m).padStart(2,'0')}`;if(ym+'-01'>todayISO())break;
     try{(getEmployeeLocationHistory(empId,year).find(x=>x.month===ym)?.locations||[]).forEach(l=>{const e=bdMonthEnd(ym);seen(l,e<todayISO()?e:todayISO())})}catch{}}
   try{const rows=typeof rlLoad==='function'?await rlLoad(year):[];
+    if(typeof rlCompute==='function')rel=rlCompute(empId,rows,year).pct;
     rows.forEach(({day,data})=>[data,data?.community].filter(Boolean).forEach(sh=>(sh.sections||[]).forEach(s=>(s.rows||[]).forEach(x=>{
       if((x.names||[]).some(n=>{const e=typeof thFindEmp==='function'?thFindEmp(n.n):null;return e&&e.id===empId}))seen(x.label,day)}))))}catch(e){console.warn(e)}
   const cover=list=>{const has=list.filter(l=>first[l]);return {n:has.length,of:list.length,got:has.length===list.length?has.map(l=>first[l]).sort().pop():null,miss:list.filter(l=>!first[l])}};
   const s3=bdStreak(empId,year,lateBad,3),s6=bdStreak(empId,year,lateBad,6),sa=bdStreak(empId,year,attBad,6),G=cover(BD_GATES),P=cover(BD_PATS);
   return BD_LIST.map(b=>{
     let got=null,left='';
-    if(b.id==='p3'||b.id==='p6'||b.id==='att'){const S=b.id==='p3'?s3:b.id==='p6'?s6:sa,n=b.id==='p3'?3:6;got=S.got;if(!got)left=`السلسلة الحالية ${S.run} من ${n} شهور`}
+    if(b.id==='p3'||b.id==='p6'||b.id==='att'){const S=b.id==='p3'?s3:b.id==='p6'?s6:sa,n=b.id==='p3'?3:6;
+      if(rel!=null&&rel<70)left=`مقفلة: الاعتمادية ${rel} (تحت 70)`;else{got=S.got;if(!got)left=`السلسلة الحالية ${S.run} من ${n} شهور`}}
     else if(b.t){const L=ach.filter(a=>BD_T[b.t].includes(a.type));got=L.length>=b.need?L[b.need-1].date:null;if(!got)left=`${L.length} من ${b.need}`}
     else{const C=b.id==='gates'?G:P;got=C.got;if(!got)left=`${C.n} من ${C.of} · باقي: ${C.miss.map(l=>l.replace(/^STN#\s*/,'STN ').replace(/^Patrol#\s*\((\d+)\)$/,'P $1')).join('، ')}`}
     return {...b,got,left};
@@ -87,7 +91,7 @@ async function bdRenderProfile(){
     box.innerHTML=head(pts)+`<div class="pf-body">
       ${won.length?`<div class="bd-g">${won.map(tile).join('')}</div>`:`<div class="bd-none">ما أخذ شارات في ${year} للحين</div>`}
       ${rest.length?`<div class="bd-sub">الباقية</div><div class="bd-g">${rest.map(tile).join('')}</div>`:''}
-      <details class="bd-how"><summary>الشروط</summary><ul>${BD_LIST.map(b=>`<li><b>${esc(b.name)}</b> (<bdi dir="ltr">+${b.pts}</bdi>): ${esc(b.desc)}</li>`).join('')}</ul><p>كل شارة مرة وحدة في السنة. النقاط للتحفيز بس وما تدخل في التقييم. شهر أغلبه إجازة ما يكسر السلسلة وما ينحسب منها.</p></details></div>`;
+      <details class="bd-how"><summary>الشروط</summary><ul>${BD_LIST.map(b=>`<li><b>${esc(b.name)}</b> (<bdi dir="ltr">+${b.pts}</bdi>): ${esc(b.desc)}</li>`).join('')}</ul><p>الشهر النظيف: بدون تأخير ولا استئذان ولا مرضية ولا غياب ولا Remove From Duty ولا Counseling. شارات الانضباط والحضور تحتاج اعتمادية 70 أو أكثر في نفس السنة. كل شارة مرة وحدة في السنة. النقاط للتحفيز بس وما تدخل في التقييم. شهر أغلبه إجازة ما يكسر السلسلة وما ينحسب منها.</p></details></div>`;
   }catch(e){box.innerHTML=head(null)+`<div class="pf-body"><div class="bd-none">تعذر الحساب: ${esc(e.message||e)}</div></div>`}
 }
 {const s=document.createElement('style');s.textContent=`
