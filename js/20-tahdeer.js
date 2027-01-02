@@ -83,7 +83,7 @@ function thApplyLeaves(){
   thLeaveMsg=parts.join('<br>');
 }
 function thShift(n){thLoad(addDaysISO(thDayCur||todayISO(),n))}
-function thNames(a,sep=' - '){return a.length?a.map(x=>x.lead?`<span style="color:#c0392b">${esc(x.n)}</span>`:esc(x.n)).join(sep):'&nbsp;'}
+function thNames(a,sep=' - '){return a.length?a.map(x=>x.lead?`<font color="#c0392b"><span style="color:#c0392b !important;mso-style-textfill-fill-color:#c0392b">${esc(x.n)}</span></font>`:esc(x.n)).join(sep):'&nbsp;'}
 function thIndHTML(sh,edit){
   const r=[`<tr><td colspan="3" style="${TH_ST.title}">${esc(sh.title||'')}</td></tr>`];
   sh.sections.forEach((s,si)=>{
@@ -314,7 +314,8 @@ async function thCopy(){
   if(!thData)return;const com=thSheet==='com';
   const html=`<p dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-weight:bold">${com?'Community Attendance':'تحضير يوم'} ${com?`${thDayCur.slice(5,7)}/${thDayCur.slice(8,10)}/${thDayCur.slice(0,4)}`:thDayLabel(thDayCur)}</p>`+thSheetHTML(false);
   const sh=thCur(),text=`${com?'Community Attendance':'تحضير يوم'} ${thDayLabel(thDayCur)}\n`+sh.sections.map(s=>(s.head||'')+'\n'+s.rows.map(x=>`${x.label}: ${x.names.map(n=>n.n).join(' - ')}${x.x?' | '+x.x:''}${x.x2?' | '+x.x2:''}`).join('\n')).join('\n\n');
-  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);thToast('انسخ الجدول. الصقه في إيميل جديد من Outlook')}
+  const doc=`<html><head><meta charset="utf-8"></head><body>${html}</body></html>`;
+  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([doc],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);thToast('انسخ الجدول. الصقه في إيميل جديد من Outlook')}
   catch{const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;top:0';d.innerHTML=html;document.body.appendChild(d);
     const rg=document.createRange();rg.selectNodeContents(d);const sel=getSelection();sel.removeAllRanges();sel.addRange(rg);
     let ok=false;try{ok=document.execCommand('copy')}catch{}sel.removeAllRanges();d.remove();thToast(ok?'انسخ الجدول. الصقه في إيميل جديد من Outlook':'تعذر النسخ التلقائي. حدد الجدول وانسخه يدوي')}
