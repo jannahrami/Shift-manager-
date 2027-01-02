@@ -75,12 +75,17 @@ async function hxRun(){
         days.forEach((d,i)=>r.push({cells:[C(dLabel(d),i%2),C(HX_DAYS[new Date(d+'T12:00:00').getDay()],i%2),B((daily[d][id]||[]).join(' / ')||'—',i%2)]}));
         sheets.push({name:'يومي (التحضير)',cols:[14,12,36],rows:r,merges:['A1:C1','A2:C2'],freeze:3})}
     }else{
-      const rows=[{height:28,cells:[{v:title,s:'title'},...Array(6).fill(null)]},{cells:[{v:sub+' · الأيام من التحضير والأشهر من التوزيع الشهري · الترتيب من الأكثر',s:'sub'},...Array(6).fill(null)]},
-        {height:22,cells:[H('#'),H('الموظف'),H('البوابات'),H('الدوريات'),H('مواقع ثانية'),H('بوابات غطاها'),H('دوريات غطاها')]}];
-      emps.forEach((e,i)=>{const L=order(e.id),g=L.filter(([l])=>/^STN/i.test(l)),p=L.filter(([l])=>/^Patrol/i.test(l)),o=L.filter(([l])=>!/^(STN|Patrol)/i.test(l));
-        const j=x=>x.map(([l,v])=>`${l}: ${fmt(v)}`).join('\n');
-        rows.push({cells:[C(i+1,i%2),B(hxName(e),i%2),B(j(g),i%2),B(j(p),i%2),B(j(o),i%2),C(`${GATES.filter(x=>has(e.id,x)).length}/${GATES.length}`,i%2),C(`${PATS.filter(x=>has(e.id,x)).length}/${PATS.length}`,i%2)]})});
-      sheets.push({name:'ملخص',cols:[5,24,34,34,30,12,12],rows,merges:['A1:G1','A2:G2'],freeze:3,filter:`A3:G${rows.length}`});
+      // كل موقع في عمود: الرقم = عدد الأيام من التحضير (ولو الفترة ما فيها تحضير = عدد الأشهر من التوزيع)
+      const kind=days.length?'d':'m',unit=kind==='d'?'أيام من التحضير':'أشهر من التوزيع الشهري';
+      const val=(id,col)=>Object.entries(sum[id]||{}).filter(([l])=>norm(l)===col||l===col).reduce((n,[,o])=>n+(o[kind]||0),0);
+      const others=[...new Set(all.flatMap(e=>Object.keys(sum[e.id]||{})))].filter(l=>!GATES.includes(norm(l))&&!PATS.includes(norm(l))&&all.some(e=>(sum[e.id]?.[l]?.[kind]||0)>0)).sort();
+      const cols=[...GATES,...PATS,...others],short=c=>c.replace(/^STN#\s*/,'STN ').replace(/^Patrol#\s*\((\d+)\)$/,'P $1');
+      const n=cols.length+4,last=lpxCol(n-1);
+      const rows=[{height:28,cells:[{v:title,s:'title'},...Array(n-1).fill(null)]},{cells:[{v:`${sub} · الرقم = عدد ${unit} · الخانة الفاضية = ما اشتغل فيه`,s:'sub'},...Array(n-1).fill(null)]},
+        {height:22,cells:[H('#'),H('الموظف'),...cols.map(c=>H(short(c))),H('بوابات غطاها'),H('دوريات غطاها')]}];
+      emps.forEach((e,i)=>{const v=cols.map(c=>val(e.id,c));
+        rows.push({cells:[C(i+1,i%2),B(hxName(e),i%2),...v.map(x=>C(x||'',i%2)),C(`${GATES.filter((g,k)=>v[k]>0).length}/${GATES.length}`,i%2),C(`${PATS.filter((p,k)=>v[GATES.length+k]>0).length}/${PATS.length}`,i%2)]})});
+      sheets.push({name:'ملخص',cols:[5,22,...cols.map(c=>c.length>12?13:8),12,12],rows,merges:[`A1:${last}1`,`A2:${last}2`],freeze:3,filter:`A3:${last}${rows.length}`});
       if(months.length){const n=months.length+2,last=lpxCol(n-1);
         const r=[{height:28,cells:[{v:title,s:'title'},...Array(n-1).fill(null)]},{cells:[{v:sub+' · التوزيع الشهري',s:'sub'},...Array(n-1).fill(null)]},{height:22,cells:[H('#'),H('الموظف'),...months.map(m=>H(mLabel(m)))]}];
         emps.forEach((e,i)=>r.push({cells:[C(i+1,i%2),B(hxName(e),i%2),...months.map(m=>C(hxMonthLocs(e.id,m).join(' / '),i%2))]}));
