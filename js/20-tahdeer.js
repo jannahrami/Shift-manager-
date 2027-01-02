@@ -134,7 +134,7 @@ function thEdit(key){
   const [si,ri]=key.split('.').map(Number),s=thCur().sections[si],row=s.rows[ri];
   let m=document.getElementById('thModal');
   if(!m){m=document.createElement('div');m.id='thModal';m.className='modal';document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m)thEditClose()})}
-  const opts=[...new Set((state.employees||[]).map(e=>e.nameAr||e.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(n=>`<option value="${esc(n)}">`).join('');
+  const opts=[...new Set((state.employees||[]).map(e=>thShortName(e)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(n=>`<option value="${esc(n)}">`).join('');
   const xs=s.extra===2?[['x','رقم السيارة (PRC)'],['x2','Mileage']]:s.extra?[['x','الخانة الجانبية']]:[];
   const draw=()=>{m.innerHTML=`<div class="sheet th-ed">
     <h3>${esc(s.head||'')}${s.head?' · ':''}${esc(row.label)}</h3>
@@ -194,7 +194,8 @@ function thEdX(si,ri,k,v){thRow(si,ri)[k]=v;thSetDirty(thSheet);thStatusNow()}
 async function thSave(){
   if(!isAdmin()||!thData)return;
   const k=thSheet,mine=k==='com'?thData.community:thData;if(!mine)return;
-  mine.sections.forEach(s=>s.rows.forEach(x=>{x.names=x.names.map(n=>({...n,n:String(n.n||'').trim()})).filter(n=>n.n)}));
+  // توحيد الأسماء: أي اسم يعرفه البرنامج ينكتب الأول والأخير من ملف الموظف، والباقي يبقى زي ما هو
+  mine.sections.forEach(s=>s.rows.forEach(x=>{x.names=x.names.map(n=>{const v=String(n.n||'').trim(),e=v&&thFindEmp(v);return {...n,n:e?thShortName(e):v}}).filter(n=>n.n)}));
   thStatus('جاري حفظ '+TH_SH_AR[k]+'...');
   let saved;
   try{
@@ -213,9 +214,12 @@ async function thSave(){
 /* ===== التسجيل التلقائي في ملف الموظف ===== */
 const TH_REC={'m-time':'M time','mtime':'M time','late':'Late','excuse':'Excuse'};
 function thNorm(t){return String(t||'').replace(/\([^)]*\)/g,'').replace(/[ـ\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').replace(/(^| )(عبد|ابو) /g,'$1$2').trim()}
+/* الاسم الموحد في التحضير والتقارير: الاسم الأول والأخير من ملف الموظف */
+function thShortName(e){const t=String(e?.nameAr||e?.name||'').trim().split(/\s+/).filter(Boolean);return t.length>2?t[0]+' '+t[t.length-1]:t.join(' ')}
 function thFindEmp(name){
   const n=thNorm(name);if(!n)return null;const emps=state.employees||[];
   let m=emps.filter(e=>thNorm(e.nameAr)===n||thNorm(e.name).toLowerCase()===n.toLowerCase());if(m.length===1)return m[0];
+  m=emps.filter(e=>thNorm(thShortName(e))===n);if(m.length===1)return m[0];
   const tk=n.split(' ');m=emps.filter(e=>{const a=thNorm(e.nameAr);return a&&tk.every(t=>a.split(' ').includes(t))});return m.length===1?m[0]:null}
 /* M-Time → إجازة مرضية. يوم واحد، أو تمديد مرضية تنتهي أمس. thDays = الأيام اللي أضافها التحضير (عشان لو انشال الاسم ترجع) */
 function thSyncSick(day,wantM){
@@ -371,7 +375,7 @@ function covKind(label){if(/^Patrol/i.test(label))return 'p';if(/^(STN|Ind\.?\s*
     const agg={g:{},p:{}};
     rows.forEach(({day,data})=>[data,data?.community].filter(Boolean).flatMap(sh=>sh.sections||[]).forEach(s=>s.rows.forEach(x=>{const k=covKind(x.label);if(!k)return;
       const b=agg[k][x.label]||(agg[k][x.label]={});
-      (x.names||[]).forEach(n=>{const nm=String(n.n||'').trim();if(!nm)return;const o=b[nm]||(b[nm]={days:0,last:'',lead:false});o.days++;if(day>o.last)o.last=day;if(n.lead)o.lead=true})})));
+      (x.names||[]).forEach(n=>{const raw=String(n.n||'').trim();if(!raw)return;const e=thFindEmp(raw),nm=e?thShortName(e):raw;const o=b[nm]||(b[nm]={days:0,last:'',lead:false,seen:new Set()});if(o.seen.has(day)){if(n.lead)o.lead=true;return}o.seen.add(day);o.days++;if(day>o.last)o.last=day;if(n.lead)o.lead=true})})));
     const order=lbl=>{const m=/(\d+)/.exec(lbl);return [covKind(lbl)==='g'&&!/^STN/i.test(lbl)?1:0,m?Number(m[1]):999,lbl]};
     const card=([loc,emp])=>{const list=Object.entries(emp).sort((a,b)=>b[1].days-a[1].days||a[0].localeCompare(b[0],'ar'));
       return `<div class="coverage-card"><h4>${esc(loc)}</h4>${list.map(([n,o])=>`<div class="coverage-row"><span class="cov-name${o.lead?' cov-lead':''}">${esc(n)}<small>آخر مرة ${fmtDate(o.last)}</small></span><span class="cov-count">${o.days===1?'يوم':o.days===2?'يومين':o.days+(o.days<=10?' أيام':' يوم')}</span></div>`).join('')||'<div class="empty">لا يوجد</div>'}</div>`};
