@@ -41,21 +41,50 @@ async function hxRun(){
     const H=v=>({v,s:'head'}),B=(v,z)=>({v,s:z?'zebraWrap':'wrap'}),C=(v,z)=>({v,s:z?'zebraC':'bodyC'});
     const mLabel=ym=>`${HX_MONTHS[Number(ym.slice(5,7))-1]} ${ym.slice(0,4)}`,dLabel=d=>`${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`;
     const title=hxEmp?`History — ${hxName(hxEmp)}`:'History — كل الموظفين',sub=`من ${dLabel(from)} إلى ${dLabel(to)}`;
+    // ملخص لكل موظف: الموقع → أيام (التحضير) + أشهر (التوزيع) + أول/آخر مرة. المقارنة على كل الموظفين
+    const all=[...state.employees],sum={};
+    const bump=(id,loc,kind,key,label)=>{const m=sum[id]=sum[id]||{};const o=m[loc]=m[loc]||{d:0,m:0,f:null,l:null};o[kind]++;
+      if(!o.f||key<o.f.k)o.f={k:key,t:label};if(!o.l||key>o.l.k)o.l={k:key,t:label}};
+    all.forEach(e=>{months.forEach(ym=>hxMonthLocs(e.id,ym).forEach(loc=>bump(e.id,loc,'m',ym+'-01',mLabel(ym))));
+      days.forEach(d=>(daily[d][e.id]||[]).forEach(loc=>bump(e.id,loc,'d',d,dLabel(d))))});
+    const avg=(loc,kind,skip)=>{const v=all.filter(e=>e.id!==skip).map(e=>sum[e.id]?.[loc]?.[kind]||0).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0};
+    const GATES=['STN# 01','STN# 04','STN# 05','STN# 06','STN# 07','STN# 10','STN# 16A','STN# 17'],PATS=['05','06','07','08','09','010','011','012','013'].map(n=>`Patrol# (${n})`);
+    const norm=l=>String(l).replace(/^STN#\s*17A$/i,'STN# 17').replace(/^STN#\s*/i,'STN# ').replace(/^Patrol#?\s*/i,'Patrol# ');
+    const has=(id,loc)=>Object.keys(sum[id]||{}).some(k=>norm(k)===loc);
+    const cnt=(n,w1,w2,w3)=>n===1?w1:n===2?w2:`${n} ${n<=10?w3:w1}`;
+    const fmt=o=>[o.d?cnt(o.d,'يوم','يومين','أيام'):'',o.m?cnt(o.m,'شهر','شهرين','أشهر'):''].filter(Boolean).join(' + ');
+    const order=(id)=>Object.entries(sum[id]||{}).sort((a,b)=>(b[1].d-a[1].d)||(b[1].m-a[1].m)||a[0].localeCompare(b[0]));
     const sheets=[];
     if(hxEmp){
-      if(months.length){const rows=[{height:28,cells:[{v:title,s:'title'},null]},{cells:[{v:sub+' · التوزيع الشهري',s:'sub'},null]},{height:22,cells:[H('الشهر'),H('الموقع')]}];
-        months.forEach((ym,i)=>rows.push({cells:[C(mLabel(ym),i%2),B(hxMonthLocs(hxEmp.id,ym).join(' / ')||'—',i%2)]}));
-        sheets.push({name:'شهري',cols:[18,40],rows,merges:['A1:B1','A2:B2'],freeze:3})}
-      if(days.length){const rows=[{height:28,cells:[{v:title,s:'title'},null,null]},{cells:[{v:sub+' · من التحضير',s:'sub'},null,null]},{height:22,cells:[H('التاريخ'),H('اليوم'),H('الموقع')]}];
-        days.forEach((d,i)=>rows.push({cells:[C(dLabel(d),i%2),C(HX_DAYS[new Date(d+'T12:00:00').getDay()],i%2),B((daily[d][hxEmp.id]||[]).join(' / ')||'—',i%2)]}));
-        sheets.push({name:'يومي (التحضير)',cols:[14,12,36],rows,merges:['A1:C1','A2:C2'],freeze:3})}
+      const id=hxEmp.id,list=order(id),ng=GATES.filter(g=>!has(id,g)),np=PATS.filter(p=>!has(id,p));
+      const rows=[{height:28,cells:[{v:title,s:'title'},null,null,null,null,null,null]},{cells:[{v:sub+' · الأيام من التحضير والأشهر من التوزيع الشهري',s:'sub'},null,null,null,null,null,null]},
+        {height:22,cells:[H('الموقع'),H('أيام (التحضير)'),H('أشهر (التوزيع)'),H('أول مرة'),H('آخر مرة'),H('متوسط باقي الموظفين (أيام)'),H('متوسط باقي الموظفين (أشهر)')]}];
+      list.forEach(([loc,o],i)=>rows.push({cells:[B(loc,i%2),C(o.d||'',i%2),C(o.m||'',i%2),C(o.f?.t||'',i%2),C(o.l?.t||'',i%2),C(avg(loc,'d',id)||'',i%2),C(avg(loc,'m',id)||'',i%2)]}));
+      if(!list.length)rows.push({cells:[B('ما فيه بيانات في هذي الفترة'),null,null,null,null,null,null]});
+      const gc=GATES.length-ng.length,pc=PATS.length-np.length;
+      rows.push({cells:[]},{height:22,cells:[{v:`الخلاصة: غطى ${gc} من ${GATES.length} بوابات و ${pc} من ${PATS.length} دوريات`,s:'head'},null,null,null,null,null,null]},
+        {cells:[{v:'بوابات ما اشتغل فيها:',s:'wrap'},{v:ng.join('  ·  ')||'غطى كل البوابات',s:'wrap'},null,null,null,null,null]},
+        {cells:[{v:'دوريات ما اشتغل فيها:',s:'wrap'},{v:np.join('  ·  ')||'غطى كل الدوريات',s:'wrap'},null,null,null,null,null]},
+        {cells:[{v:'المتوسط = متوسط اللي اشتغلوا في نفس الموقع من باقي الموظفين في نفس الفترة',s:'sub'},null,null,null,null,null,null]});
+      const n=rows.length;
+      sheets.push({name:'ملخص',cols:[30,14,14,16,16,20,20],rows,merges:['A1:G1','A2:G2',`A${n-3}:G${n-3}`,`B${n-2}:G${n-2}`,`B${n-1}:G${n-1}`,`A${n}:G${n}`],freeze:3});
+      if(months.length){const r=[{height:28,cells:[{v:title,s:'title'},null]},{cells:[{v:sub+' · التوزيع الشهري',s:'sub'},null]},{height:22,cells:[H('الشهر'),H('الموقع')]}];
+        months.forEach((ym,i)=>r.push({cells:[C(mLabel(ym),i%2),B(hxMonthLocs(id,ym).join(' / ')||'—',i%2)]}));
+        sheets.push({name:'شهري',cols:[18,40],rows:r,merges:['A1:B1','A2:B2'],freeze:3})}
+      if(days.length){const r=[{height:28,cells:[{v:title,s:'title'},null,null]},{cells:[{v:sub+' · من التحضير',s:'sub'},null,null]},{height:22,cells:[H('التاريخ'),H('اليوم'),H('الموقع')]}];
+        days.forEach((d,i)=>r.push({cells:[C(dLabel(d),i%2),C(HX_DAYS[new Date(d+'T12:00:00').getDay()],i%2),B((daily[d][id]||[]).join(' / ')||'—',i%2)]}));
+        sheets.push({name:'يومي (التحضير)',cols:[14,12,36],rows:r,merges:['A1:C1','A2:C2'],freeze:3})}
     }else{
-      const grid=(name,cols,label,val,note,w)=>{const n=cols.length+2,last=lpxCol(n-1);
-        const rows=[{height:28,cells:[{v:title,s:'title'},...Array(n-1).fill(null)]},{cells:[{v:sub+' · '+note,s:'sub'},...Array(n-1).fill(null)]},{height:22,cells:[H('#'),H('الموظف'),...cols.map(c=>H(label(c)))]}];
-        emps.forEach((e,i)=>rows.push({cells:[C(i+1,i%2),B(hxName(e),i%2),...cols.map(c=>C(val(e,c)||'',i%2))]}));
-        sheets.push({name,cols:[5,24,...cols.map(()=>w)],rows,merges:[`A1:${last}1`,`A2:${last}2`],freeze:3,filter:`A3:${last}${rows.length}`})};
-      if(months.length)grid('شهري',months,mLabel,(e,ym)=>hxMonthLocs(e.id,ym).join(' / '),'التوزيع الشهري',16);
-      if(days.length)grid('يومي (التحضير)',days,dLabel,(e,d)=>(daily[d][e.id]||[]).join(' / '),'من التحضير',14);
+      const rows=[{height:28,cells:[{v:title,s:'title'},...Array(6).fill(null)]},{cells:[{v:sub+' · الأيام من التحضير والأشهر من التوزيع الشهري · الترتيب من الأكثر',s:'sub'},...Array(6).fill(null)]},
+        {height:22,cells:[H('#'),H('الموظف'),H('البوابات'),H('الدوريات'),H('مواقع ثانية'),H('بوابات غطاها'),H('دوريات غطاها')]}];
+      emps.forEach((e,i)=>{const L=order(e.id),g=L.filter(([l])=>/^STN/i.test(l)),p=L.filter(([l])=>/^Patrol/i.test(l)),o=L.filter(([l])=>!/^(STN|Patrol)/i.test(l));
+        const j=x=>x.map(([l,v])=>`${l}: ${fmt(v)}`).join('\n');
+        rows.push({cells:[C(i+1,i%2),B(hxName(e),i%2),B(j(g),i%2),B(j(p),i%2),B(j(o),i%2),C(`${GATES.filter(x=>has(e.id,x)).length}/${GATES.length}`,i%2),C(`${PATS.filter(x=>has(e.id,x)).length}/${PATS.length}`,i%2)]})});
+      sheets.push({name:'ملخص',cols:[5,24,34,34,30,12,12],rows,merges:['A1:G1','A2:G2'],freeze:3,filter:`A3:G${rows.length}`});
+      if(months.length){const n=months.length+2,last=lpxCol(n-1);
+        const r=[{height:28,cells:[{v:title,s:'title'},...Array(n-1).fill(null)]},{cells:[{v:sub+' · التوزيع الشهري',s:'sub'},...Array(n-1).fill(null)]},{height:22,cells:[H('#'),H('الموظف'),...months.map(m=>H(mLabel(m)))]}];
+        emps.forEach((e,i)=>r.push({cells:[C(i+1,i%2),B(hxName(e),i%2),...months.map(m=>C(hxMonthLocs(e.id,m).join(' / '),i%2))]}));
+        sheets.push({name:'شهري',cols:[5,24,...months.map(()=>16)],rows:r,merges:[`A1:${last}1`,`A2:${last}2`],freeze:3,filter:`A3:${last}${r.length}`})}
     }
     const fn=`History_${hxEmp?(hxEmp.empId||hxName(hxEmp)).toString().replace(/\s+/g,'_'):'All'}_${from}_to_${to}.xlsx`;
     lpxDownload(lpxWorkbook(sheets),fn);
