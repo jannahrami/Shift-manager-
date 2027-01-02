@@ -64,21 +64,29 @@ function thApplyLeaves(){
   const isLeaveSec=s=>/^(leave|cleave)$/.test(s.key);
   const rowOf=(sh,k)=>{for(const s of sh.sections)if(isLeaveSec(s))for(const x of s.rows)if(key(x.label)===k)return x;return null};
   const where=id=>{const out=[];sheets.forEach(([k,sh])=>sh.sections.forEach(s=>s.rows.forEach(x=>x.names.forEach((n,i)=>{if(thFindEmp(n.n)?.id===id)out.push({k,sh,s,x,n})}))));return out};
-  const moved=[],back=[],freed=[];
+  const moved=[],back=[],freed=[],homed=[];
+  const findPost=(sh,label)=>{for(const s of sh.sections)if(!isLeaveSec(s))for(const x of s.rows)if(x.label===label&&!TH_CLEAR.test(x.label))return x;return null};
   emps.forEach(e=>{
     const L=leaveOn(e.id,day),pos=where(e.id);
     if(L){
       const t=target(L),home=(pos.find(p=>!isLeaveSec(p.s))||pos[0]||{sh:thData}).sh,dest=rowOf(home,t);if(!dest)return;
       const already=pos.some(p=>p.x===dest);let label=pos[0]?.n.n||e.nameAr||e.name;
+      const hp=pos.find(p=>!isLeaveSec(p.s)&&!TH_CLEAR.test(p.x.label)),homeTag=hp?{k:hp.k,label:hp.x.label}:null;
       pos.forEach(p=>{if(p.x===dest)return;p.x.names=p.x.names.filter(n=>n!==p.n);if(!isLeaveSec(p.s))freed.push(p.x.label)});
-      if(!already){dest.names.push({n:String(label).replace(/\s*\([^)]*\)\s*/g,' ').trim()});moved.push(`${label} ← ${dest.label}`)}
+      if(!already){const nn={n:String(label).replace(/\s*\([^)]*\)\s*/g,' ').trim()};if(homeTag)nn.home=homeTag;dest.names.push(nn);moved.push(`${label} ← ${dest.label}`)}
       else if(pos.length>1)moved.push(`${label} ← ${dest.label}`);
     }else{
       const PL=prev?leaveOn(e.id,prev):null;if(!PL)return;
-      pos.filter(p=>isLeaveSec(p.s)&&key(p.x.label)===target(PL)).forEach(p=>{p.x.names=p.x.names.filter(n=>n!==p.n);back.push(p.n.n)});
+      pos.filter(p=>isLeaveSec(p.s)&&key(p.x.label)===target(PL)).forEach(p=>{p.x.names=p.x.names.filter(n=>n!==p.n);
+        const h=p.n.home,hs=h&&(h.k==='com'?thData.community:thData),hr=hs&&findPost(hs,h.label);
+        if(!hr){back.push(p.n.n);return}
+        if(!hr.names.some(n=>thFindEmp(n.n)?.id===e.id))hr.names.push({n:p.n.n});homed.push(`${p.n.n} رجع لـ ${hr.label}`);
+        hr.names.filter(n=>n.from&&thFindEmp(n.n)?.id!==e.id).forEach(n=>{const fs=n.from.k==='com'?thData.community:thData,fr=fs&&findPost(fs,n.from.label);if(!fr||fr===hr)return;
+          hr.names=hr.names.filter(z=>z!==n);const nn={n:n.n};if(!fr.names.some(z=>z.n===n.n))fr.names.push(nn);homed.push(`${n.n} رجع لـ ${fr.label}`)});
+      });
     }
   });
-  const parts=[];if(moved.length)parts.push('من الإجازات: '+moved.join(' · '));if(back.length)parts.push('رجع من الإجازة: '+back.join('، ')+' (اختر له مكان)');
+  const parts=[];if(moved.length)parts.push('من الإجازات: '+moved.join(' · '));if(homed.length)parts.push('رجعوا لمواقعهم: '+homed.join(' · '));if(back.length)parts.push('رجع من الإجازة: '+back.join('، ')+' (اختر له مكان)');
   if(freed.length)parts.push('فضت بسبب الإجازات: '+[...new Set(freed)].join('، '));
   thLeaveMsg=parts.join('<br>');
 }
@@ -157,10 +165,17 @@ function thMoveOpts(si,ri){
 function thEdMoveTo(si,ri,i,val){if(!val)return;
   const [k,pos]=val.split(':'),[a,b]=pos.split('.').map(Number),sh=k==='com'?thData.community:thData,dest=sh?.sections[a]?.rows[b];if(!dest)return;
   const src=thRow(si,ri),nm=src.names.splice(i,1)[0];
-  if(!dest.names.some(n=>n.n===nm.n))dest.names.push(nm);
+  thTagMove(nm,thSheet,src,k,dest);if(!dest.names.some(n=>n.n===nm.n))dest.names.push(nm);
   if(k!==thSheet)thSetDirty(k);thMark();thEdRedraw();thToast(`انتقل ${nm.n} إلى ${dest.label}${k!==thSheet?(k==='com'?' (السكن)':' (الصناعية)'):''}`)}
 function thEditClose(){document.getElementById('thModal')?.classList.remove('show');thRender()}
 function thRow(si,ri){return thCur().sections[si].rows[ri]}
+/* نوع الخانة: leave = خانات الإجازة (L-Time/M-Time...) · clear = Late/Excuse · post = موقع عمل */
+function thKindOf(x,sh){for(const s of (sh||thCur()).sections)if(s.rows.includes(x))return /^(leave|cleave)$/.test(s.key)?'leave':TH_CLEAR.test(x.label)?'clear':'post';return TH_CLEAR.test(x.label)?'clear':'post'}
+function thSheetOf(k){return k==='com'?thData.community:thData}
+/* يحفظ على الاسم: home = موقعه قبل ما يروح إجازة · from = موقعه قبل ما يغطي مكان أحد */
+function thTagMove(nm,srcK,src,destK,dest){const sk=thKindOf(src,thSheetOf(srcK)),dk=thKindOf(dest,thSheetOf(destK));
+  if(dk==='leave'){if(sk==='post'){nm.home={k:srcK,label:src.label}}delete nm.from}
+  else if(dk==='post'){delete nm.home;if(sk==='post')nm.from={k:srcK,label:src.label};else delete nm.from}}
 function thEdName(si,ri,i,v){thRow(si,ri).names[i].n=v;thSetDirty(thSheet);thStatusNow()}
 function thEdLead(si,ri,i,v){thRow(si,ri).names[i].lead=!!v;thMark();thEdRedraw()}
 function thEdDel(si,ri,i){thRow(si,ri).names.splice(i,1);thMark();thEdRedraw()}
@@ -169,9 +184,11 @@ function thEdAdd(si,ri){const inp=document.getElementById('thAddName'),v=(inp?.v
   // الموظف في مكان واحد بس: لو موجود في أي خانة ثانية (الصناعية أو السكن) ينشال منها تلقائياً
   const emp=typeof thFindEmp==='function'?thFindEmp(v):null,same=n=>n.n===v||(emp&&thFindEmp(n.n)?.id===emp.id),cur=thRow(si,ri),gone=[];
   if(cur.names.some(same)){if(inp)inp.value='';thToast(`${v} موجود أصلاً في ${cur.label}`);return}
-  [['ind',thData],['com',thData.community]].forEach(([k,sh])=>sh&&sh.sections.forEach(s=>s.rows.forEach(x=>{if(x===cur)return;const before=x.names.length;x.names=x.names.filter(n=>!same(n));
-    if(x.names.length<before){gone.push(x.label+(k!==thSheet?` (${TH_SH_AR[k]})`:''));if(k!==thSheet)thSetDirty(k)}})));
-  cur.names.push({n:v});thMark();thEdRedraw();
+  // Late/Excuse ما تشيل الموظف من موقعه، والإضافة لموقع ما تشيله من Late/Excuse (داوم بس تأخر أو استأذن)
+  const curKind=thKindOf(cur),nm={n:v};let tagged=false;
+  if(curKind!=='clear')[['ind',thData],['com',thData.community]].forEach(([k,sh])=>sh&&sh.sections.forEach(s=>s.rows.forEach(x=>{if(x===cur||thKindOf(x,sh)==='clear')return;const before=x.names.length;x.names=x.names.filter(n=>!same(n));
+    if(x.names.length<before){if(!tagged){thTagMove(nm,k,x,thSheet,cur);tagged=true}gone.push(x.label+(k!==thSheet?` (${TH_SH_AR[k]})`:''));if(k!==thSheet)thSetDirty(k)}})));
+  cur.names.push(nm);thMark();thEdRedraw();
   if(gone.length)thToast(`${v} انشال من ${gone.join('، ')}`)}
 function thEdX(si,ri,k,v){thRow(si,ri)[k]=v;thSetDirty(thSheet);thStatusNow()}
 async function thSave(){
@@ -230,7 +247,8 @@ function thSyncRecords(day,data=thData){
   const auto=state.records.filter(r=>r.src==='tahdeer'&&r.date===day);
   const sickCovers=id=>(state.leaves||[]).some(l=>l.type==='sick'&&l.employeeId===id&&l.start<=day&&l.end>=day);
   const manual=(id,type)=>state.records.some(r=>r.src!=='tahdeer'&&r.employeeId===id&&r.type===type&&r.date===day);
-  const removed=auto.filter(r=>!want.some(w=>w.e.id===r.employeeId&&w.type===r.type));
+  // التأخير والاستئذان: لو انشال الاسم من الخانة يبقى التسجيل، والحذف يدوي من ملف الموظف
+  const removed=auto.filter(r=>r.type!=='Late'&&r.type!=='Excuse'&&!want.some(w=>w.e.id===r.employeeId&&w.type===r.type));
   const add=want.filter(w=>!auto.some(r=>r.employeeId===w.e.id&&r.type===w.type)&&!manual(w.e.id,w.type)&&!(w.type==='M time'&&sickCovers(w.e.id)));
   const skipSick=want.filter(w=>w.type==='M time'&&sickCovers(w.e.id)&&!auto.some(r=>r.employeeId===w.e.id&&r.type===w.type));
   const finish=mins=>{
