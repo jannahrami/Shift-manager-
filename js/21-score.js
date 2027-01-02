@@ -135,3 +135,68 @@ function scExcel(){
     {name:'النقاط بالتفصيل',cols:[5,22,...SC_ACH.map(()=>14),10],rows:s2,merges:[`A1:${last}1`,`A2:${last}2`],freeze:3,filter:`A3:${last}${s2.length}`}
   ]),`Group_A_Rating_${ym||year}.xlsx`);
 }
+/* PDF التقييم: تقرير A4 للفترة المختارة. بس اللي عندهم نقاط أو ملاحظات (اللي ما عنده شي ما يطلع) */
+function scPdf(){
+  if(!isAdmin())return;
+  const year=+document.getElementById('scYear').value,per=document.getElementById('scPeriod').value,ym=per==='year'?null:`${year}-${per}`;
+  if(ym&&ym>todayISO().slice(0,7)){alert('هذا الشهر ما بدأ للحين');return}
+  const nm=e=>typeof thShortName==='function'?thShortName(e):(e.nameAr||e.name);
+  const all=(state.employees||[]).map(e=>{const m=ym?scMonth(e.id,ym):scYearFull(e.id,year);return m?{e,...m}:null}).filter(Boolean);
+  const rows=all.filter(r=>r.items.length).sort((a,b)=>b.total-a.total||b.disc-a.disc||String(nm(a.e)).localeCompare(String(nm(b.e)),'ar'));
+  if(!rows.length){alert('ما فيه أحد عنده نقاط أو ملاحظات في هذي الفترة');return}
+  const w=window.open('','_blank');if(!w){alert('المتصفح منع النافذة. اسمح بالنوافذ المنبثقة وجرب مرة ثانية');return}
+  const X=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const perLabel=ym?`${SC_MONTHS[+per-1]} ${year}`:`سنة ${year} كاملة`;
+  const top=rows.filter(r=>r.total>=100&&r.ach>0).filter(r=>r.total>100),low=rows.filter(r=>r.total<100),even=rows.filter(r=>r.total===100);
+  const achSum=rows.reduce((n,r)=>n+r.ach,0),best=rows[0],worst=[...rows].sort((a,b)=>a.total-b.total)[0];
+  const sg=p=>`<bdi dir="ltr">${p>0?'+':'−'}${Math.abs(p)}</bdi>`;
+  const tags=(items,neg)=>items.filter(i=>neg?i.pts<0:i.pts>0).sort((a,b)=>Math.abs(b.pts)-Math.abs(a.pts)).map(i=>`<span class="tg ${neg?'n':'p'}"><bdi>${X(i.en||i.label)}</bdi> <b>${sg(i.pts)}</b></span>`).join('');
+  // الرسم 1: مجموع كل موظف (أخضر = إنجاز، أحمر = خصم)، خط عند 100
+  const maxT=Math.max(110,...rows.map(r=>r.total)),minD=Math.min(80,...rows.map(r=>r.disc)),LW=150,CW=470,BH=16,G=6,H=rows.length*(BH+G)+28;
+  const xs=v=>LW+(v-minD)/(maxT-minD)*CW;
+  const bars=rows.map((r,i)=>{const y=14+i*(BH+G),x0=xs(minD),xd=xs(r.disc),x1=xs(r.total),x100=xs(100);
+    return `<text x="${LW-8}" y="${y+BH-4}" text-anchor="end" class="bl">${X(nm(r.e))}</text>
+      <rect x="${x0}" y="${y}" width="${Math.max(0,xd-x0)}" height="${BH}" rx="3" fill="#c9d3e0"/>
+      ${r.disc<100?`<rect x="${xd}" y="${y}" width="${x100-xd}" height="${BH}" rx="3" fill="#e4a1a1"/>`:''}
+      ${r.ach?`<rect x="${xd}" y="${y}" width="${x1-xd}" height="${BH}" rx="3" fill="#3f9a6b"/>`:''}
+      <text x="${Math.max(x1,x100)+6}" y="${y+BH-4}" class="bv">${r.total}</text>`}).join('');
+  const ticks=[];for(let v=Math.ceil(minD/10)*10;v<=maxT;v+=10)ticks.push(v);
+  const chart1=`<svg viewBox="0 0 ${LW+CW+40} ${H}" width="100%">${ticks.map(v=>`<line x1="${xs(v)}" x2="${xs(v)}" y1="8" y2="${H-18}" stroke="${v===100?'#1f3a5f':'#e6eaf0'}" stroke-width="${v===100?1.5:1}" ${v===100?'stroke-dasharray="4 3"':''}/><text x="${xs(v)}" y="${H-4}" text-anchor="middle" class="tk">${v}</text>`).join('')}${bars}</svg>`;
+  // الرسم 2: النقاط حسب نوع الإنجاز
+  const byT=SC_ACH.map(A=>({l:A.label,v:rows.reduce((n,r)=>n+(r.items.find(x=>x.label===A.label)?.pts||0),0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const mx2=Math.max(1,...byT.map(x=>x.v)),H2=byT.length*24+6;
+  const chart2=byT.length?`<svg viewBox="0 0 660 ${H2}" width="100%">${byT.map((x,i)=>{const y=4+i*24,wd=x.v/mx2*380;return `<text x="190" y="${y+14}" text-anchor="end" class="bl">${X(x.l)}</text><rect x="200" y="${y}" width="${wd}" height="17" rx="3" fill="#3f9a6b"/><text x="${206+wd}" y="${y+14}" class="bv">+${x.v}</text>`}).join('')}</svg>`:'<p class="mut">ما فيه نقاط إنجاز في هذي الفترة</p>';
+  const table=(list,withRank,neg)=>`<table><thead><tr>${withRank?'<th class="c">#</th>':''}<th>الموظف</th><th class="c">الانضباط</th><th class="c">الإنجاز</th><th class="c">المجموع</th><th>${neg?'الخصومات':'الإنجازات'}</th><th>${neg?'الإنجازات':'الخصومات'}</th></tr></thead><tbody>${list.map((r,i)=>`<tr>${withRank?`<td class="c rk">${i+1}</td>`:''}<td class="nm">${X(nm(r.e))}<small>#${X(r.e.empId||'')}</small></td><td class="c"><span class="pl ${r.disc>=90?'g':r.disc>=75?'y':'r'}">${r.disc}</span></td><td class="c ${r.ach?'pos':''}">${r.ach?`<bdi dir="ltr">+${r.ach}</bdi>`:'—'}</td><td class="c tot">${r.total}</td><td>${tags(r.items,!!neg)||'<span class="mut">—</span>'}</td><td>${tags(r.items,!neg)||'<span class="mut">—</span>'}</td></tr>`).join('')}</tbody></table>`;
+  const today=todayISO().split('-').reverse().join('/');
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقييم الموظفين — ${X(perLabel)}</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>@page{size:A4;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;color:#1a2233;font-size:11px;margin:0}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1f3a5f;padding-bottom:10px;margin-bottom:14px}
+.hd h1{font-size:22px;font-weight:600;margin:0;color:#1f3a5f}.hd .sub{color:#5d6b80;font-size:12px;margin-top:2px}.hd .dt{color:#5d6b80;font-size:11px;text-align:left}
+.kp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}.kp div{border:1px solid #e3e8ef;border-radius:10px;padding:8px 10px}
+.kp span{display:block;color:#5d6b80;font-size:10px}.kp b{font-size:20px;font-weight:600}.kp small{display:block;color:#5d6b80;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp .g b{color:#2f7d55}.kp .r b{color:#b3263a}
+h2{font-size:14px;font-weight:600;color:#1f3a5f;margin:18px 0 8px;display:flex;align-items:baseline;gap:8px}h2 span{font-size:10.5px;color:#5d6b80;font-weight:400}
+.card{border:1px solid #e3e8ef;border-radius:12px;padding:10px 12px;break-inside:avoid}
+.lg{display:flex;gap:14px;font-size:10px;color:#5d6b80;margin:2px 0 6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:4px;vertical-align:-1px}
+svg{direction:ltr}svg .bl{font-size:10.5px;fill:#1a2233;font-family:inherit}svg text{direction:ltr}svg .bv{font-size:10px;fill:#1a2233;font-weight:600;direction:ltr}svg .tk{font-size:9px;fill:#8a96a8}
+table{width:100%;border-collapse:collapse;font-size:10.5px}thead{display:table-header-group}tr{break-inside:avoid}
+th{background:#1f3a5f;color:#fff;font-weight:500;padding:6px;text-align:right}td{padding:6px;border-bottom:1px solid #eef1f5;vertical-align:top}
+tbody tr:nth-child(even) td{background:#f8fafc}.c{text-align:center}.rk{font-weight:600;color:#1f3a5f}.nm{font-weight:500;white-space:nowrap}.nm small{display:block;color:#8a96a8;font-size:9px;font-weight:400}
+.tot{font-weight:600;font-size:12px}.pos{color:#2f7d55;font-weight:600}.pl{display:inline-block;min-width:30px;padding:1px 6px;border-radius:10px;font-weight:600}.pl.g{background:#e3f3ea;color:#2f7d55}.pl.y{background:#fbf1dc;color:#8f5c14}.pl.r{background:#f8e1e4;color:#b3263a}
+.tg{display:inline-block;border-radius:6px;padding:1px 6px;margin:1px 0 1px 3px;font-size:9.5px;white-space:nowrap}.tg.p{background:#e3f3ea;color:#1f6b45}.tg.n{background:#f8e1e4;color:#9b1f31}
+.mut{color:#8a96a8}.sec{break-before:page}.ft{margin-top:14px;color:#8a96a8;font-size:9.5px;border-top:1px solid #e3e8ef;padding-top:6px}</style></head><body>
+<div class="hd"><div><h1>تقييم الموظفين</h1><div class="sub">Group A · ${X(perLabel)} · المجموع = الانضباط (من 100) + نقاط الإنجاز</div></div><div class="dt">تاريخ الإصدار<br><b>${today}</b></div></div>
+<div class="kp"><div class="g"><span>فوق 100</span><b>${top.length}</b><small>إنجازاتهم أكثر من خصمهم</small></div><div class="r"><span>تحت 100</span><b>${low.length}</b><small>عليهم ملاحظات</small></div>
+<div><span>الأعلى</span><b>${best.total}</b><small>${X(nm(best.e))}</small></div><div><span>الأقل</span><b>${worst.total}</b><small>${X(nm(worst.e))}</small></div><div class="g"><span>نقاط الإنجاز</span><b><bdi dir="ltr">+${achSum}</bdi></b><small>مجموع الفريق</small></div></div>
+<div class="card"><h2 style="margin-top:0">المجموع لكل موظف<span>${rows.length} موظف عندهم نقاط أو ملاحظات · الخط المتقطع = 100</span></h2>
+<div class="lg"><span><i style="background:#c9d3e0"></i>الانضباط</span><span><i style="background:#3f9a6b"></i>نقاط الإنجاز</span><span><i style="background:#e4a1a1"></i>الخصم من 100</span></div>${chart1}</div>
+<div class="card" style="margin-top:12px"><h2 style="margin-top:0">نقاط الإنجاز حسب النوع</h2>${chart2}</div>
+${top.length?`<div class="sec"><h2>المتميزين<span>المجموع فوق 100 · الأعلى أول</span></h2>${table(top,true,false)}</div>`:''}
+${low.length?`<div${top.length?'':' class="sec"'}><h2>عليهم ملاحظات<span>المجموع تحت 100 · الأقل أول</span></h2>${table([...low].sort((a,b)=>a.total-b.total),false,true)}</div>`:''}
+${even.length?`<div><h2>متعادلين<span>إنجازاتهم تساوي خصمهم · المجموع 100</span></h2>${table(even,false,false)}</div>`:''}
+<div class="ft">اللي ما عليه ولا ملاحظة وما عنده إنجاز ما يطلع في التقرير · Shift Manager</div>
+<script>document.fonts&&document.fonts.ready?document.fonts.ready.then(()=>setTimeout(()=>print(),250)):window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
+  w.document.close();
+}
