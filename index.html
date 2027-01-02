@@ -359,6 +359,7 @@
         <button class="report-choice" data-report="fullEmployee" onclick="selectReportType('fullEmployee',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></span><strong>تقرير موظف كامل</strong><small>الملاحظات والإجازات والإنجازات</small></button>
         <button class="report-choice" data-report="achievements" onclick="selectReportType('achievements',this)"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10"/><path d="M17 4v8a5 5 0 0 1-10 0V4"/><path d="M5 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M19 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></span><strong>تقرير الإنجازات</strong><small>جميع الموظفين المنجزين</small></button>
         <button class="report-choice admin-only" data-report="score" onclick="selectReportType('score',this)"><span>★</span><strong>تقييم الموظفين</strong><small>شهري · سنوي</small></button>
+        <button class="report-choice admin-only" data-report="appraisal" onclick="selectReportType('appraisal',this)"><span>◆</span><strong>التقييم السنوي</strong><small>S · E+ · E · M</small></button>
         <button class="report-choice" data-report="attendance" onclick="selectReportType('attendance',this)"><span>📋</span><strong>تقرير الحضور</strong><small>تأخير · استئذان · M time</small></button>
         <button class="report-choice" data-report="topEmp" onclick="selectReportType('topEmp',this)"><span>▤</span><strong>أعلى الموظفين</strong><small>M time · تأخير · استئذان</small></button>
         <button class="report-choice admin-only" data-report="carry" onclick="selectReportType('carry',this)"><span>⇄</span><strong>فحص ترحيل الأرصدة</strong><small>+30 · المحجوز · الرصيد الجديد</small></button>
@@ -394,6 +395,16 @@
         </div>
         <div id="scRulesBox"></div>
         <div id="scoreReportBox" style="margin-top:14px"></div>
+      </div>
+
+      <div class="section report-panel" id="appraisalReportPanel">
+        <div class="section-head"><div><span class="section-kicker">الدرجات بكوتا نسب · الترتيب بالمجموع السنوي</span><h2>التقييم السنوي</h2></div></div>
+        <div class="ap-filters">
+          <label class="small-note">السنة</label><select id="apYear" onchange="renderAppraisal()"></select>
+          <span class="small-note">الكوتا</span><div id="apQuota"></div>
+          <button type="button" class="secondary" onclick="apExcel()">Excel</button><button type="button" class="secondary" onclick="apPdf()">PDF</button>
+        </div>
+        <div id="apBox"></div>
       </div>
 
       <div class="section report-panel" id="attendanceReportPanel">
@@ -995,6 +1006,7 @@
 <script src="js/23-carry.js?v=20261231a"></script>
 <script src="js/24-returns-pattern.js?v=20261231b"></script>
 <script src="js/25-history-export.js?v=20270102c"></script>
+<script src="js/26-appraisal.js?v=20270102a"></script>
   <script src="js/19-shell.js?v=20270102a"></script>
 </body>
 </html>
