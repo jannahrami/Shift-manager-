@@ -590,12 +590,18 @@ function renderInsightsRecords(){
   const k=document.getElementById('insRecKicker');if(k)k.textContent=insRec.mode==='year'?`سنة ${insRec.year} كاملة`:`من ${fmtDate(from)} إلى ${fmtDate(to)}`;
   const emp=id=>(state.employees||[]).find(e=>String(e.id)===String(id));
   box.innerHTML=INS_REC_TYPES.map(([type,label,cls])=>{
-    const c=new Map();recs.filter(r=>r.type===type).forEach(r=>c.set(r.employeeId,(c.get(r.employeeId)||0)+1));
+    const c=new Map();
+    if(type==='M time'){ /* M time = أيام: ملاحظات M time + أيام الإجازة المرضية داخل الفترة (لين اليوم)، اليوم الواحد ينحسب مرة */
+      const days=new Map(),add=(id,d)=>{if(!days.has(id))days.set(id,new Set());days.get(id).add(d)},end=to<todayISO()?to:todayISO();
+      recs.filter(r=>r.type===type).forEach(r=>add(r.employeeId,r.date));
+      (state.leaves||[]).filter(l=>l.type==='sick'&&l.start&&l.end).forEach(l=>{let d=l.start<from?from:l.start;const e=l.end<end?l.end:end;while(d<=e){add(l.employeeId,d);d=addDaysISO(d,1)}});
+      days.forEach((set,id)=>c.set(id,set.size));
+    }else recs.filter(r=>r.type===type).forEach(r=>c.set(r.employeeId,(c.get(r.employeeId)||0)+1));
     const total=[...c.values()].reduce((a,b)=>a+b,0);
     const nm=e=>{const f=rosterEmployeeName(e)||e.name;return typeof lpShortName==='function'?lpShortName(f):f};
     const top=[...c.entries()].map(([id,n])=>({e:emp(id),id,n})).filter(x=>x.e).sort((a,b)=>b.n-a.n||String(nm(a.e)).localeCompare(String(nm(b.e)),'ar')).slice(0,5);
     const max=top[0]?.n||1;
-    return `<div class="ins-rec-card"><div class="ins-rec-h"><span class="badge ${cls}">${esc(label)}</span><small>${total} مرة · ${c.size} موظف</small></div>
+    return `<div class="ins-rec-card"><div class="ins-rec-h"><span class="badge ${cls}">${esc(label)}</span><small>${total} ${type==='M time'?'يوم':'مرة'} · ${c.size} موظف</small></div>
       ${top.length?top.map((x,i)=>`<button class="ins-rec-r" onclick="openEmployeeProfile('${esc(x.id)}')" title="${esc(rosterEmployeeName(x.e)||x.e.name)} · فتح الملف"><span class="i">${i+1}</span><span class="n"><b>${esc(nm(x.e))}</b><i style="width:${Math.round(x.n/max*100)}%"></i></span><span class="c">${x.n}</span></button>`).join(''):'<div class="empty">ما فيه سجلات في هذي الفترة</div>'}</div>`;
   }).join('');
 }
