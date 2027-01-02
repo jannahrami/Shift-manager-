@@ -111,3 +111,27 @@ const SC_MO_AB=['ينا','فبر','مار','أبر','ماي','يون','يول','
 function scMonthsHead(year){return `<div class="sc-strip2 sc-strip-h">${SC_MO_AB.map(m=>`<span>${m}</span>`).join('')}</div>`}
 function scMonthsStrip(id,year){const now=todayISO(),cy=+now.slice(0,4),last=year<cy?12:year>cy?0:+now.slice(5,7);let h='';for(let m=1;m<=12;m++){if(m>last){h+='<span class="sc-sq off"></span>';continue}const P=scMonth(id,`${year}-${String(m).padStart(2,'0')}`);h+=`<span class="sc-sq sc-${scColor(P.disc)}${P.disc<100?' hit':''}" title="${SC_MONTHS[m-1]}: انضباط ${P.disc}${P.ach?' · إنجاز +'+P.ach:''}">${P.disc<100?P.disc:''}${P.ach?'<i>★</i>':''}</span>`}return `<div class="sc-strip2">${h}</div>`}
 {const _s=window.selectReportType;window.selectReportType=function(type,btn){_s(type,btn);if(type==='score'){const p=document.getElementById('scPeriod');if(p&&!p.dataset.init){p.value=todayISO().slice(5,7);p.dataset.init=1}renderScoreReport()}}}
+/* Excel التقييم: حسب السنة/الفترة المختارة. ورقة التقييم + ورقة النقاط بالتفصيل (كل نوع إنجاز عمود) */
+function scExcel(){
+  if(!isAdmin())return;
+  const year=+document.getElementById('scYear').value,per=document.getElementById('scPeriod').value,ym=per==='year'?null:`${year}-${per}`;
+  if(ym&&ym>todayISO().slice(0,7)){alert('هذا الشهر ما بدأ للحين');return}
+  const nm=e=>typeof thShortName==='function'?thShortName(e):(e.nameAr||e.name);
+  const rows=(state.employees||[]).map(e=>{const m=ym?scMonth(e.id,ym):scYearFull(e.id,year);return m?{e,...m}:null}).filter(Boolean)
+    .sort((a,b)=>b.total-a.total||b.disc-a.disc||String(nm(a.e)).localeCompare(String(nm(b.e)),'ar'));
+  if(!rows.length){alert('ما فيه بيانات');return}
+  const perLabel=ym?`${SC_MONTHS[+per-1]} ${year}`:`سنة ${year} كاملة`;
+  const H=v=>({v,s:'head'}),C=(v,z)=>({v,s:z?'zebraC':'bodyC'}),W=(v,z)=>({v,s:z?'zebraWrap':'wrap'});
+  const lab=i=>`${i.en||i.label} (${i.pts>0?'+':'−'}${Math.abs(i.pts)})`;
+  const s1=[{height:28,cells:[{v:'تقييم الموظفين',s:'title'},...Array(6).fill(null)]},{cells:[{v:`${perLabel} · المجموع = الانضباط (من 100) + نقاط الإنجاز`,s:'sub'},...Array(6).fill(null)]},
+    {height:22,cells:[H('#'),H('الموظف'),H('الانضباط (من 100)'),H('نقاط الإنجاز'),H('المجموع'),H('الخصومات'),H('الإنجازات')]}];
+  rows.forEach((r,i)=>{const z=i%2;s1.push({cells:[C(i+1,z),W(nm(r.e),z),C(r.disc,z),C(r.ach||'',z),C(r.total,z),W(r.items.filter(x=>x.pts<0).map(lab).join('\n'),z),W(r.items.filter(x=>x.pts>0).sort((a,b)=>b.pts-a.pts).map(lab).join('\n'),z)]})});
+  const n=SC_ACH.length+3,last=lpxCol(n-1);
+  const s2=[{height:28,cells:[{v:'النقاط اللي كسبوها',s:'title'},...Array(n-1).fill(null)]},{cells:[{v:`${perLabel} · الرقم = النقاط من هذا النوع · الخانة الفاضية = ما عنده`,s:'sub'},...Array(n-1).fill(null)]},
+    {height:34,cells:[H('#'),H('الموظف'),...SC_ACH.map(A=>H(`${A.label} (+${A.pts})`)),H('المجموع')]}];
+  rows.forEach((r,i)=>{const z=i%2;s2.push({cells:[C(i+1,z),W(nm(r.e),z),...SC_ACH.map(A=>C(r.items.find(x=>x.label===A.label)?.pts||'',z)),C(r.ach||'',z)]})});
+  lpxDownload(lpxWorkbook([
+    {name:'التقييم',cols:[5,22,14,12,10,34,40],rows:s1,merges:['A1:G1','A2:G2'],freeze:3,filter:`A3:G${s1.length}`},
+    {name:'النقاط بالتفصيل',cols:[5,22,...SC_ACH.map(()=>14),10],rows:s2,merges:[`A1:${last}1`,`A2:${last}2`],freeze:3,filter:`A3:${last}${s2.length}`}
+  ]),`Group_A_Rating_${ym||year}.xlsx`);
+}
