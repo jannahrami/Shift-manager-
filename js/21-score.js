@@ -16,7 +16,7 @@ const SC_ACH=[
 ];
 const SC_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function scRulesCard(open){
-  const neg=[['تأخير (للمرة)','−2'],['تأخير: زيادة لكل 30 دقيقة','−1'],['حد أقصى للتأخير الواحد','−4'],['استئذان أقل من 4 ساعات (للمرة)','−1'],['استئذان من 4 إلى 8 ساعات','−2'],['استئذان أكثر من 8 ساعات','−3'],['M time (لليوم)','−2'],['X-Time / Z-Time (لليوم)','−5'],['Unplanned (إجازة غير مجدولة)','−5'],['Remove From Duty','−3'],['Counseling Session','−5'],['Memo to File','−10'],['Warning Notice','−15'],['Dismissal Warning','−25'],['Observations (01,02,03)','−3']];
+  const neg=[['تأخير (للمرة)','−2'],['تأخير: زيادة لكل 30 دقيقة','−1'],['حد أقصى للتأخير الواحد','−4'],['استئذان أقل من ساعتين (للمرة)','−1'],['استئذان من ساعتين إلى 4 ساعات','−2'],['استئذان أكثر من 4 ساعات','−3'],['M time (لليوم)','−2'],['X-Time / Z-Time (لليوم)','−5'],['Unplanned (إجازة غير مجدولة)','−5'],['Remove From Duty','−3'],['Counseling Session','−5'],['Memo to File','−10'],['Warning Notice','−15'],['Dismissal Warning','−25'],['Observations (01,02,03)','−3']];
   const pos=[...SC_ACH.map(a=>[a.label,'+'+a.pts])];
   const tb=(h,rows,cls)=>`<table class="sc-rt"><thead><tr><th>${h}</th><th>النقاط</th></tr></thead><tbody>${rows.map(([a,b])=>`<tr><td><bdi>${a}</bdi></td><td class="${cls}" dir="rtl">${/^[−+][\d.]+$/.test(b)?`<bdi dir="ltr">${b}</bdi>`:b.replace(/([−+]\d+)/g,'<bdi dir="ltr">$1</bdi>')}</td></tr>`).join('')}</tbody></table>`;
   return `<details class="sc-rules"${open?' open':''}><summary>كيف ينحسب التقييم؟</summary><div class="sc-rules-body"><div class="sc-rules-grid">${tb('ينخصم',neg,'neg')}${tb('يزيد',pos,'pos')}</div>
@@ -30,8 +30,8 @@ function scPeriod(id,from,to){
   const L=recs.filter(r=>r.type==='Late'),X=recs.filter(r=>r.type==='Excuse');
   // التأخير: −2 للمرة و −1 لكل 30 دقيقة، بحد أقصى −4 للتأخير الواحد (دايم أخف من غياب X/Z)
   if(L.length){const p=L.reduce((n,r)=>n+Math.min(4,2+Math.floor((Number(r.minutes)||0)/30)),0);add(`تأخير ${L.length} ${L.length===1?'مرة':'مرات'}`,-p,0,`Late × ${L.length}`)}
-  // الاستئذان بشرائح لكل مرة: أقل من 4 ساعات −1 · من 4 إلى 8 −2 · أكثر من 8 −3 (دايم أخف من غياب X/Z)
-  if(X.length){const p=X.reduce((n,r)=>{const m=Number(r.minutes)||0;return n+(m>480?3:m>=240?2:1)},0);add(`استئذان ${X.length} ${X.length===1?'مرة':'مرات'}`,-p,0,`Excuse × ${X.length}`)}
+  // الاستئذان بشرائح لكل مرة: أقل من ساعتين −1 · من ساعتين إلى 4 −2 · أكثر من 4 −3 (الدوام 8 ساعات) (دايم أخف من غياب X/Z)
+  if(X.length){const p=X.reduce((n,r)=>{const m=Number(r.minutes)||0;return n+(m>240?3:m>=120?2:1)},0);add(`استئذان ${X.length} ${X.length===1?'مرة':'مرات'}`,-p,0,`Excuse × ${X.length}`)}
   // M time + المرضية: −2 لليوم، واليوم المسجل في الاثنين مرة وحدة
   const sick=(state.leaves||[]).filter(l=>l.type==='sick'&&l.employeeId===id&&l.start<=to&&l.end>=from);
   const sd=sick.reduce((n,l)=>n+(typeof sickDaysIn==='function'?sickDaysIn(l,from,to):0),0);
